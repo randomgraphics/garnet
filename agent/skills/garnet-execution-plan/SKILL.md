@@ -29,7 +29,7 @@ reading its beginning and progress block.
 ## Write the plan
 
 Store a resumable plan at `agent/workspace/<task>/TASK.md` using the format
-in `agent/harness/README.md`. Add an `## Overview` immediately after the assignment
+in `agent/shape/README.md`. Add an `## Overview` immediately after the assignment
 title, before the normal required sections.
 
 The Overview must state:

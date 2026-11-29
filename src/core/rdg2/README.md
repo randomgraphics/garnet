@@ -12,7 +12,7 @@ design and status; it is not a stable architecture or API baseline. Use it to
 understand the prototype only, and reconfirm requirements before depending on or
 extending its structure.
 
-Files under `agent/harness/` track only concrete implementation assignments and
+Files under `agent/workspace/` track only concrete implementation assignments and
 their verification steps.
 
 ## First Validated Client: E2 Visual Rendering

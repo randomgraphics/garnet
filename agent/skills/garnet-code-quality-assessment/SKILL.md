@@ -7,7 +7,7 @@ description: Assess Garnet code changes during review using tests, function-leve
 
 Use this procedure during code review after confirming the exact revision and
 changed scope. Follow the generic review gate in
-[`agent/harness/roles/reviewer.harness.md`](../../harness/roles/reviewer.harness.md);
+[`agent/shape/roles/reviewer.shape.md`](../../shape/roles/reviewer.shape.md);
 this skill supplies Garnet-specific checks and acceptance guidance. Current
 tooling facts and limitations are in
 [`agent/knowledge/code-quality-assessment.md`](../../knowledge/code-quality-assessment.md).
