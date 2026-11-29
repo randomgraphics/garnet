@@ -1,4 +1,4 @@
-# Garnet ASEH Workload Examples
+# Garnet SHAPE Workload Examples
 
 These examples apply the generic progressive requirement-refinement process to
 Garnet's current codebase. They are initial workload scenarios, not fixed
@@ -6,7 +6,7 @@ implementation contracts. Verify all repository details against the current
 worktree before using them.
 
 The general process is defined in
-[`../harness/requirement-refinement.harness.md`](../harness/requirement-refinement.harness.md).
+[`../shape/requirement-refinement.shape.md`](../shape/requirement-refinement.shape.md).
 
 ## Example 0: GPU-driven rendering pipeline
 

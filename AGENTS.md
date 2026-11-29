@@ -2,7 +2,7 @@
 
 This is the Codex-facing repo guide. It consolidates the consumed guidance from
 `CLAUDE.md`, `.claude/rules/*`, `.claude/context.md`, `.cursor/rules/*`,
-`.cursor/skills/*`, `agent/harness/README.md`, and the project docs. Prefer this file
+`.cursor/skills/*`, `agent/shape/README.md`, and the project docs. Prefer this file
 first, then use the focused skill notes under `agent/skills/`.
 
 ## Project
@@ -28,7 +28,7 @@ Important directories:
 - `src/core/<module>/test/`: module-local tests, auto-picked up by
   `GNtest-internal`; `src/test/`: older shared tests.
 - `env/bin/`: build, CIT, formatting, shader, and utility scripts.
-- `agent/harness/`: codebase-independent ASEH framework and initialization
+- `agent/shape/`: codebase-independent SHAPE framework and initialization
   procedures.
 - `agent/skills/`: Garnet-specific reusable skills, maintained primarily by
   agents and also editable by humans.
@@ -185,7 +185,7 @@ data can only be decoded by `llvm-cov`, not GNU `gcov`.
 ## Assignment Files
 
 Use `agent/workspace/<task>/TASK.md` for multi-step work
-that must be resumable. Follow the format described in `agent/harness/README.md`.
+that must be resumable. Follow the format described in `agent/shape/README.md`.
 
 Every assignment task should be verifiable with build/test/sample output or a
 clear manual check. Each non-future task needs `Verify:` and `Commit:` lines.

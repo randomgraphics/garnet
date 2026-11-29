@@ -6,7 +6,7 @@ edit, reorganize, or remove skills. Each skill is a self-contained folder with
 a `SKILL.md` entrypoint and frontmatter describing when to use it.
 
 The root `AGENTS.md` provides project-wide guidance. The generic task contract
-is in `agent/harness/README.md`; this repository's path mapping is in
+is in `agent/shape/README.md`; this repository's path mapping is in
 `agent/README.md`.
 
 Skills describe reusable procedures. For current codebase facts and their source
