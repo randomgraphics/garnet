@@ -10,7 +10,7 @@ multi-step, resumable work. Create one `assignments/<assignment-id>.md` per
 bounded agent invocation for its role-specific instructions, context, progress,
 and handoff. Keep shared decisions in `TASK.md` and link evidence rather than
 duplicating task context. Follow the generic contract in
-`agent/harness/task-workspace.harness.md` and Garnet-specific conventions here.
+`agent/shape/task-workspace.shape.md` and Garnet-specific conventions here.
 
 ## Required Sections
 

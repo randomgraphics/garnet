@@ -10,10 +10,10 @@ contributors may also add, edit, move, or remove entries. The knowledge base is
 shared project content, not an agent-private cache or read-only generated
 artifact.
 
-The knowledge base supports ASEH's code analysis and context builder. It does
+The knowledge base supports SHAPE's code analysis and context builder. It does
 not replace the source tree: implementation facts must be checked against the
 current worktree, especially after local changes. See
-[`../harness/ASEH_DESIGN.harness.md`](../harness/ASEH_DESIGN.harness.md) for the
+[`../shape/shape-design.md`](../shape/shape-design.md) for the
 retrieval, provenance, and freshness design.
 
 ## Contents and ownership
@@ -27,12 +27,12 @@ retrieval, provenance, and freshness design.
   paths, with their evidence limits.
 - `code-quality-assessment.md` — current coverage/complexity tooling facts and
   evidence limits for review-time quality assessment.
-- `ASEH_WORKLOAD_EXAMPLES.md` — Garnet-specific examples of refining ambiguous
+- `shape-workload-examples.md` — Garnet-specific examples of refining ambiguous
   long-horizon engineering requests.
-- `*.harness.md` beside source — module-specific explanations, invariants, and
+- `*.shape.md` beside source — module-specific explanations, invariants, and
   relationships that are useful to agents working in that code area.
-- `*.harness.json` beside source — machine-readable module metadata only when
-  a tool needs it; validate it against a schema under `agent/harness/`.
+- `*.shape.json` beside source — machine-readable module metadata only when
+  a tool needs it; validate it against a schema under `agent/shape/`.
 - `.cache/agent-knowledge/` — suggested ignored location for generated symbol,
   reference, dependency, and semantic indexes. Rebuild from the current
   worktree; do not treat cache content as authoritative or commit it by default.

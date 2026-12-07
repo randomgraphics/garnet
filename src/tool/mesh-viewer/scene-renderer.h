@@ -1,6 +1,7 @@
 #pragma once
 
 #include "model-scene.h"
+#include "ray-tracing-pipeline.h"
 #include <garnet/GNfx2.h>
 #include <glm/gtc/quaternion.hpp>
 
@@ -25,9 +26,8 @@ struct RenderModel {
     DynaArray<Material> materials;
     DynaArray<Instance> instances;
 
-    bool prepare(AutoRef<gpu2::GpuContext> gpu, gpu2::CnC & geometryUploads, gpu2::CnC & materialUploads, AutoRef<fx2::PbrKernel> pbr,
-                 AutoRef<fx2::LambertianKernel> lambertian, AutoRef<fx2::UnlitKernel> unlit, const ModelScene & scene, Shading shading,
-                 const glm::mat4 & modelTransform);
+    bool prepare(AutoRef<gpu2::GpuContext> gpu, AutoRef<gpu2::DescriptorHeap> materialHeap, gpu2::CnC & geometryUploads, gpu2::CnC & materialUploads,
+                 const ModelScene & scene, Shading shading, const glm::mat4 & modelTransform);
 };
 
 /// Shared bindless scene renderer for windowed presentation and headless snapshots.
@@ -42,6 +42,7 @@ struct SceneRenderer {
     AutoRef<fx2::UnlitKernel>           unlit;
     AutoRef<fx2::SkyKernel>             sky;
     AutoRef<fx2::SkyMaterial>           skyMaterial;
+    RayTracingPipeline                  rayTracing;
     RenderModel                         model, bounds, axes;
 
     /// One frame's camera, viewport, and exposure inputs for the shared uniform block.
@@ -68,10 +69,17 @@ struct SceneRenderer {
     /// Draws record() appends for the given debug toggles, for raster preallocation.
     size_t drawCount(bool showBounds, bool showAxes) const;
 
-    bool record(gpu2::Raster & raster, const AutoRef<fx2::SharedShaderConstants::UniformState> & state, bool showBounds, bool showAxes) const;
+    bool recordRaster(gpu2::Raster & raster, const AutoRef<fx2::SharedShaderConstants::UniformState> & state, bool showBounds, bool showAxes) const;
+
+    bool recordEnvironment(gpu2::Raster & raster, const AutoRef<fx2::SharedShaderConstants::UniformState> & state) const;
+
+    bool recordRayTracing(gpu2::Raster & raster, const AutoRef<fx2::SharedShaderConstants::UniformState> & state) const;
+    bool recordDebugGeometry(gpu2::Raster & raster, const AutoRef<fx2::SharedShaderConstants::UniformState> & state, bool showBounds, bool showAxes) const;
+
+    bool rayTracingAvailable() const { return rayTracing.available(); }
 
 private:
-    bool recordModel(const RenderModel & source, gpu2::Raster & raster, const AutoRef<fx2::SharedShaderConstants::UniformState> & state) const;
+    bool recordModel(const RenderModel & source, gpu2::Raster & raster, const AutoRef<fx2::SharedShaderConstants::UniformState> & state, bool rayTraced) const;
 };
 
 } // namespace GN::viewer
