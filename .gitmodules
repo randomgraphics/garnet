@@ -51,3 +51,7 @@
 	path = src/3rdparty/jolt
 	url = https://github.com/jrouwe/JoltPhysics.git
 	shallow = true
+[submodule "agent/shape"]
+	path = agent/shape
+	url = ../shape.git
+	shallow = true

@@ -12,7 +12,7 @@ authoritative shared task charter and current overall status; it should link to
 code, shared decisions, acceptance evidence, and assignment files. Each
 assignment file contains one role's narrow scope, relevant context, deliverable,
 checks, progress, and handoff. Follow the generic contract in
-[`../harness/task-workspace.harness.md`](../harness/task-workspace.harness.md).
+[`../shape/task-workspace.shape.md`](../shape/task-workspace.shape.md).
 Store large reproducible artifacts only when they are useful to resume or
 verify the task; otherwise record their stable location and reproduction
 command.

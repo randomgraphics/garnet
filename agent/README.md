@@ -1,11 +1,11 @@
 # Garnet Agent System
 
-This directory binds the codebase-independent ASEH framework to Garnet and
+This directory binds the codebase-independent SHAPE framework to Garnet and
 stores the shared Garnet-specific knowledge and active task state.
 
 ## Directory layout
 
-- [`harness/`](harness/) — generic ASEH architecture and lifecycle procedures.
+- [`shape/`](shape/) — generic SHAPE architecture and lifecycle procedures.
   It must not contain Garnet-specific modules, coding policies, or task state.
 - [`skills/`](skills/) — Garnet-specific reusable procedures and validation
   methods. Agents are the primary maintainers; humans may add, edit, reorganize,
@@ -22,7 +22,7 @@ stores the shared Garnet-specific knowledge and active task state.
 ## Initialization
 
 Before autonomous work on Garnet, use the generic procedure in
-[`harness/initialization.harness.md`](harness/initialization.harness.md) to
+[`shape/initialization.shape.md`](shape/initialization.shape.md) to
 perform a comprehensive, staged codebase analysis. The initialization task
 builds a coverage map, verifies module boundaries and build/test paths, seeds
 `knowledge/`, and creates or updates candidate Garnet skills in `skills/`.
@@ -34,11 +34,11 @@ bootstrap status is recorded in [`knowledge/catalog.md`](knowledge/catalog.md).
 
 For this repository, the configured roots are:
 
-| ASEH concept | Garnet path |
+| SHAPE concept | Garnet path |
 |---|---|
-| Harness framework | `agent/harness/` |
+| Harness framework | `agent/shape/` |
 | Shared repository skills | `agent/skills/` |
-| Shared code knowledge | `agent/knowledge/` plus source-adjacent `*.harness.md` / `*.harness.json` |
+| Shared code knowledge | `agent/knowledge/` plus source-adjacent `*.shape.md` / `*.shape.json` |
 | Active task state | `agent/workspace/<task>/` |
 | Completed task archive | `agent/completed/<task>-<UTC date-time>/` |
 
