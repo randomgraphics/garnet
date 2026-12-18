@@ -98,17 +98,48 @@ function linear(x, space) {
 function display(x) {
   return x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055;
 }
+// Hable's Uncharted 2 curve, normalized to the reference white at 11.2.
+function filmic(x) {
+  return (x * (0.15 * x + 0.05) + 0.004) / (x * (0.15 * x + 0.5) + 0.06) - 0.02 / 0.3;
+}
+function displayTransform({ tone, white = 4, output, gamma = 2.2, ev = 0 }) {
+  const gain = 2 ** ev;
+  const encode = output === 'linear' ? (x) => x : output === 'gamma' ? (x) => x ** (1 / gamma) : display;
+  let curve;
+  switch (tone) {
+    case 'reinhard':
+      curve = (x) => x / (1 + x);
+      break;
+    case 'extended': {
+      const whiteSquared = white * white;
+      curve = (x) => (x * (1 + x / whiteSquared)) / (1 + x);
+      break;
+    }
+    case 'aces':
+      // Narkowicz's per-channel approximation, matching the Python viewer.
+      curve = (x) => (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+      break;
+    case 'filmic': {
+      const scale = 1 / filmic(11.2);
+      curve = (x) => filmic(2 * x) * scale;
+      break;
+    }
+    default:
+      return (x) => 255 * encode(Math.min(1, Math.max(0, x * gain)));
+  }
+  // Negative HDR values can hit poles in the curves. Preserve them only in source readings.
+  return (x) => (x > 0 ? (x === Infinity ? 255 : 255 * encode(Math.min(1, curve(x * gain)))) : 0);
+}
 function paint(img, options) {
   const { meta, w, h, raw } = img;
   const space = options.space === 'auto' ? (meta.srgb ? 'srgb' : 'linear') : options.space;
-  const gain = 2 ** options.ev;
   const scale = meta.float ? 1 : 1 / 255;
   const pixels = new Uint8ClampedArray(w * h * 4);
   const channel = ['r', 'g', 'b', 'a'].indexOf(options.channel);
   const [red, green, blue, alpha] = Array.from('rgba', (c) => options.channel.includes(c));
   const bins = img.space === space ? img.hist : null;
   const hist = bins || new Uint32Array(128);
-  const convert = (x) => 255 * display(x * gain);
+  const convert = displayTransform(options);
   const lut = meta.float ? null : Float32Array.from({ length: 256 }, (_, i) => linear(i / 255, space));
   const encoded = lut?.map(convert);
   for (let i = 0; i < raw.length; i += 4) {

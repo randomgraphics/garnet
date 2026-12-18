@@ -136,6 +136,39 @@ test('HDR values, negative floats, channels, source transfer and histogram', () 
   for (const x of [0, 0.003, 0.04045, 0.5, 1])
     assert.ok(Math.abs(ctx.display(ctx.linear(x, 'srgb')) - x) < 1e-6);
 });
+test('HDR display curves match the Python viewer without changing samples, alpha or luminance', () => {
+  const img = { w: 1, h: 1, meta: { float: true }, raw: Float32Array.of(0.5, 1, 4, 0.25) };
+  const render = (options) => [
+    ...ctx.paint(img, { space: 'linear', channel: 'rgba', output: 'linear', ...options }).pixels,
+  ];
+  assert.deepEqual(render({}), [128, 255, 255, 64]);
+  const bins = [...img.hist];
+  for (const [tone, rgb] of Object.entries({
+    reinhard: [85, 128, 204],
+    extended: [88, 135, 255],
+    aces: [157, 205, 248],
+    filmic: [78, 126, 234],
+  })) {
+    assert.deepEqual(render({ tone }), [...rgb, 64]);
+    assert.ok(render({ tone, ev: -1 })[0] < rgb[0]);
+    assert.deepEqual([...img.hist], bins);
+  }
+  assert.deepEqual(render({ tone: 'extended', white: 1 }), [128, 255, 255, 64]);
+  assert.deepEqual(render({ output: 'gamma', gamma: 2.2 }), [186, 255, 255, 64]);
+  assert.deepEqual(render({ output: 'srgb' }), [188, 255, 255, 64]);
+  assert.deepEqual([...img.raw], [0.5, 1, 4, 0.25]);
+  const bytes = { w: 1, h: 1, meta: {}, raw: Uint8Array.of(0, 85, 255, 128) };
+  assert.deepEqual(
+    [...ctx.paint(bytes, { space: 'linear', channel: 'rgba', tone: 'reinhard', output: 'linear' }).pixels],
+    [0, 64, 128, 128],
+  );
+  for (const tone of ['linear', 'reinhard', 'extended', 'aces', 'filmic']) {
+    const convert = ctx.displayTransform({ tone, output: 'gamma', gamma: 4 });
+    assert.equal(convert(-1), 0);
+    assert.equal(convert(Infinity), 255);
+  }
+});
+
 test('raw alpha-only diff, same data and mismatched sizes', () => {
   const a = { w: 1, h: 1, meta: {}, raw: [2, 3, 4, 0] },
     b = { ...a, raw: [2, 3, 4, 255] };
