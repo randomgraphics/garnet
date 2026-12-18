@@ -156,6 +156,8 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
     return view.html;
   };
   const html = await openPreview();
+  assert.match(html, /data-hist-scale="ev"/);
+  assert.match(html, /data-histogram="off"/);
   assert.ok(html.includes('data:image/bmp;base64,' + source.toString('base64')));
   assert.match(html, /<style nonce="[0-9a-f]{32}">/);
   source = Buffer.alloc(256 * 1024 + 1);

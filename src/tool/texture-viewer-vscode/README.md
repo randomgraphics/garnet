@@ -70,7 +70,7 @@ Start with **Input** set to Auto, or choose sRGB, Linear or Gamma 2.2 to interpr
 
 **Output** encodes the result for display. Keep sRGB for ordinary viewing, choose Linear to skip encoding, or set Custom gamma from 0.1 to 4.0. The inspector still shows the original values. The **Viewer** section groups Checkerboard, Pixel grid and Histogram.
 
-Click the lower-left chart icon or check **Histogram** to open the overlay. It follows the selected image and shows intensity (I, Rec. 709 luminance) and each RGBA channel before exposure. Hover over a bin or use the arrow keys to read counts. Choose **Linear** for 0–1 or **HDR (EV)** for −16 to +16 stops. Out-of-range values count in the end bins. Press **Escape** or click **×** to collapse the overlay.
+Click the lower-left chart icon or check **Histogram** to open the overlay. It follows the selected image and shows intensity (I, Rec. 709 luminance) and each RGBA channel before exposure. Hover over a bin or use the arrow keys to read counts. Choose **Linear** for 0–1 or **HDR (EV)** for −16 to +16 stops. Out-of-range values count in the end bins. Press **Escape** or click **×** to collapse the overlay. The viewer remembers both visibility and scale when you open another image.
 
 ## Quick controls
 
