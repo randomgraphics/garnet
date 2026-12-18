@@ -52,3 +52,18 @@ test('FXT1 high mode and ATC explicit alpha', () => {
   assert.equal(out.raw[3], 68);
   assert.equal(out.raw[7], 119);
 });
+
+test('ASTC wrapper needs neither shared memory nor a host runtime', () => {
+  const m = new WebAssembly.Module(fs.readFileSync('astc.wasm'));
+  assert.deepEqual(
+    WebAssembly.Module.imports(m)
+      .map((i) => [i.module, i.name, i.kind])
+      .sort(),
+    ['fd_close', 'fd_seek', 'fd_write'].map((name) => ['wasi_snapshot_preview1', name, 'function']),
+  );
+  const stub = () => 8;
+  const instance = new WebAssembly.Instance(m, {
+    wasi_snapshot_preview1: { fd_close: stub, fd_seek: stub, fd_write: stub },
+  });
+  assert.ok(instance.exports.memory.buffer instanceof ArrayBuffer);
+});

@@ -81,7 +81,40 @@ async function check() {
             { timeout: 12000 },
           );
           console.log('Git HEAD comparison verified for LFS cube', await frame.locator('#stats').innerText());
-          return;
+          await frame.locator('#overview').evaluate((b) => b.click());
+          const until = Date.now() + 9000;
+          while (Date.now() < until) {
+            for (const overview of page.frames()) {
+              if (
+                !(await overview
+                  .locator('#defaultViewer')
+                  .count()
+                  .catch(() => 0))
+              )
+                continue;
+              assert.equal(await overview.locator('h1').innerText(), 'Inspect every texel.');
+              for (const id of ['defaultViewer', 'defaultDiff']) {
+                const control = overview.locator('#' + id);
+                assert.equal(await control.isChecked(), false);
+                await control.evaluate((el) => el.click());
+                const setting = path.join(profile, 'user', 'User', 'settings.json');
+                await page.waitForFunction(() => true);
+                const timeout = Date.now() + 4000;
+                while (
+                  Date.now() < timeout &&
+                  (!fs.existsSync(setting) ||
+                    !fs.readFileSync(setting, 'utf8').includes('garnetTexture.' + id))
+                )
+                  await page.waitForTimeout(100);
+                assert.ok(fs.readFileSync(setting, 'utf8').includes('garnetTexture.' + id));
+                await control.evaluate((el) => el.click());
+              }
+              console.log('Overview and independent settings verified');
+              return;
+            }
+            await page.waitForTimeout(200);
+          }
+          throw Error('Overview did not load');
         }
         if (await frame.locator('#status.error').count())
           throw Error(await frame.locator('#status').innerText());

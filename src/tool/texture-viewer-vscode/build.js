@@ -53,3 +53,5 @@ const gpu = require('esbuild').buildSync({
 }).outputFiles[0].text;
 fs.writeFileSync('media/decoder.js', gpu + '\n' + fs.readFileSync('media/worker.js', 'utf8'));
 fs.writeFileSync('media/views.json', JSON.stringify(Object.keys(require('./formats').catalog).sort()));
+
+require('./coverage');

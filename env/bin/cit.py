@@ -13,7 +13,9 @@ def run_texture_viewer_tests(required=False):
     # Engine-only build hosts need no Node or Rust. The dedicated CI job
     # always uses --texture-viewer, where missing tooling is a test failure.
     if not required and not (viewer / "node_modules").is_dir():
-        print("Skipping texture viewer (run npm ci in src/tool/texture-viewer-vscode to enable).")
+        print(
+            "Skipping texture viewer (run npm ci in src/tool/texture-viewer-vscode to enable)."
+        )
         return
     npm = "npm.cmd" if os.name == "nt" else "npm"
     subprocess.run([npm, "run", "build"], cwd=viewer, check=True)
@@ -115,7 +117,9 @@ def build_parser():
         help="Run tests against the coverage build variant and generate a function-level coverage report. Linux only.",
     )
     ap.add_argument(
-        "--texture-viewer", action="store_true", help="Run only the VS Code texture viewer regression suite."
+        "--texture-viewer",
+        action="store_true",
+        help="Run only the VS Code texture viewer regression suite.",
     )
     ap.add_argument("test_args", nargs="*")
     return ap

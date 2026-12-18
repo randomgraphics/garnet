@@ -2,9 +2,15 @@
 
 Open a GPU texture in VS Code, inspect its original samples and compare the result of a rebuild against a file or Git revision. The universal VSIX includes its decoders. No image conversion service or system image library is required.
 
+## Highlights
+
+Run **Garnet Texture Viewer: Overview** from the command palette. It includes quick actions, controls for both defaults and the [API format inventory](formats.md). The viewer and diff defaults are independent and initially disabled. Turning off the picture default restores previous user associations. Diff handling watches ordinary VS Code image diff tabs. Other custom editors or SCM extensions that take over a diff first may prevent this. Pinned or dirty tabs are preserved.
+
+Use **Garnet: Open Raw Texture…** to supply the format, width, height and optional byte offset for a tightly packed little-endian dump. The **View A** and **View B** menus reinterpret the same bytes without rewriting the file. Block dimensions and plane structure must match. Typeless color storage starts with unsigned components. Typeless BC starts with unsigned block words. Raster formats expose their decoded RGBA storage. Inspect the source row for integer values, including 64-bit components. Rendering and numeric diff use normalized display inputs and float precision, so very close wide integers may compare equal.
+
 ## Open and navigate
 
-Use **Extensions → … → Install from VSIX…**, then open a DDS, KTX, KTX2, ASTC, EXR, HDR, RGBE, TGA, TIFF, QOI, PPM, PGM or PBM file. For PNG, JPEG, JFIF, BMP, GIF, WebP, AVIF and ICO use **Reopen Editor With… → Garnet Texture Viewer**. The editor is read-only and refreshes on file changes when the file provider supports watches.
+Use **Extensions → … → Install from VSIX…**, then open a DDS, KTX, KTX2, ASTC, PVR, PKM, JPEG XL, EXR, HDR, RGBE, TGA, TIFF, QOI, PPM, PGM or PBM file. For PNG, JPEG, JFIF, BMP, GIF, WebP, AVIF and ICO use **Reopen Editor With… → Garnet Texture Viewer**. The editor is read-only and refreshes on file changes when the file provider supports watches.
 
 | Action | Control |
 | --- | --- |
@@ -38,13 +44,19 @@ Git LFS pointers require Git LFS. The extension checks the local media directory
 ## Format boundaries
 
 - DDS supports legacy and DX10 headers, BC1–7, common uncompressed and floating-point formats, cube maps, arrays and volumes.
-- Little-endian KTX and nonsupercompressed KTX2 support selected common R/RG/RGB/RGBA, BC, ETC and ASTC layouts. Standalone ASTC supports 2D LDR blocks. Basis Universal, supercompression, arbitrary swizzles and orientation metadata are unsupported.
+- Little-endian KTX and KTX2 support selected raw and compressed layouts. KTX2 also has Zstandard, zlib and Basis Universal transcoding paths. PVR v3 and PKM support common encodings. Use the matching HDR view for untagged ASTC. Arbitrary tiling, pitches, swizzles and orientation metadata are unsupported.
+- Consult formats.md for exact coverage. PVRTC2, D3D9 D24FS8 and MULTI2, opaque resources and generic compression requests are outside current decoding support. Palette formats show indices. Planar video uses a full-range BT.601 preview. Some compressed formats expand to 8-bit values.
+- JPEG XL uses jxl-oxide. Both lossy and lossless encodings exist. For lossless verification compare decoded samples with the original, including hidden RGB. The test suite includes 8-bit RGBA and 16-bit fixtures.
 - Standard browser codecs decode JPEG, GIF, WebP and AVIF subject to host support. Animated and multipage inputs show one image. EXR uses the first supported color image. There is no arbitrary EXR channel or part selector.
 - Files are limited to 256 MiB each. Decoded surfaces are limited to 64 megapixels and 32,768 pixels per axis. Host canvas and memory limits may be lower, especially with two large HDR images.
 
+## Diagnostics
+
+**Garnet: Show Diagnostics** opens garnet-texture-viewer.log in the extension host’s OS temp folder, or the output channel on browser-only hosts. Errors and reads or renders taking at least 150 ms are logged locally. The desktop log rotates at 512 KiB and retains one previous file. Repeated events are rate limited. Image contents, source paths, refs and credentials are excluded.
+
 ## Build and verify
 
-From this directory in a Garnet checkout with Git LFS assets, use Node 24 or newer, npm, stable Rust, Git and Git LFS. The browser test uses Edge on Windows or Chrome elsewhere. Set CHROMIUM_PATH for a specific Chromium executable.
+From this directory, use Node 24 or newer, npm, stable Rust, Git and Git LFS. The browser test uses Edge on Windows or Chrome elsewhere. Set CHROMIUM_PATH for a specific Chromium executable.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -53,3 +65,7 @@ npm run package
 ```
 
 The package script builds the locked release decoder, collects Rust licenses, runs regression tests and creates the VSIX. Use `npm run build` followed by `npm test` for development. Only runtime files and notices are included. See LICENSE and the packaged third-party.txt.
+
+Garnet CIT also invokes this suite when node_modules is present. Use python.exe env/bin/cit.py --texture-viewer from the repository root to require it explicitly. CI runs it as a separate job. The extension and its generated tests need no Garnet libraries or media.
+
+The standalone Arm decoder in astc.wasm is bundled for reproducibility. To regenerate, extract Arm astc-encoder tag 5.3.0 (codeload tarball SHA-256 6bd248f460b90576f90a5499c0f6b8d785b3af3837bcab82607d9a3b5bba77e2) and run node build-astc.js PATH_TO_EXTRACTED_SOURCE with Zig 0.14.1. The script removes scheduler locks from an isolated copy for single-threaded WASI. The SDK inventory can be refreshed with python inventory.py SDK_SHARED_DIR VK_XML GL_XML OBJC2_METAL_PIXELFORMAT_RS.

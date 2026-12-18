@@ -86,6 +86,55 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   const { dds, cube: makeCube } = require('./fixtures');
   await send(['demo.jxl', [...Buffer.from('/woAcLASCAAQAFgASxiLFcIJ7JiWcAERACJwsWEa7XV/AQ==', 'base64')]]);
   assert.match(await page.textContent('#details'), /JPEG XL/);
+  // Constant HDR endpoint block, including all three depth planes of the 3D variant.
+  for (const size of [4, 3]) {
+    const z = size === 4 ? 1 : 3;
+    const hdr = [
+      0x13,
+      0xab,
+      0xa1,
+      0x5c,
+      size,
+      size,
+      z,
+      size,
+      0,
+      0,
+      size,
+      0,
+      0,
+      z,
+      0,
+      0,
+      252,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      0,
+      64,
+      0,
+      60,
+      0,
+      56,
+      0,
+      60,
+    ];
+    await send(['hdr-' + size + '.astc', hdr]);
+    const name = 'ASTC_' + (z === 1 ? '4x4_SFLOAT_BLOCK' : '3x3x3_SFLOAT_BLOCK_EXT');
+    await page.selectOption('#view0', 'Vulkan · ' + name);
+    await page.waitForFunction((n) => document.querySelector('#details').textContent.includes(n), name);
+    if (z === 3) {
+      await page.fill('#slice', '2');
+      await page.locator('#slice').press('Tab');
+    }
+    const rect = await page.locator('#a').boundingBox();
+    await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    await page.waitForFunction(() => /2\s+1\s+0\.5\s+1/.test(document.getElementById('sample').textContent));
+  }
   const typed = dds(1, 1, 1, 1, 1, 27, Buffer.from([0, 0, 128, 63]));
   await send(['typeless.dds', [...typed]]);
   await page.selectOption('#view0', 'DXGI · R32_FLOAT');

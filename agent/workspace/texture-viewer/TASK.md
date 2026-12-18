@@ -1,7 +1,7 @@
 # Task: Ship Garnet Texture Viewer for VS Code
 
 ## Overview
-Branch wip/texture-viewer. Phase 2 in progress for API format coverage and byte reinterpretation. The following status describes 1.0.0. Decoder and custom editor passed Windows smoke tests. Git LFS passed fixture checks. Diff integrated. Regression suite passed. Installed-editor tests passed after resource loading and Git prompt fixes. Universal VSIX built and installed in an isolated Windows x64 profile. Awaiting authenticated publisher ID and manual sign-off. Linux, macOS, ARM64, remote and actual browser-host VS Code runs are outstanding.
+Branch wip/texture-viewer. Version 1.1.0 installed in regular Windows x64 VS Code and checked in a disposable profile. CIT viewer suite and lint passed. Coverage is partial (1014/1037 catalog entries). Remaining gaps in formats.md, broader engine failures below, Linux/macOS/ARM64 and browser-host runs outstanding. Waiting for publisher login and user sign-off.
 ---
 ## Goals
 16. Log errors and slow operations to OS temp on desktop with two 512 KiB files. Avoid source names and contents.
@@ -25,7 +25,7 @@ Branch wip/texture-viewer. Phase 2 in progress for API format coverage and byte 
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 2.2c CIT integration
+Last completed: 2.3 packaging, current-profile installation and ASTC portability tests
 Phase 1.1: cargo fmt --check and release build passed. Wasm decoded cube1.dds (16x16, 5 mips, 6 faces) and RF001.dds (512x512 BC1, 10 mips).
 Phase 1.2: Edge test passed for Wasm loading, cube face and mip navigation, anchored zoom, pan, fit, pinning and dock persistence.
 Phase 1.2a: Git LFS 3.7.1 test passed on Windows with two commits, ordinary blob, local object, declined and approved missing-object fetch, wrong SHA-256 and unchanged working copy.
@@ -38,10 +38,12 @@ Phase 2.2: 14 tests passed, including generated fixtures, reinterpretation, cube
 Phase 2.2b: Host, browser and diagnostics tests passed. Settings preserve prior associations, logs rotate after 512 KiB.
 Phase 2.2c: Windows python.exe env/bin/cit.py --texture-viewer passed 15 tests, also passed inside -t. Existing Nov 13 GNtest-internal.exe then failed FX2 ray tracing IBL and E2 visual (SIGSEGV), with 140 passed, 2 failed and 1 skipped. Hosted CircleCI job added but not run.
 Phase 2.3a: ARM ASTC 5.3.0 decoder compiled with Zig 0.14.1, tested 2D/3D HDR samples, FXT1 and ATC. Bounded size and truncation checks passed for 1014 mapped names.
-In progress: 2.3 coverage report and current-profile installation. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
+Phase 2.3: 1.1.0 VSIX integrity and installation passed. Isolated VS Code on second launch opened cube mip 3, LFS HEAD diff 0/256 and overview settings. Regular profile lists 1.1.0. Defaults left off. cit.py -l passed after formatting and cit.py --texture-viewer passed 18 tests, including Edge worker 2D/3D HDR and Wasm import/memory assertions.
+Remaining: See formats.md for unsupported PVRTC2, D24FS8, MULTI2, generic compressed GL, opaque resources and non-image tokens. Palette inspection is index-only. No full GPU conformance, Basis fixture, hosted CircleCI or other OS validation.
+In progress: 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
-Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.0.0.vsix (generated locally, ignored by Git)
-SHA-256: 830D8C485CEFEB10C4DBC832EBA740061E5E7DA658A4420DFEAC347C4372DA36
+Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.1.0.vsix (generated locally, ignored by Git)
+SHA-256: F989680C8395FE39D92553816984317DA0CC6EC1B513DC230085ABF593B94923
 Resume: Confirm the authorized publisher, change package.json if needed, rerun npm run package and isolated installation, then publish the tested VSIX and verify the listing. Keep task active pending sign-off.
 --- END PROGRESS ---
 --- REFERENCE ---
