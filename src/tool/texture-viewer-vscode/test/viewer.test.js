@@ -216,6 +216,17 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.waitForSelector('#unpin');
   const marker = page.locator('.pin').first();
   assert.ok(await marker.isVisible());
+  const image = await page.locator('#a').boundingBox();
+  const clickTexel = async (col, row) =>
+    page.mouse.click(image.x + ((col + 0.5) * image.width) / 4, image.y + ((row + 0.5) * image.height) / 4);
+  await clickTexel(0, 0);
+  await page.waitForFunction(() => document.querySelector('#coords').textContent === 'Pinned (0, 0)');
+  await clickTexel(1, 0);
+  await page.waitForFunction(() => document.querySelector('#coords').textContent === 'Pinned (1, 0)');
+  assert.ok(await marker.isVisible());
+  await clickTexel(1, 0);
+  assert.equal(await marker.isVisible(), false);
+  await clickTexel(2, 2);
   const beforePin = await marker.boundingBox();
   await page.mouse.move(cx, cy);
   await page.mouse.down();
@@ -245,7 +256,16 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   const pos = await page.locator('#a').boundingBox();
   await page.mouse.click(pos.x + pos.width / 4, pos.y + pos.height / 2);
   await page.waitForFunction(() => document.querySelectorAll('.pin:not([hidden])').length === 2);
-  await page.click('#unpin');
+  const second = await page.locator('#b').boundingBox();
+  await page.mouse.click(second.x + second.width * 0.75, second.y + second.height / 2);
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#coords').textContent === 'Pinned (1, 0)' &&
+      /B\s+255\s+0xFF/.test(document.querySelector('#sample').textContent),
+  );
+  assert.equal(await page.locator('.pin:visible').count(), 2);
+  await page.mouse.click(pos.x + pos.width * 0.75, pos.y + pos.height / 2);
+  assert.equal(await page.locator('.pin:visible').count(), 0);
   await page.uncheck('#channels input[value=b]');
   await page.waitForFunction(() => document.querySelector('#stats').textContent.startsWith('0 / 2'));
   assert.equal(await page.inputValue('#channel'), 'custom');

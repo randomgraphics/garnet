@@ -201,10 +201,15 @@ stage.onpointermove = (e) => {
 };
 stage.onpointerup = (e) => {
   if (drag && !drag.moved) {
-    pin = pin ? null : locate(e);
-    $('unpin').hidden = !pin;
-    drawPin();
-    inspect(pin || locate(e));
+    const point = locate(e);
+    const [col, row] = point;
+    if (col >= 0 && row >= 0 && frames.some((frame) => col < frame.w && row < frame.h)) {
+      hover = point;
+      pin = pin && pin[0] === col && pin[1] === row ? null : point;
+      $('unpin').hidden = !pin;
+      drawPin();
+      inspect(point);
+    }
   }
   drag = null;
 };

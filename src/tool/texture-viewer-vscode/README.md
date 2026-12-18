@@ -21,7 +21,7 @@ Use **Extensions → … → Install from VSIX…**, then open a DDS, KTX, KTX2,
 | Zoom around a texel | Wheel, or + and − around center |
 | Pan | Drag the picture |
 | Fit / actual size | Double-click or F / 1 |
-| Inspect / pin | Hover / click, then click again or Escape |
+| Inspect / pin | Hover to inspect. Click to pin or move the pin. Click the pinned texel or press Escape to release it. |
 | Pixel grid | Inverted texel boundaries appear at 800% zoom. Toggle **Pixel grid** under Display. |
 | Move inspector | Panel below (default) or Panel right. Your preference is saved. |
 | Navigate surfaces | Select stored mip, face, layer and Z slice where present |
