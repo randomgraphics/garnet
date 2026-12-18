@@ -745,6 +745,7 @@ function response({ data }) {
           const row = body.insertRow();
           const channel = document.createElement('th');
           channel.scope = 'row';
+          channel.dataset.channel = key;
           channel.textContent = key + ' ';
           row.append(channel);
           row.insertCell().textContent = integer + ' ';

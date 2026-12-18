@@ -7,6 +7,9 @@
 :root {
   --line: var(--vscode-panel-border, #7775);
   --accent: var(--vscode-focusBorder, #489be8);
+  --red: var(--vscode-charts-red, #ff8080);
+  --green: var(--vscode-charts-green, #75d799);
+  --blue: var(--vscode-charts-blue, #7cbcff);
   --surface: var(--vscode-sideBar-background, #222);
 }
 body {
@@ -192,12 +195,33 @@ aside {
   color: var(--vscode-foreground, #eee);
 }
 #luminance {
+  container-type: inline-size;
   width: min(314px, 100% - 16px);
   max-height: calc(100% - 16px);
   overflow: auto;
   border-radius: 6px;
   padding: 8px 10px;
   font-size: 12px;
+}
+@container (width < 195px) {
+  #luminance header strong,
+  #luminance .axis span:not(#binRange) {
+    display: none;
+  }
+  #luminance #histScale {
+    margin-left: 0;
+    flex: 1;
+  }
+  #luminance #plots {
+    grid-template-columns: 10px minmax(0, 1fr) auto;
+    gap: 3px;
+  }
+  #luminance #plots span {
+    min-width: 4ch;
+  }
+  #luminance .axis {
+    justify-content: center;
+  }
 }
 #luminance header {
   display: flex;
@@ -250,8 +274,79 @@ aside {
 .bottom #imageControls section {
   border-bottom: 0;
 }
-.bottom #imageControls :is(#tools, #texture) {
-  border-inline-end: 1px solid var(--line);
+#imageControls :is(select, input[type='number']) {
+  min-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+#tools :is(#fit, #actual) {
+  min-width: 42px;
+}
+#tools .actions {
+  gap: 4px;
+}
+#tools .actions:first-of-type {
+  margin-bottom: 6px;
+}
+#display .exposure {
+  display: grid;
+  grid-template-columns: var(--caption) minmax(0, 1fr) auto;
+}
+#display {
+  --caption: 82px;
+}
+#display label:not(.exposure) {
+  display: grid;
+  grid-template-columns: var(--caption) minmax(0, 1fr);
+}
+#display input[type='number'] {
+  width: 100%;
+}
+#texture label:has(#view) {
+  margin-top: 6px;
+}
+#texture label:not(:has(#view)) > :is(input, select) {
+  width: 62%;
+}
+#texture #details {
+  line-height: 1.45;
+}
+#imageControls h2 {
+  letter-spacing: 0.07em;
+}
+#imageControls h2,
+.texelHeading h2 {
+  font-weight: 650;
+}
+#details,
+#stats,
+#coords,
+#delta {
+  font-variant-numeric: tabular-nums;
+}
+#channels label:has([value='r']),
+.components [data-channel='R'] {
+  --channel: var(--red);
+}
+#channels label:has([value='g']),
+.components [data-channel='G'] {
+  --channel: var(--green);
+}
+#channels label:has([value='b']),
+.components [data-channel='B'] {
+  --channel: var(--blue);
+}
+.components th[data-channel] {
+  color: var(--channel, inherit);
+  font-weight: 600;
+}
+#channels label input {
+  accent-color: var(--channel, var(--accent));
+}
+#channels label:has(:checked) {
+  background: color-mix(in srgb, var(--channel, var(--accent)) 10%, transparent);
+}
+#channels label:hover {
+  outline: 1px solid var(--accent);
 }
 #imageControls {
   font-size: 12px;
@@ -268,14 +363,15 @@ aside {
 #tools .overlays {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 6px;
+  justify-content: flex-start;
+  gap: 0 10px;
 }
 #tools input[type='checkbox'],
 #mark input {
   margin: 0;
 }
 #tools .overlays label {
+  cursor: pointer;
   gap: 4px;
 }
 
@@ -291,7 +387,7 @@ aside {
 #display label select {
   min-width: 0;
   flex: 1;
-  max-width: 62%;
+  width: 100%;
 }
 #display label:has(#tone) {
   white-space: nowrap;
@@ -305,7 +401,7 @@ aside {
   white-space: nowrap;
 }
 #tools .overlays label {
-  margin: 0 0 5px;
+  margin: 1px 0 3px;
 }
 #mode {
   width: 100%;
@@ -319,7 +415,7 @@ aside {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   border-top: 1px solid var(--line);
-  padding: 4px 12px;
+  padding: 4px 9px;
 }
 .bottom #texels {
   grid-template-columns: auto minmax(0, 1fr);
@@ -365,7 +461,7 @@ h2 {
   font-size: 11px;
   line-height: 1.25;
   /* Reserve a sample heading and five table rows even before the first hover. */
-  --component-line: 13px;
+  --component-line: 14px;
   --reading: calc(1lh + 3px + 5 * var(--component-line));
   grid-template-rows: var(--reading);
   gap: 8px;
@@ -377,7 +473,7 @@ h2 {
 }
 .bottom .reading + .reading {
   border-left: 1px solid var(--line);
-  padding-left: 12px;
+  padding-left: 9px;
 }
 .side #files.dual ~ #texels #sample {
   grid-template-rows: var(--reading) calc(var(--reading) + 7px);
@@ -393,7 +489,7 @@ h2 {
 }
 .components {
   width: 100%;
-  max-width: 310px;
+  max-width: 384px;
   border-collapse: collapse;
   font: inherit;
   line-height: var(--component-line);
@@ -401,11 +497,12 @@ h2 {
   white-space: nowrap;
 }
 .components :is(th, td) {
-  padding: 0;
+  padding: 0 3px;
   text-align: right;
 }
 .components :is(th, td):first-child {
   width: 12%;
+  padding-left: 0;
   text-align: left;
 }
 .components :is(th, td):nth-child(2) {
@@ -465,6 +562,7 @@ h2 {
   padding-top: 4px;
 }
 #zoom {
+  font-weight: 600;
   padding: 0 5px;
   margin-inline-start: auto;
   text-align: right;
@@ -600,22 +698,22 @@ input:focus-visible {
     0 0 0 4px #111;
 }
 
-#channels,
-#channels label {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  margin: 0;
-  cursor: pointer;
-}
 #channels {
-  gap: 6px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  width: 100%;
+  gap: 4px;
 }
-#channels input {
+#channels label {
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  min-height: 22px;
+  border-radius: 3px;
+  font-weight: 600;
   margin: 0;
+  background: var(--vscode-input-background, #383838);
 }
-
 #commands {
   position: fixed;
   z-index: 10;
