@@ -130,7 +130,7 @@ test('HDR values, negative floats, channels, source transfer and histogram', () 
   assert.deepEqual([...ctx.sample(img, 0, 0)], [0.5, -1, 4, 0.25]);
   assert.equal(ctx.sample(img, 1, 1), null);
   assert.equal(
-    img.hist.reduce((a, b) => a + b),
+    ctx.distribution(img, true)[0].reduce((a, b) => a + b),
     1,
   );
   for (const x of [0, 0.003, 0.04045, 0.5, 1])
@@ -142,7 +142,7 @@ test('HDR display curves match the Python viewer without changing samples, alpha
     ...ctx.paint(img, { space: 'linear', channel: 'rgba', output: 'linear', ...options }).pixels,
   ];
   assert.deepEqual(render({}), [128, 255, 255, 64]);
-  const bins = [...img.hist];
+  const bins = [...ctx.distribution(img, true)[0]];
   for (const [tone, rgb] of Object.entries({
     reinhard: [85, 128, 204],
     extended: [88, 135, 255],
@@ -151,7 +151,7 @@ test('HDR display curves match the Python viewer without changing samples, alpha
   })) {
     assert.deepEqual(render({ tone }), [...rgb, 64]);
     assert.ok(render({ tone, ev: -1 })[0] < rgb[0]);
-    assert.deepEqual([...img.hist], bins);
+    assert.deepEqual([...ctx.distribution(img, true)[0]], bins);
   }
   assert.deepEqual(render({ tone: 'extended', white: 1 }), [128, 255, 255, 64]);
   assert.deepEqual(render({ output: 'gamma', gamma: 2.2 }), [186, 255, 255, 64]);
@@ -238,4 +238,31 @@ test('libjxl distance zero preserves hidden RGB, alpha and 16-bit samples', () =
     [...b.raw].map((x) => Math.round(x * 65535)),
     [513, 1027, 1541, 65535, 2055, 2569, 3083, 65535],
   );
+});
+
+test('histogram counts linear intensity and RGBA separately and caches only matching input', () => {
+  const img = { w: 2, h: 1, meta: { float: true }, raw: Float32Array.of(1, 0, 0, 0.5, -1, 2, 0.25, 1) };
+  const paint = (space) => ctx.paint(img, { space, channel: 'r', tone: 'aces', ev: 2 });
+  paint('linear');
+  assert.equal(img.hist, null);
+  const rows = ctx.distribution(img, false);
+  for (const row of rows)
+    assert.equal(
+      row.reduce((a, b) => a + b),
+      2,
+    );
+  assert.deepEqual(
+    Array.from(rows, (row) => [...row].flatMap((v, i) => (v ? [i] : []))).flat(),
+    [27, 127, 0, 127, 0, 127, 0, 32, 64, 127],
+  );
+  paint('linear');
+  assert.equal(ctx.distribution(img, false), rows);
+  const ev = ctx.distribution(img, true);
+  assert.equal(ev[1][64], 1);
+  assert.equal(ev[2][68], 1);
+  assert.equal(ev[3][56], 1);
+  assert.equal(ev[4][60], 1);
+  paint('srgb');
+  assert.equal(img.hist, null);
+  assert.equal(ctx.distribution(img, false)[4][64], 1);
 });

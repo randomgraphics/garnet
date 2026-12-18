@@ -130,6 +130,32 @@ function displayTransform({ tone, white = 4, output, gamma = 2.2, ev = 0 }) {
   // Negative HDR values can hit poles in the curves. Preserve them only in source readings.
   return (x) => (x > 0 ? (x === Infinity ? 255 : 255 * encode(Math.min(1, curve(x * gain)))) : 0);
 }
+// The overlay requests only the selected surface. Keep its counts across exposure,
+// channel mask and tone changes, which do not affect the underlying linear samples.
+function distribution(img, ev) {
+  if (img.hist?.ev === ev) return img.hist.rows;
+  const { raw, meta, space } = img;
+  const rows = Array.from({ length: 5 }, () => new Uint32Array(128));
+  const [intensity, red, green, blue, alpha] = rows;
+  const scale = meta.float ? 1 : 1 / 255;
+  const lut = meta.float ? null : Float32Array.from({ length: 256 }, (_, i) => linear(i / 255, space));
+  // Fold out-of-range samples into the end bins, including black in EV mode.
+  const bin = ev
+    ? (x) => (x > 0 ? Math.min(127, Math.max(0, Math.floor(64 + 4 * Math.log2(x)))) : 0)
+    : (x) => (x > 0 ? Math.min(127, Math.floor(x * 128)) : 0);
+  for (let i = 0; i < raw.length; i += 4) {
+    const r = lut ? lut[raw[i]] : linear(raw[i], space);
+    const g = lut ? lut[raw[i + 1]] : linear(raw[i + 1], space);
+    const b = lut ? lut[raw[i + 2]] : linear(raw[i + 2], space);
+    intensity[bin(0.2126 * r + 0.7152 * g + 0.0722 * b)]++;
+    red[bin(r)]++;
+    green[bin(g)]++;
+    blue[bin(b)]++;
+    alpha[bin(raw[i + 3] * scale)]++;
+  }
+  img.hist = { ev, rows };
+  return rows;
+}
 function paint(img, options) {
   const { meta, w, h, raw } = img;
   const space = options.space === 'auto' ? (meta.srgb ? 'srgb' : 'linear') : options.space;
@@ -137,8 +163,6 @@ function paint(img, options) {
   const pixels = new Uint8ClampedArray(w * h * 4);
   const channel = ['r', 'g', 'b', 'a'].indexOf(options.channel);
   const [red, green, blue, alpha] = Array.from('rgba', (c) => options.channel.includes(c));
-  const bins = img.space === space ? img.hist : null;
-  const hist = bins || new Uint32Array(128);
   const convert = displayTransform(options);
   const lut = meta.float ? null : Float32Array.from({ length: 256 }, (_, i) => linear(i / 255, space));
   const encoded = lut?.map(convert);
@@ -146,10 +170,6 @@ function paint(img, options) {
     const r = lut ? lut[raw[i]] : linear(raw[i], space),
       g = lut ? lut[raw[i + 1]] : linear(raw[i + 1], space),
       b = lut ? lut[raw[i + 2]] : linear(raw[i + 2], space);
-    if (!bins) {
-      const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      hist[y > 0 ? Math.max(0, Math.min(127, Math.floor(64 + 4 * Math.log2(y)))) : 0]++;
-    }
     if (channel >= 0) {
       pixels[i] =
         pixels[i + 1] =
@@ -166,9 +186,9 @@ function paint(img, options) {
     }
     pixels[i + 3] = alpha && channel < 0 ? raw[i + 3] * scale * 255 : 255;
   }
+  if (img.space !== space) img.hist = null;
   img.space = space;
-  img.hist = hist;
-  return { meta, w, h, hist, pixels, key: img.key };
+  return { meta, w, h, pixels, key: img.key };
 }
 function sample(img, x, y) {
   if (x < 0 || y < 0 || x >= img.w || y >= img.h) return null;
@@ -246,6 +266,11 @@ function inspectPoint(point) {
 }
 onmessage = async ({ data }) => {
   try {
+    if (data.histogram) {
+      const { index, ev, id } = data.histogram;
+      postMessage({ histogram: distribution(images[index], ev), id });
+      return;
+    }
     if (data.point) {
       postMessage(inspectPoint(data.point));
       return;

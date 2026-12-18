@@ -70,7 +70,7 @@ Phase 2.3: 1.1.0 VSIX integrity and installation passed. Isolated VS Code on sec
 Remaining: See formats.md for unsupported PVRTC2, D24FS8, MULTI2, generic compressed GL, opaque resources and non-image tokens. Palette inspection is index-only. No full GPU conformance, Basis fixture, hosted CircleCI or other OS validation.
 Phase 3.1: All 18 viewer CIT tests passed. Edge screenshot confirmed RGB inversion at grid edges and intersections, unchanged interiors, disabled grid at 1:1, paired views and saved panel/visibility. VS Code lists 1.1.1 in current profile.
 Phase 4.18: White-only control in disposable Windows VS Code flashed on all five switches between the six cube BMPs, about 51–67 ms (white 255 to 19 to 255). Repeatable script also passed with empty BMP files. The editor releases the previous webview before resolving the next one.
-In progress: 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. VSCE stopped at certificate validation for marketplace.visualstudio.com (myrouter.io). No upload.
+In progress: 4.29 anchored histogram. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. VSCE stopped at certificate validation for marketplace.visualstudio.com (myrouter.io). No upload.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
 Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.3.9.vsix (generated locally, ignored by Git)
 SHA-256: 7E06E2801F170B84F564A3426613EE752648DD51E4ED334DEA0DE8F47F470239
@@ -225,5 +225,8 @@ Phase 4: Channel inspection and help
   Task 4.28: Hide luminance by default and compact the inspector
     Verify: Confirm histogram toggle across docks, check screenshots, hover stability and installed editor.
     Commit: "fix(viewer): compact panel controls and make luminance optional"
+  Task 4.29: Anchor a collapsible I/R/G/B/A histogram in the lower-left image corner
+    Verify: Count known samples on linear and EV axes, switch surfaces, tabs and docks, verify unchanged geometry, keyboard close and installed package.
+    Commit: "feat(viewer): compute channel histograms on demand" then "feat(viewer): anchor the histogram over the image"
 --- SUMMARY OF FILES TO TOUCH ---
 src/tool/texture-viewer-vscode and agent/workspace/texture-viewer
