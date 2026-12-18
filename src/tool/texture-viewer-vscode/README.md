@@ -62,7 +62,13 @@ Open a screenshot, photo, or render with **Reopen Editor With… → Garnet Text
 | GPU textures | DDS, KTX, KTX2, ASTC, PVR v3, PKM, and raw surfaces |
 | GPU compression | BC1–BC7, ETC, EAC, and ASTC, including HDR and 3D blocks |
 
-Use **Input** to infer the color encoding automatically or choose **sRGB**, **Linear**, or **Gamma 2.2**. Lower **Exposure** to recover detail in a bright preview. The histogram measures luminance before exposure. The inspector shows the original floating-point values, even below zero or above white.
+Start with **Input** set to Auto, or choose sRGB, Linear or Gamma 2.2 to interpret the source. Adjust **Exposure** in stops, then choose a **Tone mapping** curve.
+
+- **Linear** clips at white. Use it to see where highlights exceed the preview range.
+- **Reinhard** rolls highlights toward white. **Extended Reinhard** lets you set which linear intensity reaches white.
+- **ACES** and **Filmic** use the Narkowicz and Uncharted 2 curves respectively.
+
+**Output** encodes the result for display. Keep sRGB for ordinary viewing, choose Linear to skip encoding, or set Custom gamma from 0.1 to 4.0. The inspector still shows the original values. Select **Histogram** to check luminance before exposure. **Checkerboard** and **Pixel grid** are under Viewer.
 
 ## Quick controls
 
