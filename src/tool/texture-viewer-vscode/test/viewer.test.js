@@ -105,6 +105,10 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   // checked independently of machine speed and decoder startup time.
   const solid = (r, g, b) => [...Buffer.from('P6\n1 1\n255\n'), r, g, b];
   await send(['red.ppm', solid(255, 0, 0)]);
+  assert.equal(await page.isVisible('#status'), false);
+  const displayBorder = () =>
+    page.locator('#display').evaluate((el) => getComputedStyle(el).borderRightWidth);
+  assert.equal(await displayBorder(), '0px');
   await page.evaluate(() => {
     const post = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (data, ...args) {
@@ -355,6 +359,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     ),
     '',
   );
+  assert.equal(await displayBorder(), '0px');
   const originalBoxes = await layoutBoxes();
   await page.check('#histogram');
   assert.deepEqual(await layoutBoxes(), originalBoxes);

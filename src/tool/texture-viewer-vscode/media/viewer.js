@@ -797,7 +797,7 @@ function response({ data }) {
   layout();
   if (data.initialSample) response({ data: data.initialSample });
   else inspect(pin || hover || (frames.length === 2 ? [0, 0] : null));
-  status('Right-click for commands');
+  status('');
   if (pending) {
     pending = false;
     update();

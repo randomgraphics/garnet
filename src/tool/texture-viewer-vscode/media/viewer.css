@@ -32,6 +32,9 @@ body {
   line-height: 1.45;
   color: var(--vscode-descriptionForeground, #b9b9b9);
 }
+#status:empty {
+  display: none;
+}
 #status.error {
   color: var(--vscode-errorForeground, #fa8072);
 }
@@ -246,6 +249,8 @@ aside {
 }
 .bottom #imageControls section {
   border-bottom: 0;
+}
+.bottom #imageControls :is(#tools, #texture) {
   border-inline-end: 1px solid var(--line);
 }
 #imageControls {
