@@ -88,6 +88,7 @@ const gridPaths = panes.map((p) => p.querySelector('.grid path'));
 $('grid').checked = state.grid ?? document.body.dataset.grid !== 'off';
 $('grid').onchange = () => {
   state.grid = $('grid').checked;
+  if (perImage[active]) perImage[active].display.grid = state.grid;
   api.setState(state);
   api.postMessage({ action: 'grid', enabled: state.grid });
   drawGrid();
@@ -96,7 +97,7 @@ function drawGrid() {
   for (const [i, path] of gridPaths.entries()) {
     const frame = frames[i],
       pane = panes[i];
-    if (!$('grid').checked || scale < 8 || !frame || pane.hidden) {
+    if (!perImage[i]?.display.grid || scale < 8 || !frame || pane.hidden) {
       path.removeAttribute('d');
       continue;
     }
@@ -249,7 +250,9 @@ window.onkeydown = (e) => {
 
 function choice(id, n, label) {
   const el = $(id),
-    v = Math.min(n - 1, +el.value || 0);
+    index = dimensions.indexOf(id),
+    v = Math.min(n - 1, perImage[active].selection[index]);
+  perImage[active].selection[index] = v;
   el.parentElement.hidden = n <= 1;
   if (el.tagName === 'SELECT') {
     el.replaceChildren(...Array.from({ length: n }, (_, i) => new Option(label(i), String(i))));
@@ -275,15 +278,79 @@ function filename(i) {
   span.title = paths[i] || span.textContent;
   return span;
 }
+const dimensions = ['mip', 'layer', 'face', 'slice'];
+let active = 0,
+  perImage = [];
+function currentDisplay() {
+  return {
+    channel: state.channel,
+    space: $('space').value,
+    ev: +$('ev').value,
+    checker: $('checker').checked,
+    grid: $('grid').checked,
+  };
+}
+function selectTab(i) {
+  if (!frames[i]) return;
+  active = i;
+  const display = perImage[i].display;
+  setChannels(display.channel);
+  $('space').value = display.space;
+  $('ev').value = display.ev;
+  $('stops').textContent = display.ev + ' EV';
+  $('checker').checked = display.checker;
+  $('grid').checked = display.grid;
+  controls();
+}
+function buildTabs() {
+  const row = $('files');
+  row.replaceChildren();
+  row.classList.toggle('dual', frames.length === 2);
+  if (frames.length === 1) {
+    row.removeAttribute('role');
+    row.append(filename(0));
+    return;
+  }
+  row.setAttribute('role', 'tablist');
+  frames.forEach(({ meta }, i) => {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = 'filename';
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', 'imageControls');
+    tab.id = 'fileTab' + i;
+    tab.textContent = meta.name;
+    tab.title = paths[i] || meta.name;
+    tab.onclick = () => selectTab(i);
+    tab.onkeydown = (e) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+      e.preventDefault();
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? 1 : 1 - i;
+      selectTab(next);
+      $('fileTab' + next).focus();
+    };
+    row.append(tab);
+  });
+}
 function controls() {
+  if (!frames[active]) return;
+  const panel = $('imageControls');
+  if (frames.length === 2) {
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', 'fileTab' + active);
+    for (const [i, tab] of Array.from($('files').children).entries()) {
+      tab.setAttribute('aria-selected', String(i === active));
+      tab.tabIndex = i === active ? 0 : -1;
+    }
+  } else {
+    panel.removeAttribute('role');
+    panel.removeAttribute('aria-labelledby');
+  }
   for (let i = 0; i < 2; i++) {
     const el = $('view' + i),
       meta = frames[i]?.meta;
-    el.parentElement.hidden = !meta?.choices?.length;
+    el.parentElement.hidden = i !== active || !meta?.choices?.length;
     if (!meta) continue;
-    const label = $('viewLabel' + i);
-    label.replaceChildren('View');
-    if (frames.length === 2) label.append(' · ', filename(i));
     el.setAttribute('aria-label', 'Reinterpret ' + meta.name);
     el.title =
       formatLabel(meta.format) +
@@ -298,10 +365,19 @@ function controls() {
       el.add(option);
     }
   }
-  const [w, h] = frames[0].meta.shape;
-  const [, , d, m, l, f] = frames[0].meta.shape.map((_, i) =>
-    Math.max(...frames.map((frame) => frame.meta.shape[i])),
-  );
+  const { meta, w: width, h: height, key } = frames[active];
+  $('details').textContent =
+    width +
+    ' × ' +
+    height +
+    ' · ' +
+    formatLabel(meta.format) +
+    '\n' +
+    (meta.srgb ? 'sRGB' : 'Linear') +
+    (meta.float ? ' · float' : ' · 8-bit') +
+    (meta.shape.slice(2).some((n) => n > 1) && key ? '\nMip/layer/face/Z ' + key : '');
+  histogram(frames[active].hist);
+  const [w, h, d, m, l, f] = meta.shape;
   choice('mip', m, (i) => i + ' · ' + Math.max(1, w >>> i) + ' × ' + Math.max(1, h >>> i));
   choice('face', f, (i) => ['+X', '−X', '+Y', '−Y', '+Z', '−Z'][i]);
   choice('slice', Math.max(1, d >>> +$('mip').value), (i) => i);
@@ -317,9 +393,7 @@ function layout() {
   const mode = dual ? $('mode').value : '';
   stage.className = mode;
   stage.classList.toggle('pair', dual);
-  $('histName').replaceChildren();
-  if (dual) $('histName').append(filename(0));
-  stage.classList.toggle('check', $('checker').checked);
+  panes.forEach((pane, i) => pane.classList.toggle('check', !!perImage[i]?.display.checker));
   $('comparison').hidden = !dual;
   $('mark').hidden = !same || !['side', 'stack'].includes(mode);
   $('wipe').hidden = mode !== 'wipe';
@@ -343,7 +417,7 @@ $('mode').onchange = () => {
 };
 $('threshold').oninput = $('highlight').oninput = () => update();
 function update(files) {
-  stage.classList.toggle('check', $('checker').checked);
+  if (perImage[active]) perImage[active].display = currentDisplay();
   $('stops').textContent = $('ev').value + ' EV';
   for (const k of settings) state[k] = $(k)[k === 'checker' ? 'checked' : 'value'];
   api.setState(state);
@@ -357,10 +431,12 @@ function update(files) {
     {
       files,
       decoder: files ? decoder : undefined,
-      selection: ['mip', 'layer', 'face', 'slice'].map((k) => +$(k).value || 0),
+      images: perImage,
       views: [$('view0').value, $('view1').value],
       options: {
-        ...state,
+        channel: Array.from('rgba')
+          .filter((c) => perImage.every((img) => img.display.channel.includes(c)))
+          .join(''),
         mode: $('mode').value,
         threshold: $('threshold').value,
         highlight: $('highlight').checked && ['side', 'stack'].includes($('mode').value),
@@ -370,10 +446,11 @@ function update(files) {
   );
 }
 for (const k of settings) $(k).oninput = () => update();
-for (const k of ['mip', 'layer', 'face', 'slice'])
+for (const [index, k] of dimensions.entries())
   $(k).onchange = () => {
     const el = $(k);
     if (el.type === 'number') el.value = Math.max(0, Math.min(+el.max, Math.floor(+el.value)));
+    perImage[active].selection[index] = +el.value;
     controls();
     update();
   };
@@ -486,28 +563,12 @@ function response({ data }) {
     status(data.error, true);
     return;
   }
+  const firstRender = !frames.length;
   frames = data.frames;
+  if (firstRender) buildTabs();
   $('stats').textContent = data.stats || '';
   layout();
   controls();
-  const details = $('details');
-  details.replaceChildren();
-  frames.forEach(({ meta, w, h, key }, i) => {
-    if (i) details.append('\n');
-    details.append(
-      filename(i),
-      '\n' +
-        w +
-        ' × ' +
-        h +
-        ' · ' +
-        formatLabel(meta.format) +
-        '\n' +
-        (meta.srgb ? 'sRGB' : 'Linear') +
-        (meta.float ? ' · float' : ' · 8-bit') +
-        (frames.length > 1 && key ? '\nMip/layer/face/Z ' + key : ''),
-    );
-  });
   frames.forEach(({ w, h, pixels }, i) => {
     const c = canvases[i];
     c.width = w;
@@ -519,7 +580,6 @@ function response({ data }) {
     canvases[1].width = 0;
     canvases[1].height = 0;
   }
-  histogram(frames[0].hist);
   resize();
   inspect(pin || hover);
   status('Wheel to zoom  ·  Drag to pan  ·  Click to pin  ·  F to fit');
@@ -545,6 +605,12 @@ async function start() {
       return;
     }
     if (!data.files) return;
+    if (perImage.length) selectTab(0);
+    active = 0;
+    flipped = false;
+    frames = [];
+    $('files').replaceChildren();
+    perImage = data.files.map(() => ({ selection: [0, 0, 0, 0], display: currentDisplay() }));
     $('view0').value = $('view1').value = '';
     pin = hover = null;
     drawPin();
@@ -554,7 +620,6 @@ async function start() {
     $('chip').style.background = 'transparent';
     $('history').hidden = !data.git;
     $('single').hidden = data.files.length < 2;
-    for (const id of ['mip', 'layer', 'face', 'slice']) $(id).value = 0;
     worker?.terminate();
     busy = pending = false;
     status('Decoding…');

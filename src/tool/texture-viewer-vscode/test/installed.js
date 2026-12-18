@@ -64,7 +64,7 @@ async function check() {
         )
           continue;
         const details = await frame.locator('#details').innerText();
-        if (details.includes('cube1.dds')) {
+        if ((await frame.locator('#files').innerText()).includes('cube1.dds')) {
           console.log(details);
           assert.equal(await frame.locator('#face option').count(), 6);
           await frame.selectOption('#mip', '3', { timeout: 4000 });

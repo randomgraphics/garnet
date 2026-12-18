@@ -71,7 +71,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     );
     await page.waitForFunction(
       (name) =>
-        document.querySelector('#details').textContent.includes(name) ||
+        document.querySelector('#files').textContent.includes(name) ||
         (document.querySelector('.error') &&
           !document.querySelector('#status').textContent.includes('broken.dds')),
       files[0][0],
@@ -175,8 +175,8 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     /R\s+-128\s+0x80\s+-1\.000000/.test(document.querySelector('#sample').textContent),
   );
   assert.equal(await page.textContent('#view0 option:checked'), 'Original · R8 G8 B8 A8 SNORM');
-  assert.match(await page.textContent('#details'), /^signed\.dds\n.*R8 G8 B8 A8 SNORM/);
-  assert.equal(await page.getAttribute('#details .filename', 'title'), '/textures/0/signed.dds');
+  assert.match(await page.textContent('#details'), /R8 G8 B8 A8 SNORM/);
+  assert.equal(await page.getAttribute('#files .filename', 'title'), '/textures/0/signed.dds');
   const formatUI = await page
     .locator('#details, #view0 option')
     .evaluateAll((els) => els.map((el) => el.textContent + ' ' + el.title).join('\n'));
@@ -282,11 +282,33 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   const pair = [...Buffer.from('P6\n2 1\n255\n'), 255, 0, 0, 0, 0, 0];
   const other = pair.slice();
   other[other.length - 1] = 255;
+  await send(['first.dds', [...cube]], ['second.ppm', other]);
+  assert.equal(await page.locator('[role=tab]').count(), 2);
+  await page.selectOption('#mip', '2');
+  await page.waitForFunction(() => document.querySelector('#a').width === 4);
+  const histogram = () => page.locator('#hist').evaluate((el) => el.toDataURL());
+  const firstHistogram = await histogram();
+  await page.click('#fileTab1');
+  assert.notEqual(await histogram(), firstHistogram);
+  assert.equal(await page.isVisible('#mip'), false);
+  assert.equal(await page.isVisible('#view0'), false);
+  assert.equal(await page.isVisible('#view1'), true);
+  assert.match(await page.textContent('#details'), /2 × 1/);
+  await page.selectOption('#space', 'raw');
+  await page.selectOption('#view1', 'R8 G8 B8 A8 UINT');
+  await page.waitForFunction(() => document.querySelector('#details').textContent.includes('UINT'));
+  await page.locator('#fileTab1').press('ArrowLeft');
+  assert.equal(await page.inputValue('#mip'), '2');
+  assert.equal(await page.inputValue('#space'), 'auto');
+  assert.equal(await page.inputValue('#view0'), '');
+  await page.click('#fileTab1');
+  assert.equal(await page.inputValue('#space'), 'raw');
+  assert.equal(await page.inputValue('#view1'), 'R8 G8 B8 A8 UINT');
   await send(['same.ppm', pair], ['same.ppm', other]);
-  assert.deepEqual(
-    await page.locator('#details .filename').evaluateAll((nodes) => nodes.map((n) => n.title)),
-    ['/textures/0/same.ppm', '/textures/1/same.ppm'],
-  );
+  assert.deepEqual(await page.locator('#files .filename').evaluateAll((nodes) => nodes.map((n) => n.title)), [
+    '/textures/0/same.ppm',
+    '/textures/1/same.ppm',
+  ]);
   await send(['a.ppm', pair], ['b.ppm', other]);
   assert.match(await page.textContent('#details'), /R8 G8 B8 UNORM/);
   assert.deepEqual(

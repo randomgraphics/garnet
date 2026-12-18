@@ -62,14 +62,14 @@ main,
   transform-origin: 0 0;
   pointer-events: none;
 }
-.check .pane canvas {
+.pane.check canvas {
   background: repeating-conic-gradient(#777 0 25%, #999 0 50%) 0 0/20px 20px;
 }
 aside {
   /* Keep the fitted image stationary when inspection rows appear or wrap. */
   flex: none;
   scrollbar-gutter: stable;
-  width: min(260px, 46vw);
+  width: min(260px, 70vw);
   overflow: auto;
   background: var(--surface);
   border-left: 1px solid var(--line);
@@ -80,12 +80,55 @@ aside {
 .bottom aside {
   width: 100%;
   height: 44vh;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   border-top: 1px solid var(--line);
 }
+#files {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+#files:empty {
+  display: none;
+}
+#files .filename {
+  font-size: 13px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+#files button {
+  background: var(--vscode-tab-inactiveBackground, transparent);
+  color: var(--vscode-tab-inactiveForeground, inherit);
+  border: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  outline-offset: -2px;
+}
+#files button[aria-selected='true'] {
+  color: var(--vscode-tab-activeForeground, inherit);
+  background: var(--vscode-tab-activeBackground, #7772);
+  border-bottom-color: var(--accent);
+}
+.side #imageControls {
+  min-width: 240px;
+}
+.bottom #imageControls {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(186px, 1fr);
+  align-items: start;
+}
+
 section {
-  padding: 13px;
+  padding: 10px;
   min-width: 0;
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
@@ -234,12 +277,6 @@ input:focus-visible {
 }
 #flip {
   overflow-wrap: anywhere;
-}
-#histName {
-  margin-bottom: 6px;
-}
-#histName:empty {
-  display: none;
 }
 
 /* White difference equals RGB XOR 0xff on the composited image. One path

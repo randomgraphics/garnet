@@ -32,7 +32,7 @@ The inspector uses top-left coordinates, zero-based indices and decoded RGBA. Fo
 
 Use the R, G, B and A checkboxes to combine channels for display and comparison. A single channel appears in grayscale. With multiple channels, A controls transparency. At least one channel stays selected. Hover over controls for help. Auto treats ordinary images and recognized sRGB texture formats as sRGB, and other textures, OpenEXR and Radiance as linear. Override the input for untagged files. **Raw** bypasses transfer curves for data maps. The sRGB and gamma 2.2 modes decode into linear RGB. Exposure multiplies RGB by two per stop before clipping and sRGB display encoding. Alpha stays linear.
 
-The histogram measures the first image before exposure using Rec. 709 luminance coefficients, four bins per stop and logarithmic count heights. The middle is luminance 1. End bins include underflow, black and overflow. This viewer does not apply arbitrary ICC profiles or HDR monitor output transforms.
+The histogram measures the selected image before exposure using Rec. 709 luminance coefficients, four bins per stop and logarithmic count heights. The middle is luminance 1. End bins include underflow, black and overflow. This viewer does not apply arbitrary ICC profiles or HDR monitor output transforms.
 
 ## Compare
 
@@ -42,7 +42,7 @@ Choose **Compare…**, select two files in Explorer and use **Garnet: Compare Im
 - Drag the vertical wipe divider, use the slider in the Compare panel or press T to toggle between the images.
 - Binary overlay marks differences in pink. Heatmap runs from green for small changes to red for differences of one or more, on top of the first image.
 - A pixel changes when the largest absolute difference across selected components exceeds tolerance. Bytes are divided by 255. Floats retain their original scale. A tolerance of 0.01 ignores about two byte steps. RGBA includes transparent pixels and alpha. RGB ignores alpha.
-- Different sizes use a common top-left origin. Pixel overlays require equal dimensions. Corresponding mip, layer, face and slice selections clamp to the last available index per image. Check each displayed selection when the layouts differ.
+- Different sizes use a common top-left origin. Pixel overlays require equal dimensions. Click a filename tab or use the arrow keys to switch controls. Each file has independent mip, layer, face, slice, format, channel and display settings. The comparison uses channels enabled on both files. Zoom and pan stay synchronized. The inspector shows both samples regardless of the selected tab.
 
 Git LFS pointers require Git LFS. The extension checks the local media directory first. If content is missing, an explicit Download prompt allows Git LFS to retrieve that object. Both its length and SHA-256 must match. Declining the download leaves the file unchanged. You can also run `git lfs fetch origin <revision>` and reload. History comparisons never check out another revision. Browser-only hosts support file comparison, without local Git commands.
 

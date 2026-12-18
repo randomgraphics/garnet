@@ -30,7 +30,8 @@ Branch wip/texture-viewer. Version 1.2.4 installed and verified in Windows x64 V
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 4.10 fixed panel bounds. Edge verified identical canvas, stage and panel bounds through inspection, pin and release in each dock.
+Last completed: 4.11 per-image filename tabs. Edge verified paths, duplicate basenames, keyboard and pointer selection, independent mip, view, input and histograms.
+Phase 4.10 fixed panel bounds. Edge verified identical canvas, stage and panel bounds through inspection, pin and release in each dock.
 Phase 4.9 viewer panel. All 20 viewer CIT tests passed, including slider and direct wipe dragging. Inspected bottom and narrow side layouts in Edge. Version 1.2.4 verified in both local profiles. Awaiting sign-off.
 Phase 4.8 filename labels and full path tooltips. Host and Edge tests passed, including duplicate filenames.
 Phase 4.7 removed API names from format displays. All 20 viewer CIT tests passed. Verified 397 installed labels without API names and version 1.2.3 in both local profiles. Awaiting sign-off.
@@ -55,7 +56,7 @@ Phase 2.3a: ARM ASTC 5.3.0 decoder compiled with Zig 0.14.1, tested 2D/3D HDR sa
 Phase 2.3: 1.1.0 VSIX integrity and installation passed. Isolated VS Code on second launch opened cube mip 3, LFS HEAD diff 0/256 and overview settings. Regular profile lists 1.1.0. Defaults left off. cit.py -l passed after formatting and cit.py --texture-viewer passed 18 tests, including Edge worker 2D/3D HDR and Wasm import/memory assertions.
 Remaining: See formats.md for unsupported PVRTC2, D24FS8, MULTI2, generic compressed GL, opaque resources and non-image tokens. Palette inspection is index-only. No full GPU conformance, Basis fixture, hosted CircleCI or other OS validation.
 Phase 3.1: All 18 viewer CIT tests passed. Edge screenshot confirmed RGB inversion at grid edges and intersections, unchanged interiors, disabled grid at 1:1, paired views and saved panel/visibility. VS Code lists 1.1.1 in current profile.
-In progress: 4.11 active file tabs. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
+In progress: 4.12 compact readings and minimum layout. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
 Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.2.4.vsix (generated locally, ignored by Git)
 SHA-256: F524BD83C3C99BF1CFBE1AFDCD4EFC9EC53C339968894C9F63B56E0F7E53F58E
@@ -159,5 +160,8 @@ Phase 4: Channel inspection and help
   Task 4.11: Add a persistent filename header with full path tooltips and active comparison tabs
     Verify: Test duplicate basenames, mouse and keyboard selection, independent display settings, formats, subresources and histograms. Confirm both texel readings and delta survive tab switches. Run viewer CIT and install.
     Commit: "feat(viewer): select per-image controls with filename tabs"
+  Task 4.12: Compact paired samples and prevent reflow below a readable minimum
+    Verify: Check side-by-side and stacked layouts, values through tab switches, clipped narrow viewports, fixed bounds, CIT and installed VSIX.
+    Commit: "feat(viewer): fit paired texel readings in a stable panel layout"
 --- SUMMARY OF FILES TO TOUCH ---
 src/tool/texture-viewer-vscode and agent/workspace/texture-viewer

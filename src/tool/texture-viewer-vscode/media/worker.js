@@ -165,6 +165,7 @@ function compare([a, b], frames, options) {
   const threshold = Math.max(0, Number(options.threshold) || 0);
   const ca = a.meta.float ? 1 : 1 / 255,
     cb = b.meta.float ? 1 : 1 / 255;
+  if (!options.channel) return 'No shared channels selected';
   const selected = Array.from(options.channel, (c) => 'rgba'.indexOf(c));
   let changed = 0,
     peak = 0;
@@ -220,7 +221,7 @@ onmessage = async ({ data }) => {
     if (!images.length) return;
     for (const [index, img] of images.entries()) {
       const view = data.views?.[index] || '';
-      select(img, data.selection, view);
+      select(img, data.images[index].selection, view);
       // Raster files have decoded RGBA samples, not a GPU storage header.
       if (!img.texture) {
         img.wasm ??= img.wasmRaster;
@@ -244,7 +245,7 @@ onmessage = async ({ data }) => {
         .sort();
     }
     const decoded = performance.now();
-    const frames = images.map((i) => paint(i, data.options));
+    const frames = images.map((img, i) => paint(img, data.images[i].display));
     const stats = compare(images, frames, data.options);
     postMessage(
       { frames, stats, ms: decoded - start, total: performance.now() - start },

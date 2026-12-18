@@ -27,217 +27,227 @@
         </div>
       </div>
       <aside aria-label="Texture viewer controls">
-        <section id="tools">
-          <h2 title="Zoom, choose channels and manage images">Viewer</h2>
-          <div class="actions">
-            <button id="fit" title="Fit image (F)">Fit</button
-            ><button id="actual" title="Actual size (1)">1:1</button
-            ><output id="zoom" title="Current magnification. Use the wheel or + and − to zoom.">100%</output>
-          </div>
-          <div class="actions">
-            <select
-              id="channel"
-              title="Choose a preset for display and comparison. One channel appears in grayscale."
-              aria-label="Channel"
-            >
-              <option value="rgba" title="Use all channels including transparency.">RGBA</option>
-              <option value="rgb" title="Ignore alpha and show opaque color.">RGB</option>
-              <option value="r" title="Show red in grayscale.">Red</option>
-              <option value="g" title="Show green in grayscale.">Green</option>
-              <option value="b" title="Show blue in grayscale.">Blue</option>
-              <option value="a" title="Show alpha in grayscale.">Alpha</option>
-              <option value="custom" disabled>Custom</option>
-            </select>
-            <div id="channels" role="group" aria-label="Active channels">
-              <label title="Include red in the display and comparison"
-                ><input type="checkbox" value="r" />R</label
-              ><label title="Include green in the display and comparison"
-                ><input type="checkbox" value="g" />G</label
-              ><label title="Include blue in the display and comparison"
-                ><input type="checkbox" value="b" />B</label
-              ><label title="Include alpha in the display and comparison"
-                ><input type="checkbox" value="a" />A</label
+        <div id="files" aria-label="Image files"></div>
+        <div id="imageControls">
+          <section id="tools">
+            <h2 title="Zoom, choose channels and manage images">Viewer</h2>
+            <div class="actions">
+              <button id="fit" title="Fit image (F)">Fit</button
+              ><button id="actual" title="Actual size (1)">1:1</button
+              ><output id="zoom" title="Current magnification. Use the wheel or + and − to zoom."
+                >100%</output
               >
             </div>
-          </div>
-          <div class="actions">
-            <button id="compare" title="Choose an image to compare with this one.">Compare…</button
-            ><button
-              id="history"
-              title="Compare with an earlier Git revision, including Git LFS content."
-              hidden
-            >
-              Git…</button
-            ><button id="single" title="End comparison and return to the open image." hidden>End diff</button
-            ><button id="reload" title="Read the image files again from disk.">Reload</button
-            ><button id="overview" title="Open the feature guide and shortcuts.">Overview</button
-            ><button id="dock" title="Move the controls between the right and bottom edges.">Panel</button>
-          </div>
-          <div id="status" title="Viewing shortcuts, loading progress and errors." role="status">
-            Loading…
-          </div>
-        </section>
-        <section id="comparison" hidden>
-          <h2>Compare</h2>
-          <select
-            aria-label="Comparison layout"
-            id="mode"
-            title="Compare both views, drag a divider, switch images or overlay differences."
-          >
-            <option value="side" title="Place the images alongside each other.">Side by side</option>
-            <option value="stack" title="Arrange the images vertically.">Stacked</option>
-            <option value="wipe" title="Drag the divider to reveal the other image.">Wipe</option>
-            <option value="toggle" title="Press T to alternate between images.">Toggle</option>
-            <option value="binary" title="Mark changed pixels in pink over the first image.">
-              Binary overlay
-            </option>
-            <option value="heat" title="Color changes by magnitude from green to red.">Heatmap</option>
-          </select>
-          <input
-            type="range"
-            id="wipe"
-            title="Drag to reveal more of either image."
-            aria-label="Wipe divider"
-            hidden
-            value="50"
-          /><button id="flip" title="Switch images (T)." hidden>Switch image (T)</button>
-          <label id="mark"
-            ><input
-              id="highlight"
-              title="Mark changed pixels in pink on both images."
-              type="checkbox"
-            />Highlight changes</label
-          >
-          <label
-            >Tolerance
-            <input
-              type="number"
-              id="threshold"
-              title="Ignore differences up to this amount. A byte step is about 0.00392."
-              min="0"
-              step="0.001"
-              value="0"
-          /></label>
-          <output
-            id="stats"
-            title="Count of changed pixels and largest absolute difference across selected channels."
-          ></output>
-        </section>
-        <section>
-          <h2>Texture</h2>
-          <div id="details" title="Image dimensions, format and current subresource."></div>
-          <label hidden
-            ><span id="viewLabel0">View</span
-            ><select
-              id="view0"
-              title="Interpret this image with a compatible storage layout. Original restores the file format."
-              aria-label="Reinterpret image"
-            ></select
-          ></label>
-          <label hidden
-            ><span id="viewLabel1">View</span
-            ><select
-              id="view1"
-              title="Interpret this image with a compatible storage layout. Original restores the file format."
-              aria-label="Reinterpret image"
-            ></select
-          ></label>
-          <label hidden
-            >Mip
-            <select id="mip" title="Select a resolution level. Level 0 is full size."></select
-          ></label>
-          <label hidden
-            >Face
-            <select id="face" title="Choose a cubemap direction."></select
-          ></label>
-          <label hidden
-            >Layer
-            <input
-              id="layer"
-              title="Choose an array layer, starting at zero."
-              type="number"
-              min="0"
-              value="0"
-          /></label>
-          <label hidden
-            >Slice
-            <input
-              id="slice"
-              title="Select a depth slice of the current mip, starting at zero."
-              type="number"
-              min="0"
-              value="0"
-          /></label>
-        </section>
-        <section>
-          <h2>Display</h2>
-          <label
-            >Input
+            <div class="actions">
+              <select
+                id="channel"
+                title="Choose a preset for display and comparison. One channel appears in grayscale."
+                aria-label="Channel"
+              >
+                <option value="rgba" title="Use all channels including transparency.">RGBA</option>
+                <option value="rgb" title="Ignore alpha and show opaque color.">RGB</option>
+                <option value="r" title="Show red in grayscale.">Red</option>
+                <option value="g" title="Show green in grayscale.">Green</option>
+                <option value="b" title="Show blue in grayscale.">Blue</option>
+                <option value="a" title="Show alpha in grayscale.">Alpha</option>
+                <option value="custom" disabled>Custom</option>
+              </select>
+              <div id="channels" role="group" aria-label="Active channels">
+                <label title="Include red in the display and comparison"
+                  ><input type="checkbox" value="r" />R</label
+                ><label title="Include green in the display and comparison"
+                  ><input type="checkbox" value="g" />G</label
+                ><label title="Include blue in the display and comparison"
+                  ><input type="checkbox" value="b" />B</label
+                ><label title="Include alpha in the display and comparison"
+                  ><input type="checkbox" value="a" />A</label
+                >
+              </div>
+            </div>
+            <div class="actions">
+              <button id="compare" title="Choose an image to compare with this one.">Compare…</button
+              ><button
+                id="history"
+                title="Compare with an earlier Git revision, including Git LFS content."
+                hidden
+              >
+                Git…</button
+              ><button id="single" title="End comparison and return to the open image." hidden>
+                End diff</button
+              ><button id="reload" title="Read the image files again from disk.">Reload</button
+              ><button id="overview" title="Open the feature guide and shortcuts.">Overview</button
+              ><button id="dock" title="Move the controls between the right and bottom edges.">Panel</button>
+            </div>
+            <div id="status" title="Viewing shortcuts, loading progress and errors." role="status">
+              Loading…
+            </div>
+          </section>
+          <section id="comparison" hidden>
+            <h2>Compare</h2>
             <select
-              id="space"
-              title="Auto follows the file format. Linear converts to sRGB for display. Raw skips transfer curves. At 0 EV, 0.5 displays as 188 in Linear and 128 in Raw."
+              aria-label="Comparison layout"
+              id="mode"
+              title="Compare both views, drag a divider, switch images or overlay differences."
             >
-              <option value="auto" title="Use the color encoding inferred from the file.">Auto</option>
-              <option value="srgb" title="Decode sRGB to linear light before exposure.">sRGB</option>
-              <option value="linear" title="Treat input as linear light and encode for an sRGB display.">
-                Linear
+              <option value="side" title="Place the images alongside each other.">Side by side</option>
+              <option value="stack" title="Arrange the images vertically.">Stacked</option>
+              <option value="wipe" title="Drag the divider to reveal the other image.">Wipe</option>
+              <option value="toggle" title="Press T to alternate between images.">Toggle</option>
+              <option value="binary" title="Mark changed pixels in pink over the first image.">
+                Binary overlay
               </option>
-              <option value="gamma" title="Decode input using a power of 2.2.">Gamma 2.2</option>
-              <option value="raw" title="Apply exposure without input or output transfer curves.">Raw</option>
-            </select></label
-          >
-          <label
-            >Exposure <output id="stops" title="Current exposure adjustment in stops.">0 EV</output></label
-          >
-          <input
-            aria-label="Exposure"
-            id="ev"
-            title="Adjust RGB brightness. Each additional stop doubles intensity."
-            type="range"
-            min="-16"
-            max="16"
-            step=".25"
-            value="0"
-          />
-          <label
-            ><input
-              id="checker"
-              title="Show transparency over alternating gray squares."
-              type="checkbox"
-              checked
+              <option value="heat" title="Color changes by magnitude from green to red.">Heatmap</option>
+            </select>
+            <input
+              type="range"
+              id="wipe"
+              title="Drag to reveal more of either image."
+              aria-label="Wipe divider"
+              hidden
+              value="50"
+            /><button id="flip" title="Switch images (T)." hidden>Switch image (T)</button>
+            <label id="mark"
+              ><input
+                id="highlight"
+                title="Mark changed pixels in pink on both images."
+                type="checkbox"
+              />Highlight changes</label
+            >
+            <label
+              >Tolerance
+              <input
+                type="number"
+                id="threshold"
+                title="Ignore differences up to this amount. A byte step is about 0.00392."
+                min="0"
+                step="0.001"
+                value="0"
+            /></label>
+            <output
+              id="stats"
+              title="Count of changed pixels and largest absolute difference across channels enabled in both tabs."
+            ></output>
+          </section>
+          <section>
+            <h2>Texture</h2>
+            <div id="details" title="Image dimensions, format and current subresource."></div>
+            <label hidden
+              ><span id="viewLabel0">View</span
+              ><select
+                id="view0"
+                title="Interpret this image with a compatible storage layout. Original restores the file format."
+                aria-label="Reinterpret image"
+              ></select
+            ></label>
+            <label hidden
+              ><span id="viewLabel1">View</span
+              ><select
+                id="view1"
+                title="Interpret this image with a compatible storage layout. Original restores the file format."
+                aria-label="Reinterpret image"
+              ></select
+            ></label>
+            <label hidden
+              >Mip
+              <select id="mip" title="Select a resolution level. Level 0 is full size."></select
+            ></label>
+            <label hidden
+              >Face
+              <select id="face" title="Choose a cubemap direction."></select
+            ></label>
+            <label hidden
+              >Layer
+              <input
+                id="layer"
+                title="Choose an array layer, starting at zero."
+                type="number"
+                min="0"
+                value="0"
+            /></label>
+            <label hidden
+              >Slice
+              <input
+                id="slice"
+                title="Select a depth slice of the current mip, starting at zero."
+                type="number"
+                min="0"
+                value="0"
+            /></label>
+          </section>
+          <section>
+            <h2>Display</h2>
+            <label
+              >Input
+              <select
+                id="space"
+                title="Auto follows the file format. Linear converts to sRGB for display. Raw skips transfer curves. At 0 EV, 0.5 displays as 188 in Linear and 128 in Raw."
+              >
+                <option value="auto" title="Use the color encoding inferred from the file.">Auto</option>
+                <option value="srgb" title="Decode sRGB to linear light before exposure.">sRGB</option>
+                <option value="linear" title="Treat input as linear light and encode for an sRGB display.">
+                  Linear
+                </option>
+                <option value="gamma" title="Decode input using a power of 2.2.">Gamma 2.2</option>
+                <option value="raw" title="Apply exposure without input or output transfer curves.">
+                  Raw
+                </option>
+              </select></label
+            >
+            <label
+              >Exposure <output id="stops" title="Current exposure adjustment in stops.">0 EV</output></label
+            >
+            <input
+              aria-label="Exposure"
+              id="ev"
+              title="Adjust RGB brightness. Each additional stop doubles intensity."
+              type="range"
+              min="-16"
+              max="16"
+              step=".25"
+              value="0"
             />
-            Checkerboard</label
-          ><label title="Invert texel boundaries at 800% zoom and above"
-            ><input id="grid" title="Invert texel boundaries at 800% zoom or above." type="checkbox" /> Pixel
-            grid · 800%+</label
-          ><button id="reset" title="Restore RGBA, automatic input and zero exposure.">Reset display</button>
-        </section>
-        <section>
-          <h2>Luminance</h2>
-          <div id="histName"></div>
-          <canvas
-            id="hist"
-            title="Luminance distribution of the first image before exposure. Each horizontal step of 1 EV doubles luminance."
-            width="256"
-            height="76"
-            aria-label="Linear luminance histogram, log exposure scale"
-          ></canvas>
-          <div class="axis" title="Exposure stops relative to luminance 1">
-            <span>−16</span><span>0</span><span>+16 EV</span>
-          </div>
-        </section>
-        <section>
-          <h2>
-            Texel
-            <span id="chip" title="Preview the sampled RGB from the first image before exposure."></span>
-          </h2>
-          <div id="coords" title="Texel coordinates from the top left, starting at zero.">Click to pin</div>
-          <div
-            id="sample"
-            title="Source or decoded values before display adjustments. Int is decimal, Hex shows the bits and Norm is the normalized value."
-          ></div>
-          <button hidden id="unpin" title="Resume sampling under the pointer (Escape).">Unpin</button>
-        </section>
+            <label
+              ><input
+                id="checker"
+                title="Show transparency over alternating gray squares."
+                type="checkbox"
+                checked
+              />
+              Checkerboard</label
+            ><label title="Invert texel boundaries at 800% zoom and above"
+              ><input id="grid" title="Invert texel boundaries at 800% zoom or above." type="checkbox" />
+              Pixel grid · 800%+</label
+            ><button id="reset" title="Restore RGBA, automatic input and zero exposure.">
+              Reset display
+            </button>
+          </section>
+          <section>
+            <h2>Luminance</h2>
+
+            <canvas
+              id="hist"
+              title="Luminance distribution of the selected image before exposure. Each horizontal step of 1 EV doubles luminance."
+              width="256"
+              height="76"
+              aria-label="Linear luminance histogram, log exposure scale"
+            ></canvas>
+            <div class="axis" title="Exposure stops relative to luminance 1">
+              <span>−16</span><span>0</span><span>+16 EV</span>
+            </div>
+          </section>
+          <section>
+            <h2>
+              Texel
+              <span id="chip" title="Preview the sampled RGB from the first image before exposure."></span>
+            </h2>
+            <div id="coords" title="Texel coordinates from the top left, starting at zero.">Click to pin</div>
+            <div
+              id="sample"
+              title="Source or decoded values before display adjustments. Int is decimal, Hex shows the bits and Norm is the normalized value."
+            ></div>
+            <button hidden id="unpin" title="Resume sampling under the pointer (Escape).">Unpin</button>
+          </section>
+        </div>
       </aside>
     </main>
 
