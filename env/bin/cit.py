@@ -8,7 +8,20 @@ utils = importlib.import_module("garnet-utils")
 root_folder = utils.get_root_folder()
 
 
+def run_texture_viewer_tests(required=False):
+    viewer = root_folder / "src/tool/texture-viewer-vscode"
+    # Engine-only build hosts need no Node or Rust. The dedicated CI job
+    # always uses --texture-viewer, where missing tooling is a test failure.
+    if not required and not (viewer / "node_modules").is_dir():
+        print("Skipping texture viewer (run npm ci in src/tool/texture-viewer-vscode to enable).")
+        return
+    npm = "npm.cmd" if os.name == "nt" else "npm"
+    subprocess.run([npm, "run", "build"], cwd=viewer, check=True)
+    subprocess.run([npm, "test"], cwd=viewer, check=True)
+
+
 def run_all_tests(args, variants=None):
+    run_texture_viewer_tests()
     utils.run_the_latest_binary(
         "build/{variant}/bin/GNtest-unit-tests",
         args.test_args,
@@ -101,6 +114,9 @@ def build_parser():
         action="store_true",
         help="Run tests against the coverage build variant and generate a function-level coverage report. Linux only.",
     )
+    ap.add_argument(
+        "--texture-viewer", action="store_true", help="Run only the VS Code texture viewer regression suite."
+    )
     ap.add_argument("test_args", nargs="*")
     return ap
 
@@ -108,6 +124,9 @@ def build_parser():
 def main(argv=None):
     args = build_parser().parse_args(argv)
 
+    if args.texture_viewer:
+        run_texture_viewer_tests(required=True)
+        return 0
     if args.coverage:
         # Delegating to a subprocess keeps code-coverage.py free to import this module for
         # the test list without creating an import cycle.

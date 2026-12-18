@@ -25,7 +25,7 @@ Branch wip/texture-viewer. Phase 2 in progress for API format coverage and byte 
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 2.2b overview and settings
+Last completed: 2.2c CIT integration
 Phase 1.1: cargo fmt --check and release build passed. Wasm decoded cube1.dds (16x16, 5 mips, 6 faces) and RF001.dds (512x512 BC1, 10 mips).
 Phase 1.2: Edge test passed for Wasm loading, cube face and mip navigation, anchored zoom, pan, fit, pinning and dock persistence.
 Phase 1.2a: Git LFS 3.7.1 test passed on Windows with two commits, ordinary blob, local object, declined and approved missing-object fetch, wrong SHA-256 and unchanged working copy.
@@ -36,7 +36,8 @@ Phase 1.3b: 14-entry VSIX archive passed ZIP integrity and isolated installation
 Phase 2.1: Generated SDK catalog, tested bounded decode and truncated rejection for every advertised entry. JPEG XL 8-bit alpha and 16-bit fixtures passed.
 Phase 2.2: 14 tests passed, including generated fixtures, reinterpretation, cube offsets, JXL, PKM, PVR and compressed KTX2.
 Phase 2.2b: Host, browser and diagnostics tests passed. Settings preserve prior associations, logs rotate after 512 KiB.
-In progress: 2.2c CIT integration. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
+Phase 2.2c: Windows python.exe env/bin/cit.py --texture-viewer passed 15 tests, also passed inside -t. Existing Nov 13 GNtest-internal.exe then failed FX2 ray tracing IBL and E2 visual (SIGSEGV), with 140 passed, 2 failed and 1 skipped. Hosted CircleCI job added but not run.
+In progress: 2.3 coverage audit and current-profile package. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
 Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.0.0.vsix (generated locally, ignored by Git)
 SHA-256: 830D8C485CEFEB10C4DBC832EBA740061E5E7DA658A4420DFEAC347C4372DA36
