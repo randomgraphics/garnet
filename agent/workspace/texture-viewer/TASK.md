@@ -1,7 +1,7 @@
 # Task: Ship Garnet Texture Viewer for VS Code
 
 ## Overview
-Branch wip/texture-viewer. Version 1.2.4 installed and verified in Windows x64 VS Code Default and Agents profiles. Version 1.1.0 also checked in a disposable profile. CIT viewer suite and lint passed. Coverage is partial (1014/1037 catalog entries). Remaining gaps in formats.md, broader engine failures below, Linux/macOS/ARM64 and browser-host runs outstanding. Waiting for publisher login and user sign-off.
+Branch wip/texture-viewer. Version 1.3.0 installed and verified in Windows x64 VS Code Default and Agents profiles. Version 1.1.0 also checked in a disposable profile. CIT viewer suite and lint passed. Coverage is partial (1014/1037 catalog entries). Remaining gaps in formats.md, broader engine failures below, Linux/macOS/ARM64 and browser-host runs outstanding. Waiting for publisher login and user sign-off.
 ---
 ## Goals
 17. Draw an XOR pixel grid when zoomed in, add a persistent disable control, and dock below by default without overriding saved positions.
@@ -30,7 +30,8 @@ Branch wip/texture-viewer. Version 1.2.4 installed and verified in Windows x64 V
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 4.12 compact readings. Edge verified paired positions, pinned values across tabs and minimum widths at 235 px.
+Last completed: 4.13 kept prior frames interactive until replacements decode. All 20 viewer tests passed, including delayed, stale and broken transitions. Verified version 1.3.0 in both local profiles.
+Phase 4.12 compact readings. Edge verified paired positions, pinned values across tabs and minimum widths at 235 px.
 Phase 4.11 per-image filename tabs. Edge verified paths, duplicate basenames, keyboard and pointer selection, independent mip, view, input and histograms.
 Phase 4.10 fixed panel bounds. Edge verified identical canvas, stage and panel bounds through inspection, pin and release in each dock.
 Phase 4.9 viewer panel. All 20 viewer CIT tests passed, including slider and direct wipe dragging. Inspected bottom and narrow side layouts in Edge. Version 1.2.4 verified in both local profiles. Awaiting sign-off.
@@ -57,10 +58,10 @@ Phase 2.3a: ARM ASTC 5.3.0 decoder compiled with Zig 0.14.1, tested 2D/3D HDR sa
 Phase 2.3: 1.1.0 VSIX integrity and installation passed. Isolated VS Code on second launch opened cube mip 3, LFS HEAD diff 0/256 and overview settings. Regular profile lists 1.1.0. Defaults left off. cit.py -l passed after formatting and cit.py --texture-viewer passed 18 tests, including Edge worker 2D/3D HDR and Wasm import/memory assertions.
 Remaining: See formats.md for unsupported PVRTC2, D24FS8, MULTI2, generic compressed GL, opaque resources and non-image tokens. Palette inspection is index-only. No full GPU conformance, Basis fixture, hosted CircleCI or other OS validation.
 Phase 3.1: All 18 viewer CIT tests passed. Edge screenshot confirmed RGB inversion at grid edges and intersections, unchanged interiors, disabled grid at 1:1, paired views and saved panel/visibility. VS Code lists 1.1.1 in current profile.
-In progress: 4.13 image switching. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
+In progress: 4.14 context menu. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
-Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.2.4.vsix (generated locally, ignored by Git)
-SHA-256: F524BD83C3C99BF1CFBE1AFDCD4EFC9EC53C339968894C9F63B56E0F7E53F58E
+Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.3.0.vsix (generated locally, ignored by Git)
+SHA-256: FA80AE3DAB66AC620A5063AAF797C4BC6C43999C6E4B98F2AACC99B099C17EE6
 Resume: Confirm the authorized publisher, change package.json if needed, rerun npm run package and isolated installation, then publish the tested VSIX and verify the listing. Keep task active pending sign-off.
 --- END PROGRESS ---
 --- REFERENCE ---
@@ -167,5 +168,8 @@ Phase 4: Channel inspection and help
   Task 4.13: Keep the last rendered image and UI visible until its replacement is ready
     Verify: Delay and reorder loads, inspect frames during the switch, fail a replacement and verify recovery. Check retention for hidden editors, viewer CIT, packaging and install.
     Commit: "fix(viewer): keep the current frame visible during image switches"
+  Task 4.14: Move Compare, Git, Reload, Overview and panel docking into the context menu
+    Verify: Check right-click, single-button Mac interaction, keyboard access, Git availability, docking and file actions. Rebuild, test and install.
+    Commit: "feat(viewer): move secondary actions to the context menu"
 --- SUMMARY OF FILES TO TOUCH ---
 src/tool/texture-viewer-vscode and agent/workspace/texture-viewer

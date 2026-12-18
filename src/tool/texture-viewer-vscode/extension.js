@@ -149,7 +149,7 @@ async function activate(context, git, diagnostics) {
         'garnet.diff',
         'Compare · ' + input.modified.path.split('/').pop(),
         tab.group.viewColumn,
-        {},
+        { retainContextWhenHidden: true },
       );
       diffPanels.set(key, panel);
       panel.onDidDispose(() => diffPanels.delete(key));
@@ -223,7 +223,7 @@ async function activate(context, git, diagnostics) {
           'garnet.diff',
           'Compare · ' + uri.path.split('/').pop(),
           vscode.ViewColumn.Active,
-          {},
+          { retainContextWhenHidden: true },
         );
         await createView(panel, uri, other);
       }),
@@ -250,7 +250,7 @@ async function activate(context, git, diagnostics) {
         'garnet.raw',
         'Raw · ' + uri.path.split('/').pop(),
         vscode.ViewColumn.Active,
-        {},
+        { retainContextWhenHidden: true },
       );
       await createView(panel, uri, null, { w, h, start, format });
     }),
@@ -265,7 +265,10 @@ async function activate(context, git, diagnostics) {
   };
   for (const type of ['garnet.texture', 'garnet.image']) {
     context.subscriptions.push(
-      window.registerCustomEditorProvider(type, provider, { supportsMultipleEditorsPerDocument: true }),
+      window.registerCustomEditorProvider(type, provider, {
+        supportsMultipleEditorsPerDocument: true,
+        webviewOptions: { retainContextWhenHidden: true },
+      }),
     );
   }
 

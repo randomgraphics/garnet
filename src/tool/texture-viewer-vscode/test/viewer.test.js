@@ -71,9 +71,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     );
     await page.waitForFunction(
       (name) =>
-        document.querySelector('#files').textContent.includes(name) ||
-        (document.querySelector('.error') &&
-          !document.querySelector('#status').textContent.includes('broken.dds')),
+        document.querySelector('#files').textContent.includes(name) && !document.querySelector('.error'),
       files[0][0],
       { timeout: 5000 },
     );
@@ -102,6 +100,62 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     await page.waitForSelector('#unpin', { state: 'hidden' });
     assert.deepEqual(await bounds(), before);
   }
+
+  // Hold a real worker request so every paint during the transition can be
+  // checked independently of machine speed and decoder startup time.
+  const solid = (r, g, b) => [...Buffer.from('P6\n1 1\n255\n'), r, g, b];
+  await send(['red.ppm', solid(255, 0, 0)]);
+  await page.evaluate(() => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (data, ...args) {
+      if (data.files?.[0].name.startsWith('held')) {
+        window.releaseLoad = () => post.call(this, data, ...args);
+        return;
+      }
+      return post.call(this, data, ...args);
+    };
+    window.paints = [];
+    function observe() {
+      const c = document.querySelector('#a');
+      const rgba = c.getContext('2d').getImageData(0, 0, 1, 1).data;
+      window.paints.push([document.querySelector('#files').textContent, ...rgba].join('/'));
+      window.observerId = requestAnimationFrame(observe);
+    }
+    observe();
+  });
+  const hold = async (name) => {
+    await page.evaluate(
+      ({ name, bytes }) => {
+        window.releaseLoad = null;
+        window.postMessage({ files: [{ name, buffer: Uint8Array.from(bytes).buffer }] }, '*');
+      },
+      { name, bytes: solid(0, 255, 0) },
+    );
+    await page.waitForFunction(() => !!window.releaseLoad);
+  };
+  await hold('held-green.ppm');
+  await page.waitForFunction(() => window.paints.length >= 4);
+  await page.evaluate(() => window.releaseLoad());
+  await page.waitForFunction(() => window.paints.at(-1) === 'held-green.ppm/0/255/0/255');
+  assert.deepEqual(
+    await page.evaluate(() => {
+      cancelAnimationFrame(window.observerId);
+      return [...new Set(window.paints)];
+    }),
+    ['red.ppm/255/0/0/255', 'held-green.ppm/0/255/0/255'],
+  );
+  await hold('held-stale.ppm');
+  await send(['blue.ppm', solid(0, 0, 255)]);
+  await page.evaluate(() => {
+    window.releaseLoad();
+    window.postMessage({ files: [{ name: 'broken.dds', buffer: new ArrayBuffer(1) }] }, '*');
+  });
+  await page.waitForSelector('#status.error');
+  assert.equal(await page.textContent('#files'), 'blue.ppm');
+  assert.deepEqual(
+    await page.locator('#a').evaluate((c) => [...c.getContext('2d').getImageData(0, 0, 1, 1).data]),
+    [0, 0, 255, 255],
+  );
 
   for (const ext of ['png', 'jpeg', 'webp']) {
     const bytes = await page.evaluate(

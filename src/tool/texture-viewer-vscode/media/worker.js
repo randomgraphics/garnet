@@ -204,16 +204,19 @@ function compare([a, b], frames, options) {
     Number(peak.toPrecision(5))
   );
 }
+function inspectPoint(point) {
+  const samples = images.map((img) => sample(img, ...point));
+  return {
+    point,
+    samples,
+    normalized: images.map((img, i) => normalizedComponents(img, point, samples[i])),
+    native: images.map((img, i) => samples[i] && img.inspect?.(...point)),
+  };
+}
 onmessage = async ({ data }) => {
   try {
     if (data.point) {
-      const samples = images.map((i) => sample(i, ...data.point));
-      postMessage({
-        point: data.point,
-        samples,
-        normalized: images.map((img, i) => normalizedComponents(img, data.point, samples[i])),
-        native: images.map((img, i) => samples[i] && img.inspect?.(...data.point)),
-      });
+      postMessage(inspectPoint(data.point));
       return;
     }
     const start = performance.now();
@@ -248,7 +251,13 @@ onmessage = async ({ data }) => {
     const frames = images.map((img, i) => paint(img, data.images[i].display));
     const stats = compare(images, frames, data.options);
     postMessage(
-      { frames, stats, ms: decoded - start, total: performance.now() - start },
+      {
+        frames,
+        stats,
+        ms: decoded - start,
+        total: performance.now() - start,
+        initialSample: data.files && frames.length === 2 ? inspectPoint([0, 0]) : undefined,
+      },
       frames.map((f) => f.pixels.buffer),
     );
   } catch (e) {

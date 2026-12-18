@@ -416,34 +416,34 @@ $('mode').onchange = () => {
   update();
 };
 $('threshold').oninput = $('highlight').oninput = () => update();
-function update(files) {
+function renderRequest(images, files) {
+  return {
+    files,
+    decoder: files ? decoder : undefined,
+    images,
+    views: files ? [] : [$('view0').value, $('view1').value],
+    options: {
+      channel: Array.from('rgba')
+        .filter((c) => images.every((img) => img.display.channel.includes(c)))
+        .join(''),
+      mode: $('mode').value,
+      threshold: $('threshold').value,
+      highlight: $('highlight').checked && ['side', 'stack'].includes($('mode').value),
+    },
+  };
+}
+function update() {
   if (perImage[active]) perImage[active].display = currentDisplay();
   $('stops').textContent = $('ev').value + ' EV';
   for (const k of settings) state[k] = $(k)[k === 'checker' ? 'checked' : 'value'];
   api.setState(state);
-  if (!worker || (!files && !frames.length)) return;
+  if (!worker || !frames.length) return;
   if (busy) {
     pending = true;
     return;
   }
   busy = true;
-  worker.postMessage(
-    {
-      files,
-      decoder: files ? decoder : undefined,
-      images: perImage,
-      views: [$('view0').value, $('view1').value],
-      options: {
-        channel: Array.from('rgba')
-          .filter((c) => perImage.every((img) => img.display.channel.includes(c)))
-          .join(''),
-        mode: $('mode').value,
-        threshold: $('threshold').value,
-        highlight: $('highlight').checked && ['side', 'stack'].includes($('mode').value),
-      },
-    },
-    files?.map((f) => f.buffer) || [],
-  );
+  worker.postMessage(renderRequest(perImage));
 }
 for (const k of settings) $(k).oninput = () => update();
 for (const [index, k] of dimensions.entries())
@@ -573,14 +573,15 @@ function response({ data }) {
   }
   const firstRender = !frames.length;
   frames = data.frames;
-  if (firstRender) buildTabs();
+  if (firstRender) {
+    buildTabs();
+    selectTab(0);
+  } else controls();
   $('stats').textContent = data.stats || '';
-  layout();
-  controls();
   frames.forEach(({ w, h, pixels }, i) => {
     const c = canvases[i];
-    c.width = w;
-    c.height = h;
+    if (c.width !== w) c.width = w;
+    if (c.height !== h) c.height = h;
     c.getContext('2d').putImageData(new ImageData(pixels, w, h), 0, 0);
   });
   for (const frame of frames) delete frame.pixels;
@@ -588,8 +589,9 @@ function response({ data }) {
     canvases[1].width = 0;
     canvases[1].height = 0;
   }
-  resize();
-  inspect(pin || hover || (frames.length === 2 ? [0, 0] : null));
+  layout();
+  if (data.initialSample) response({ data: data.initialSample });
+  else inspect(pin || hover || (frames.length === 2 ? [0, 0] : null));
   status('Wheel to zoom  ·  Drag to pan  ·  Click to pin  ·  F to fit');
   if (pending) {
     pending = false;
@@ -604,42 +606,72 @@ async function start() {
   decoder = await wasm.arrayBuffer();
   if (!res.ok) throw Error('Cannot load texture worker');
   const blob = URL.createObjectURL(new Blob([await res.text()], { type: 'text/javascript' }));
+  // Keep the displayed worker interactive until a replacement has produced
+  // its first complete frame. A newer request supersedes only the pending one.
+  let loading;
   window.addEventListener('message', ({ data }) => {
+    if (!data.error && !data.files) return;
+    loading?.terminate();
+    loading = null;
     if (data.error) {
-      worker?.terminate();
-      worker = null;
       $('single').hidden = false;
       status(data.error, true);
       return;
     }
-    if (!data.files) return;
-    if (perImage.length) selectTab(0);
-    active = 0;
-    flipped = false;
-    frames = [];
-    $('files').replaceChildren();
-    perImage = data.files.map(() => ({ selection: [0, 0, 0, 0], display: currentDisplay() }));
-    $('view0').value = $('view1').value = '';
-    pin = hover = null;
-    drawPin();
-    $('unpin').hidden = true;
-    $('sample').textContent = '';
-    $('coords').textContent = 'Click to pin';
-
-    $('history').hidden = !data.git;
-    $('single').hidden = data.files.length < 2;
-    worker?.terminate();
-    busy = pending = false;
-    status('Decoding…');
-    worker = new Worker(blob);
-    worker.onmessage = response;
-    worker.onerror = (e) => {
-      api.postMessage({ action: 'diagnostic', issue: 'worker failure' });
-      busy = false;
-      status(e.message || 'Decoder failed. Try Reload.', true);
+    const next = new Worker(blob);
+    loading = next;
+    const nextPaths = data.files.map((file) => file.path);
+    const files = data.files.map(({ path, ...file }) => file);
+    const defaults = perImage[0]?.display ?? currentDisplay();
+    const nextImages = files.map(() => ({ selection: [0, 0, 0, 0], display: { ...defaults } }));
+    const git = data.git;
+    function fail(message) {
+      if (next !== loading) return;
+      next.terminate();
+      loading = null;
+      if (files.length === 2) $('single').hidden = false;
+      status(message, true);
+      api.postMessage({ action: 'diagnostic', issue: 'decoder failure' });
+    }
+    next.onerror = (e) => fail(e.message || 'Decoder failed. Try Reload.');
+    next.onmessage = (event) => {
+      if (next !== loading) return;
+      if (event.data.error) return fail(event.data.error);
+      // Commit the controls and canvases in one browser task, without an
+      // intermediate paint of blank canvases or an empty filename strip.
+      worker?.terminate();
+      worker = next;
+      loading = null;
+      busy = pending = false;
+      next.onmessage = (e) => {
+        if (worker === next) response(e);
+      };
+      next.onerror = (e) => {
+        if (worker !== next) return;
+        busy = false;
+        status(e.message || 'Decoder failed. Try Reload.', true);
+        api.postMessage({ action: 'diagnostic', issue: 'worker failure' });
+      };
+      if (paths[0] !== nextPaths[0]) fit = true;
+      paths = nextPaths;
+      perImage = nextImages;
+      frames = [];
+      active = 0;
+      flipped = false;
+      $('view0').value = $('view1').value = '';
+      pin = hover = drag = null;
+      $('unpin').hidden = true;
+      $('sample').replaceChildren();
+      $('coords').textContent = 'Click to pin';
+      $('history').hidden = !git;
+      $('single').hidden = files.length < 2;
+      response(event);
     };
-    paths = data.files.map((file) => file.path);
-    update(data.files.map(({ path, ...file }) => file));
+    if (!frames.length) status('Decoding…');
+    next.postMessage(
+      renderRequest(nextImages, files),
+      files.map((f) => f.buffer),
+    );
   });
   api.postMessage({ action: 'ready' });
 }

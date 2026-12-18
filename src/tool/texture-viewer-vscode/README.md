@@ -1,6 +1,6 @@
 # Garnet Texture Viewer
 
-Open a GPU texture in VS Code, inspect its original samples and compare the result of a rebuild against a file or Git revision. The universal VSIX includes its decoders. No image conversion service or system image library is required.
+Open a GPU texture in VS Code, inspect its original samples and compare the result of a rebuild against a file or Git revision. The universal VSIX includes its decoders. Hidden viewer tabs keep their decoded images in memory to avoid reloading on return. Close unused image tabs to release memory. When an image reload fails, the last successful frame stays visible with an error in the panel. No image conversion service or system image library is required.
 
 ## Highlights
 

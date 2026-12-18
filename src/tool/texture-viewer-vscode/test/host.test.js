@@ -56,7 +56,10 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
       createOutputChannel: () => ({ appendLine() {} }),
       tabGroups: { onDidChangeTabs() {} },
       showInputBox: async () => 'HEAD',
-      registerCustomEditorProvider: (id, p) => (registered[id] = p),
+      registerCustomEditorProvider: (id, p, options) => {
+        assert.equal(options.webviewOptions.retainContextWhenHidden, true);
+        registered[id] = p;
+      },
     },
   };
   const mod = { exports: {} };
