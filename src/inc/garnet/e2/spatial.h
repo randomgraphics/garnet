@@ -1,4 +1,4 @@
-#if !defined(__GN_INSIDE_ENGINE2_H__)
+﻿#if !defined(__GN_INSIDE_ENGINE2_H__)
     #error "Do not include <garnet/e2/spatial.h> directly. Include <garnet/GNengine2.h> instead."
 #endif
 

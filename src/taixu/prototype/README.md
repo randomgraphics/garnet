@@ -1,7 +1,14 @@
-# Taixu prototype application
+﻿# Taixu prototype application
 
 The application opens a small 3D scene with a ground plane and colored landmarks. It is a
-standalone prototype host for the first Taixu milestone.
+standalone host for the earlier exploration and editing prototype (C1–C2).
+The scene is built in code. The [Single Room plan](../README.md) calls for
+generating a room from reference images and a description. This executable
+does not yet import Scene IR or generate rooms.
+
+Run `GNtaixu --help` for the supported options. Snapshot save/load functions
+are declared in [world-model.h](world-model.h) only. The CLI has no save/load
+options or Python bindings.
 
 ## World data
 

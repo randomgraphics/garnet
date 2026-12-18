@@ -1,20 +1,8 @@
-# Assignment: 太虚首个里程碑——单人创作闭环原型
----
-## Goals
+﻿太虚旧原型工作记录 · 单人创作与脚本编辑（C1–C3）
 
-将太虚愿景转化为第一个可体验的产品验证：单个用户进入一个小型 3D 世界并进行探索，通过脚本浏览世界、提交一项简单修改，看到修改应用到世界中，然后继续探索。原型要验证太虚世界可由程序理解和操作的基础，不试图一开始就构建通用编辑器、完整 AI 内容生产管线或可公开发布的平台。
-
-当这个闭环能在可运行的 Garnet 原型中端到端工作，且世界修改以经过验证的语义数据表示、再由渲染器消费时，里程碑即告完成。实现应保持精简，便于根据产品验证结果调整。
-
-## Design
-
-### 里程碑
-
-**M1——单人创作闭环原型**
-
-在一个小型私有 3D 世界中演示 `探索 → 脚本查询世界 → 脚本提交修改 → 继续探索`。通过 Python binding 暴露一套最小但一致的世界浏览与修改 API。脚本至少能读取世界中的语义实体及其空间信息，并提交一项范围明确的修改，例如在指定位置添加一间简单木屋。资产生成、自然语言模型接入、照片级画质、多人功能、公开发布、声誉系统和移动端性能指标都不属于 M1 的验收要求。
-
-实现必须保留愿景中的架构约束：AI 编辑语义世界数据，而非直接操作渲染器对象；渲染资源由语义数据派生；修改在显示前先经过验证；平台与渲染方案不能从结构上阻碍未来支持移动端和世界流式加载。这些约束用于指导接口与数据所有权，但 M1 不交付移动端功能对等、大世界流式加载、渐进式 LOD 或生产级安全治理系统。
+当前计划见 agent/workspace/taixu/TASK.md，技术设计见 src/taixu/AI-World-Design-v0.2.md。
+早期提交中的 M1 指下述单人创作闭环。自 v0.2 起，M1 指 Single Room 白模。
+旧原型尚未完成端到端脚本演示。保留以下验收目标与历史证据，供后续恢复工作时参考。
 
 ### 检查点
 
@@ -22,122 +10,24 @@
 2. **C2——语义编辑基础。** 小型世界模型能够独立于 GPU/渲染对象表示具名语义实体及其空间数据。一条明确、确定性的编辑命令可以添加示例实体、验证修改、更新可见世界，并在保存后支持重新载入。
 3. **C3——Python 世界浏览与修改 API。** 提供一套稳定、最小化的世界操作 API 及 Python binding。脚本能够查询世界实体和空间信息，并调用与 C2 相同的验证、编辑路径提交修改；修改更新可见世界。无效修改应有明确错误反馈，且不得留下部分状态。用一段可运行脚本演示“查询当前世界、在指定位置添加木屋、确认新实体出现在查询结果和 3D 视图中”。
 
-每个检查点完成时都应有可运行的演示，并简要记录已验证内容、暂缓内容，以及影响未来移动端或流式加载支持的架构决策。C3 的 Python API 应作为未来 AI 操作世界的受控入口候选；M1 不负责接入 AI 模型。
-
-### 明确暂缓的内容
-
-- 多人世界、账户、社交图谱、发布与发现机制、创作者声誉。
-- 自然语言模型接入、通用自然语言世界编辑，以及任意几何体或资产生成。
-- 生产级模型选择与推理、提示词安全策略，以及完善的恢复与撤销历史。
-- 移动端正式交付与性能认证、网页交付、大世界流式加载、渐进式 LOD 实现。
-- 完整物理、动画、高级光照和大规模内容库。
-
----
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: Phase 2.1.3 — 具名 Form 场景、确定性编辑命令和木屋渲染均已完成并验证
-  Phase 0: 记录太虚首个里程碑和三个验收检查点
-  Phase 1: 建立独立 GNtaixu 应用；渲染地面与地标；验证 WASD、鼠标视角、Esc、地面目标标记和坐标面板；记录运行步骤
-In progress: Phase 2.2.1 — 已推送 2.1.1–2.1.3；存档/重载尚未实现。当前未提交改动只有 `world-model.h` 中的 save/load 函数声明，尚未重新构建。继续时实现并验证版本化 Form/Facet 存档格式。
-  Latest pushed commit: 812fd29fb (`fix(taixu): use micrometer world coordinates`); branch `feature/taixu/main`。
-  2.1 验证：Debug 构建成功；基础与 `--add-house` headless 均生成 1280×720 PNG；木屋由 6 个 Form 组成，PrimeView 校验名称、Transform 与 Visual 数据；格式检查通过。
-  空间单位决定：`PhysicalScale::MICROMETER()`。地球直径约为 1.3e13 微米，位于 E2 局部整数坐标范围内，足以保留 prototype 的亚米精度。
-  当前未提交代码：`src/taixu/prototype/world-model.h` 新增 `saveWorldSnapshot` / `loadWorldSnapshot` 声明；`world-model.cpp` 与 CLI 尚无实现。
-  下一步：实现版本化存档，仅保存具名 Form、TransformFacet 与 VisualFacet 值；当前 MVP 应拒绝非根 Transform 与非空 MeshId，加载先完整解析校验，再构造临时 World，避免无效文件部分应用。随后接入 `--save-world` / `--load-world` 并 headless 往返验证。
+Last completed: Phase 2.1.3 — 已验证具名 Form 和确定性木屋编辑。
+In progress: 暂缓。C2 存档与 C3 Python 绑定不再作为 Single Room 的前置条件。
+  Phase 1: C1 已验证地面与地标、WASD、鼠标视角、Esc、地面标记和坐标面板。
+  Phase 2.1: C2 部分完成。6d87de766、7913f4a25、812fd29fb 分别引入 Form 场景、木屋命令和微米尺度。
+  Phase 2.2.1: bf05cfed1 已提交 saveWorldSnapshot / loadWorldSnapshot 声明。尚无实现或命令行参数。
+  Phase 3: C3 尚未实现。
 --- END PROGRESS ---
---- REFERENCE ---
 
-- 产品愿景与原则：`src/taixu/README.md`
-- Garnet 应用与渲染模式：选择原型宿主时检查 `src/taixu/`。
-- 仓库构建说明：`AGENTS.md`（用户提供的仓库指南）和 `agent/skills/garnet-build-test/SKILL.md`。
+历史验证与复现
 
---- BUILD / CI ---
+此前 Debug 构建、格式检查通过。基础场景和 --add-house 离屏模式均生成 1280×720 PNG。
+木屋包含六个 Form，检查了 PrimeView 中的名称、Transform 和 Visual 值。
+运行步骤见 src/taixu/prototype/README.md。以上证据只覆盖手工场景与确定性编辑。
 
-Phase 0 和 Phase 1 已完成。实施各检查点时，先运行 `source env/garnet.rc`，再使用 `AGENTS.md` 中说明的项目构建和 CIT 脚本。Taixu 离屏验证命令：`build/linux.gcc.d/bin/GNtaixu --headless /tmp/taixu-headless.png`；应生成 1280×720 RGBA PNG。headless 模式会在 Vulkan 初始化前屏蔽 `DISPLAY`，避免连接不可用的 X11 服务。每个检查点都必须记录可运行样例或应用的准确位置，以及手动交互步骤。
+如恢复旧任务
 
---- WORKFLOW / CONVENTIONS ---
-
-- 严格控制 M1 范围；新增功能必须直接帮助验证单人创作闭环，或保护已说明的架构约束。
-- 使用 Garnet 现有的公共 API 和模块模式；跨模块契约明确前不要新增公共 API。
-- 让 assignment 进度与实现、验证结果保持一致。收到用户明确签收或归档请求前，不要归档此文件。
-- 用户未要求时不要提交代码；若后续结构化实现流程要求提交，每个经过验证的检查点单独提交。
-
---- TASK BREAKDOWN ---
-
-Phase 1: C1——可运行的世界外壳
-─────────────────────────────────────────────────────────────────────
-  Task 1.1: 创建独立的 Taixu 应用目标、窗口/GPU 生命周期、交互清屏循环和可验证的 headless PNG 捕获。
-    Verify: 构建 GNtaixu；headless 输出有效 PNG；Xvfb 窗口启动成功并响应 Esc 正常退出。
-    Commit: "feat(taixu): 添加太虚原型宿主与 headless PNG 捕获 (Phase 1.1)"
-
-  Task 1.2: 添加有地面、天空背景和可识别地标的基础 3D 世界场景。
-    Verify: `GNtaixu --headless <output.png>` 生成 1280×720 PNG；检查地面、多个地标和正确深度遮挡。
-    Commit: "feat(taixu): 添加原型世界基础场景 (Phase 1.2)"
-
-  Task 1.3: 实现带帧时间的第一人称相机移动和鼠标视角控制。
-    Verify: Xvfb 注入 WASD 与左键鼠标转向后窗口图像发生变化；Esc 退出成功。
-    Commit: "feat(taixu): 添加第一人称世界漫游 (Phase 1.3)"
-
-  Task 1.4: 实现屏幕中心指向与地面交点提示，作为后续编辑位置输入。
-    Verify: headless 输出打印地面交点并在 PNG 中显示标记；Xvfb 移动视线后窗口坐标面板中的地面交点从 Z=-10.45 变为 Z=-13.25。
-    Commit: "feat(taixu): 添加场景内编辑目标指示 (Phase 1.4)"
-
-  Task 1.5: 编写原型应用运行说明、headless 图像验证和窗口控制步骤。
-    Verify: 文档中的 build/headless 命令可复现 1280×720 PNG；窗口操作、目标坐标与未实现边界均有说明。
-    Commit: "docs(taixu): 记录太虚原型运行和验证步骤 (Phase 1.5)"
-
-Phase 2: C2——语义编辑基础
-─────────────────────────────────────────────────────────────────────
-Task 2.1: 定义添加示例实体所需的最简语义实体和世界编辑命令。
-  2.1.1: 用具名 Form + TransformFacet + VisualFacet 承载 prototype 全部可见物体；以 PrimeView 作为渲染输入。
-    Verify: GNtaixu 构建成功；基础场景查询到 6 个同时具有 TransformFacet 和 VisualFacet 的 Form；headless PNG 中地面和地标可见。
-    Commit: "refactor(taixu): represent prototype objects as E2 Forms (Phase 2.1.1)"
-  2.1.2: 从渲染数组中分离语义实体定义，建立确定性的添加实体编辑命令，并验证命令结果仍由 Form/Facet 状态表示。
-    Verify: `--add-house` 将 PrimeView 中 Form 数从 6 增至 12；六个新增具名 Form 的空间/视觉 Facet 与请求数据一致；无效位置不改变世界。
-    Commit: "feat(taixu): add deterministic Form editing command (Phase 2.1.2)"
-  2.1.3: 将简单木屋作为一组具名 Forms 添加，验证空间数据与视觉结果。
-    Verify: `GNtaixu --headless /tmp/taixu.png --add-house` 图片出现木屋；查询结果包含墙、屋顶、门、窗共六个木屋 Form 及 Transform/Visual 值。
-    Commit: "feat(taixu): add semantic wood-house scene command (Phase 2.1.3)"
-    Verify: 运行时检查确认实体数据独立于渲染资源对象，且无效位置在写入世界前被拒绝。
-    Commit: "feat(taixu): 定义语义世界编辑模型 (Phase 2.1)"
-
-  Task 2.2: 通过语义模型应用并渲染示例修改，支持保存和重新载入。
-    2.2.1: 定义只包含 Form 名称、TransformFacet 和 VisualFacet 值的版本化场景存档格式。
-      Verify: 序列化后不包含 GPU handle 或 FX2 对象，字段与 PrimeView 值一一对应。
-      Commit: "feat(taixu): serialize Form-based world snapshot (Phase 2.2.1)"
-    2.2.2: 实现加载校验及以 E2 Form/Mold 重建世界；无效存档不部分应用。
-      Verify: 往返保存/加载后具名 Forms 数量、空间和视觉数据一致；损坏或非法数据被拒绝。
-      Commit: "feat(taixu): reload validated E2 world snapshot (Phase 2.2.2)"
-    2.2.3: 增加 `--save-world` / `--load-world` 命令行流程和 headless 往返验证。
-      Verify: 保存木屋场景，进程重启后加载并输出同一场景 PNG；PNG 尺寸为 1280×720。
-      Commit: "feat(taixu): add headless world save and load workflow (Phase 2.2.3)"
-    Verify: 添加示例实体，在运行中的世界观察它；保存并重启或重新载入后，再次观察到相同的语义实体。
-    Commit: "feat(taixu): 持久化语义世界修改 (Phase 2.2)"
-
-Phase 3: C3——Python 世界浏览与修改 API
-─────────────────────────────────────────────────────────────────────
-  Task 3.1: 定义可供脚本使用的最小世界查询与修改 API，并保持其独立于渲染器内部对象。
-    Verify: API 可查询语义实体及空间信息，并通过 C2 的验证路径提交修改；无效请求返回明确错误且世界状态不变。
-    Commit: "feat(taixu): 定义世界浏览与修改 API (Phase 3.1)"
-
-  Task 3.2: 为世界操作 API 添加 Python binding，并编写浏览和修改示例脚本。
-    Verify: 运行脚本查询当前世界、在指定位置添加示例木屋，并确认新实体同时出现在查询结果和 3D 视图中；再确认无效修改失败且没有部分应用。
-    Commit: "feat(taixu): 添加 Python 世界操作绑定 (Phase 3.2)"
-
-  Task 3.3: 记录端到端脚本演示、API 使用方式、限制，以及移动端和流式加载方面的架构结论。
-    Verify: 审阅者按文档步骤可以复现完整闭环；所有 M1 验收项都明确标记为通过或暂缓。
-    Commit: "docs(taixu): 记录首个脚本化世界原型 (Phase 3.3)"
-
---- SUMMARY OF FILES TO TOUCH ---
-
-Phase 0（里程碑定义）：
-  agent/TAIXU_FIRST_MILESTONE.txt — NEW: M1 范围、检查点、验收标准和暂缓事项
-
-Phase 1（世界外壳）：
-  src/sample/CMakeLists.txt — 注册 Taixu sample 子目录
-  src/taixu/prototype/ — NEW: 独立 prototype、Vulkan 窗口/离屏渲染和操作说明
-
-Phase 2（语义编辑基础）：
-  src/taixu/ — 仅添加 C2 所需的最小语义模型、编辑验证、渲染适配和持久化功能
-
-Phase 3（Python 世界操作 API）：
-  src/taixu/ — 添加最小世界查询与修改 API、Python binding 和可运行脚本示例
+C2 原计划只保存具名 Form、TransformFacet 和 VisualFacet 的值。拒绝非根 Transform
+和非空 MeshId，完整校验后再构造临时 World。需验证保存重载往返一致及损坏输入无部分写入。
+C3 复用 C2 校验路径，演示脚本查询、添加木屋和拒绝无效编辑。
+上述运行时存档与 v0.2 的 Scene IR 用途不同。

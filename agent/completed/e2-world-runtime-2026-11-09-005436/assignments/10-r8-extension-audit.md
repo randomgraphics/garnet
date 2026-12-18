@@ -1,4 +1,4 @@
-# Assignment: Translate R8 and audit current extension surfaces
+﻿# Assignment: Translate R8 and audit current extension surfaces
 
 - Task: E2 Extensible World Runtime ([`../TASK.md`](../TASK.md))
 - Assignment: 10

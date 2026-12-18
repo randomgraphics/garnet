@@ -1,4 +1,4 @@
-# Assignments 22–27: GNfiz Law, affine colliders and sample
+﻿# Assignments 22–27: GNfiz Law, affine colliders and sample
 
 - Task: E2 Extensible World Runtime ([`../TASK.md`](../TASK.md))
 - Status: implementation and build complete; runtime/replay acceptance pending
