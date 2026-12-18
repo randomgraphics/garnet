@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src @source; script-src @source"
+    />
+    <link rel="stylesheet" href="@root/overview.css" />
+    <title>Garnet Texture Viewer</title>
+  </head>
+  <body>
+    <main>
+      <div class="eyebrow">GARNET &nbsp; / &nbsp; TEXTURE VIEWER &nbsp; 1.1</div>
+      <h1>Inspect every texel.</h1>
+      <p>
+        Open an image, explore a GPU surface or compare two builds. Decoding stays on your machine or remote
+        extension host.
+      </p>
+      <nav>
+        <button id="open">Open image</button><button id="compare">Compare images</button
+        ><button id="raw">Open raw texture</button>
+      </nav>
+      <h2>Make it your default</h2>
+      <label><input type="checkbox" id="defaultViewer" /> Open common pictures in Garnet</label>
+      <label><input type="checkbox" id="defaultDiff" /> Use Garnet for image diffs in VS Code</label>
+      <p class="note">
+        These settings apply independently. Turn off another extension’s diff interception if it also handles
+        image comparisons.
+      </p>
+      <div class="grid">
+        <section>
+          <b>01 / Explore</b>
+          <h2>Navigate a texture</h2>
+          Pick a mip, cube face, array layer or depth slice. Zoom with the wheel and drag to pan. Press
+          <kbd>F</kbd> to fit or <kbd>1</kbd> for actual size.
+        </section>
+        <section>
+          <b>02 / Inspect</b>
+          <h2>See the stored values</h2>
+          Click to pin a texel. Select R, G, B or alpha. Use View A or B to reinterpret compatible storage.
+          Typeless data starts as unsigned integers.
+        </section>
+        <section>
+          <b>03 / Light</b>
+          <h2>Check HDR detail</h2>
+          Read the luminance histogram, switch between sRGB, linear and raw, then move exposure in quarter
+          stops. Source values stay unchanged.
+        </section>
+        <section>
+          <b>04 / Compare</b>
+          <h2>Find changes</h2>
+          Compare with a file or Git revision. Drag the wipe, press <kbd>T</kbd> to flip, or use a heatmap.
+          Set tolerance to zero for exact differences in decoded samples.
+        </section>
+      </div>
+      <h2>Formats</h2>
+      <p>
+        DDS, KTX, KTX2, PVR v3, PKM, ASTC, EXR, Radiance HDR, JPEG XL and everyday image formats. Raw surfaces
+        use named Vulkan, DXGI, D3D9, OpenGL and Metal layouts.
+      </p>
+      <nav><button id="coverage">Format coverage</button><button id="log">Diagnostics</button></nav>
+    </main>
+    <script src="@root/overview.js"></script>
+  </body>
+</html>

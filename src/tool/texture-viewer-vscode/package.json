@@ -139,6 +139,14 @@
       {
         "command": "garnet.raw",
         "title": "Garnet: Open Raw Texture…"
+      },
+      {
+        "command": "garnet.overview",
+        "title": "Garnet Texture Viewer: Overview"
+      },
+      {
+        "command": "garnet.log",
+        "title": "Garnet: Show Diagnostics"
       }
     ],
     "menus": {
@@ -154,6 +162,23 @@
           "group": "garnet@1"
         }
       ]
+    },
+    "configuration": {
+      "title": "Garnet Texture Viewer",
+      "properties": {
+        "garnetTexture.defaultViewer": {
+          "type": "boolean",
+          "scope": "application",
+          "default": false,
+          "description": "Use Garnet for pictures and textures. Disable to restore prior user associations."
+        },
+        "garnetTexture.defaultDiff": {
+          "type": "boolean",
+          "scope": "application",
+          "default": false,
+          "description": "Open supported image diff tabs in Garnet."
+        }
+      }
     }
   },
   "scripts": {
@@ -169,5 +194,8 @@
     "fzstd": "^0.1.1",
     "playwright-core": "^1.55.0",
     "prettier": "^3.6.0"
-  }
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ]
 }

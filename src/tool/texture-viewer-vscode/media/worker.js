@@ -227,8 +227,9 @@ onmessage = async ({ data }) => {
     }
     const decoded = performance.now();
     const frames = images.map((i) => paint(i, data.options));
+    const stats = compare(images, frames, data.options);
     postMessage(
-      { frames, stats: compare(images, frames, data.options), ms: decoded - start },
+      { frames, stats, ms: decoded - start, total: performance.now() - start },
       frames.map((f) => f.pixels.buffer),
     );
   } catch (e) {

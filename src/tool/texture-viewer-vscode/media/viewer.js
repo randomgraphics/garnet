@@ -195,7 +195,8 @@ function layout() {
   panes[1].hidden = !dual || ['binary', 'heat'].includes(mode) || (mode === 'toggle' && !flipped);
   resize();
 }
-for (const action of ['history', 'compare', 'single']) $(action).onclick = () => api.postMessage({ action });
+for (const action of ['history', 'compare', 'single', 'overview'])
+  $(action).onclick = () => api.postMessage({ action });
 $('wipe').oninput = () => stage.style.setProperty('--split', $('wipe').value + '%');
 $('flip').onclick = () => {
   flipped = !flipped;
@@ -256,6 +257,23 @@ function histogram(bins) {
   bins.forEach((v, i) => ctx.fillRect(i * 2, 76, 2, (-75 * Math.log1p(v)) / max));
 }
 function response({ data }) {
+  if (data.error || data.total >= 150) {
+    const f = data.frames?.[0];
+    api.postMessage({
+      action: 'diagnostic',
+      ms: data.total,
+      decode: data.ms,
+      w: f?.w,
+      h: f?.h,
+      format: f?.meta.format,
+      issue: data.error
+        ? 'decoder ' +
+          (['truncated', 'unsupported', 'invalid', 'exceeds'].find((k) =>
+            data.error.toLowerCase().includes(k),
+          ) || 'failure')
+        : undefined,
+    });
+  }
   if (data.samples) {
     if (pin && String(pin) !== String(data.point)) return;
     $('coords').textContent = (pin ? 'Pinned ' : '') + '(' + data.point.join(', ') + ')';
@@ -379,6 +397,7 @@ async function start() {
     worker = new Worker(blob);
     worker.onmessage = response;
     worker.onerror = (e) => {
+      api.postMessage({ action: 'diagnostic', issue: 'worker failure' });
       busy = false;
       status(e.message || 'Decoder failed. Try Reload.', true);
     };

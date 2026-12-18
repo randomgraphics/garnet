@@ -12,11 +12,21 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
     dispose,
     delayed;
   const uri = (path) => ({ path, toString: () => path, scheme: 'virtual' });
+  let defaults = false,
+    listener,
+    backup;
+  let associations = { '*.png': 'other.viewer', '*.custom': 'custom' };
   const vscode = {
+    ConfigurationTarget: { Global: 1 },
     Uri: { joinPath: (base, ...parts) => uri([base.path, ...parts].filter(Boolean).join('/')) },
     commands: { registerCommand() {} },
     RelativePattern: class {},
     workspace: {
+      getConfiguration: (group) =>
+        group === 'workbench'
+          ? { inspect: () => ({ globalValue: associations }), update: (_, value) => (associations = value) }
+          : { get: () => defaults },
+      onDidChangeConfiguration: (cb) => (listener = cb),
       fs: {
         stat: async () => ({ size: source?.length || 0 }),
         readFile: async (u) => {
@@ -43,6 +53,8 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
         ),
     },
     window: {
+      createOutputChannel: () => ({ appendLine() {} }),
+      tabGroups: { onDidChangeTabs() {} },
       showInputBox: async () => 'HEAD',
       registerCustomEditorProvider: (id, p) => (registered[id] = p),
     },
@@ -58,7 +70,21 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
     clearTimeout,
     setTimeout,
   });
-  await mod.exports.activate({ extensionUri: uri(''), subscriptions: [], globalState: { get() {} } });
+  await mod.exports.activate({
+    extensionUri: uri(''),
+    extension: { packageJSON: require('../package.json') },
+    subscriptions: [],
+    globalState: { get: (k) => (k === 'priorEditors' ? backup : null), update: (k, v) => (backup = v) },
+  });
+  defaults = true;
+  await listener({ affectsConfiguration: () => true });
+  assert.equal(associations['*.png'], 'garnet.image');
+  associations['*.jpg'] = 'manual';
+  defaults = false;
+  await listener({ affectsConfiguration: () => true });
+  assert.equal(associations['*.png'], 'other.viewer');
+  assert.equal(associations['*.custom'], 'custom');
+  assert.equal(associations['*.jpg'], 'manual');
   const view = {
     postMessage: (m) => posted.push(m),
     asWebviewUri: (u) => u,
@@ -102,4 +128,14 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
   assert.equal(posted.at(-1).files.length, 1);
   dispose();
   assert.deepEqual(handlers, {});
+});
+
+test('diagnostic logs retain only two bounded files and coalesce repeated failures', async () => {
+  const dir = fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'garnet-log-'));
+  const { log, file } = require('../diagnostics').createLog(dir, 230);
+  for (let n = 0; n < 12; n++) await log({ stage: 'render', issue: 'error' + n });
+  await log({ stage: 'render', issue: 'error11' });
+  assert.equal(fs.readdirSync(dir).length, 2);
+  for (const target of [file, file + '.1']) assert.ok(fs.statSync(target).size <= 230);
+  assert.equal(fs.readFileSync(file, 'utf8').match(/error11/g).length, 1);
 });
