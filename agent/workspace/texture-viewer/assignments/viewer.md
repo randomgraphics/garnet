@@ -1,2 +1,2 @@
 # Viewer
-Implement TASK.md goals 1-13. Decoder and browser test passed. Next resolve Git LFS history. Marketplace login pending.
+Implement TASK.md goals 1-13. Git history tests passed with local LFS remote. Next integrate comparison UI. Marketplace login pending.
