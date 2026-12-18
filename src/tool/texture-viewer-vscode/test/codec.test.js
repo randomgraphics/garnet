@@ -121,6 +121,8 @@ test('HDR values, negative floats, channels, source transfer and histogram', () 
   ];
   assert.deepEqual(render(), [188, 0, 255, 64]);
   assert.deepEqual(render('rgba', 'raw'), [128, 0, 255, 64]);
+  assert.deepEqual(render('ra'), [188, 0, 0, 64]);
+  assert.deepEqual(render('rb'), [188, 0, 255, 255]);
   assert.deepEqual(render('a'), [64, 64, 64, 255]);
   assert.deepEqual(render('r', 'linear', 1), [255, 255, 255, 255]);
   assert.deepEqual(render('g'), [0, 0, 0, 255]);
@@ -139,6 +141,8 @@ test('raw alpha-only diff, same data and mismatched sizes', () => {
     b = { ...a, raw: [2, 3, 4, 255] };
   assert.match(ctx.compare([a, b], [], { channel: 'rgba' }), /^1 /);
   assert.match(ctx.compare([a, b], [], { channel: 'rgb' }), /^0 /);
+  assert.match(ctx.compare([a, b], [], { channel: 'ra' }), /^1 /);
+  assert.match(ctx.compare([a, b], [], { channel: 'rb' }), /^0 /);
   assert.match(ctx.compare([a, a], [], { channel: 'rgba' }), /^0 /);
   assert.match(ctx.compare([a, { ...b, w: 2 }], [], {}), /unavailable/);
 });

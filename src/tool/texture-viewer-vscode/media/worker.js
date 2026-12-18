@@ -105,6 +105,7 @@ function paint(img, options) {
   const scale = meta.float ? 1 : 1 / 255;
   const pixels = new Uint8ClampedArray(w * h * 4);
   const channel = ['r', 'g', 'b', 'a'].indexOf(options.channel);
+  const [red, green, blue, alpha] = Array.from('rgba', (c) => options.channel.includes(c));
   const bins = img.space === space ? img.hist : null;
   const hist = bins || new Uint32Array(128);
   const convert = (x) => 255 * (space === 'raw' ? x * gain : display(x * gain));
@@ -128,11 +129,11 @@ function paint(img, options) {
               ? encoded[raw[i + channel]]
               : convert(channel === 0 ? r : channel === 1 ? g : b);
     } else {
-      pixels[i] = encoded ? encoded[raw[i]] : convert(r);
-      pixels[i + 1] = encoded ? encoded[raw[i + 1]] : convert(g);
-      pixels[i + 2] = encoded ? encoded[raw[i + 2]] : convert(b);
+      pixels[i] = red ? (encoded ? encoded[raw[i]] : convert(r)) : 0;
+      pixels[i + 1] = green ? (encoded ? encoded[raw[i + 1]] : convert(g)) : 0;
+      pixels[i + 2] = blue ? (encoded ? encoded[raw[i + 2]] : convert(b)) : 0;
     }
-    pixels[i + 3] = options.channel === 'rgba' ? raw[i + 3] * scale * 255 : 255;
+    pixels[i + 3] = alpha && channel < 0 ? raw[i + 3] * scale * 255 : 255;
   }
   img.space = space;
   img.hist = hist;
@@ -164,14 +165,13 @@ function compare([a, b], frames, options) {
   const threshold = Math.max(0, Number(options.threshold) || 0);
   const ca = a.meta.float ? 1 : 1 / 255,
     cb = b.meta.float ? 1 : 1 / 255;
-  const single = ['r', 'g', 'b', 'a'].indexOf(options.channel);
-  const first = Math.max(single, 0),
-    last = single >= 0 ? single + 1 : options.channel === 'rgb' ? 3 : 4;
+  const selected = Array.from(options.channel, (c) => 'rgba'.indexOf(c));
   let changed = 0,
     peak = 0;
   for (let i = 0; i < a.raw.length; i += 4) {
     let delta = 0;
-    for (let c = first; c < last; c++) {
+    for (let k = 0; k < selected.length; k++) {
+      const c = selected[k];
       const x = a.raw[i + c] * ca,
         y = b.raw[i + c] * cb;
       if (x !== y && !Object.is(x, y)) delta = Math.max(delta, Math.abs(x - y) || Infinity);

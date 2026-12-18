@@ -18,8 +18,11 @@
         extension host.
       </p>
       <nav>
-        <button id="open">Open image</button><button id="compare">Compare images</button
-        ><button id="raw">Open raw texture</button>
+        <button id="open" title="Choose an image or texture to inspect.">Open image</button
+        ><button id="compare" title="Select two images to compare.">Compare images</button
+        ><button id="raw" title="Supply dimensions and format for a headerless texture.">
+          Open raw texture
+        </button>
       </nav>
       <h2>Make it your default</h2>
       <label><input type="checkbox" id="defaultViewer" /> Open common pictures in Garnet</label>
@@ -59,7 +62,11 @@
         DDS, KTX, KTX2, PVR v3, PKM, ASTC, EXR, Radiance HDR, JPEG XL and everyday image formats. Raw surfaces
         use named Vulkan, DXGI, D3D9, OpenGL and Metal layouts.
       </p>
-      <nav><button id="coverage">Format coverage</button><button id="log">Diagnostics</button></nav>
+      <nav>
+        <button id="coverage" title="See supported storage formats and known limitations.">
+          Format coverage</button
+        ><button id="log" title="Open the local diagnostics log.">Diagnostics</button>
+      </nav>
     </main>
     <script src="@root/overview.js"></script>
   </body>

@@ -220,6 +220,17 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   const other = pair.slice();
   other[other.length - 1] = 255;
   await send(['a.ppm', pair], ['b.ppm', other]);
+  assert.deepEqual(
+    await page
+      .locator('button,input,select,canvas,output')
+      .evaluateAll((els) => els.filter((el) => !el.title).map((el) => el.id)),
+    [],
+  );
+  await page.uncheck('#channels input[value=b]');
+  await page.waitForFunction(() => document.querySelector('#stats').textContent.startsWith('0 / 2'));
+  assert.equal(await page.inputValue('#channel'), 'custom');
+  await page.click('#reset');
+  await page.waitForFunction(() => document.querySelector('#stats').textContent.startsWith('1 / 2'));
   const pairBox = await page.locator('#a').boundingBox();
   await page.mouse.move(pairBox.x + pairBox.width / 4, pairBox.y + pairBox.height / 2);
   await page.waitForFunction(() =>

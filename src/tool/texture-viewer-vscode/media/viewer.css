@@ -270,3 +270,19 @@ input:focus-visible {
   shape-rendering: crispEdges;
   mix-blend-mode: difference;
 }
+
+#channels,
+#channels label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  cursor: pointer;
+}
+#channels {
+  gap: 8px;
+  padding: 0 4px;
+}
+#channels input {
+  margin: 0;
+}

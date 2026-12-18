@@ -4,9 +4,37 @@ const stage = $('stage'),
   canvases = [$('a'), $('b')],
   panes = canvases.map((c) => c.parentElement);
 const root = document.body.dataset.root;
-const settings = ['channel', 'space', 'ev', 'checker'];
+const settings = ['space', 'ev', 'checker'];
 const state = api.getState() || {};
 for (const k of settings) if (k in state) $(k)[k === 'checker' ? 'checked' : 'value'] = state[k];
+
+const checks = [...document.querySelectorAll('#channels input')];
+function setChannels(mask) {
+  state.channel = mask;
+  for (const box of checks) box.checked = mask.includes(box.value);
+  $('channel').value = [...$('channel').options].some((o) => o.value === mask) ? mask : 'custom';
+}
+setChannels(state.channel || 'rgba');
+$('channel').oninput = () => {
+  setChannels($('channel').value);
+  update();
+};
+for (const box of checks)
+  box.onchange = () => {
+    const mask = checks
+      .filter((b) => b.checked)
+      .map((b) => b.value)
+      .join('');
+    setChannels(mask || state.channel);
+    update();
+  };
+for (const el of document.querySelectorAll('label input, label select')) {
+  const label = el.closest('label');
+  label.title ||= el.title;
+  el.title ||= label.title;
+}
+for (const el of document.querySelectorAll('h2'))
+  el.title = el.parentElement.querySelector('[title]')?.title || el.textContent;
 let decoder,
   worker,
   frames = [],
@@ -281,7 +309,7 @@ for (const k of ['mip', 'layer', 'face', 'slice'])
 $('reset').onclick = () => {
   $('ev').value = 0;
   $('space').value = 'auto';
-  $('channel').value = 'rgba';
+  setChannels('rgba');
   update();
 };
 function histogram(bins) {
