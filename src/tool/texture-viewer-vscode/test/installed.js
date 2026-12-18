@@ -72,7 +72,8 @@ async function check() {
             timeout: 5000,
           });
           console.log('Installed editor opened 6 faces and switched to mip 3');
-          await frame.locator('#history').evaluate((b) => b.click());
+          await frame.locator('#stage').click({ button: 'right', timeout: 4000 });
+          await frame.locator('#history').click({ timeout: 4000 });
           await page.locator('.quick-input-widget input:visible').first().waitFor({ timeout: 6000 });
           await page.keyboard.press('Enter');
           await frame.waitForFunction(
@@ -81,7 +82,8 @@ async function check() {
             { timeout: 12000 },
           );
           console.log('Git HEAD comparison verified for LFS cube', await frame.locator('#stats').innerText());
-          await frame.locator('#overview').evaluate((b) => b.click());
+          await frame.locator('#stage').click({ button: 'right', timeout: 4000 });
+          await frame.locator('#overview').click({ timeout: 4000 });
           const until = Date.now() + 9000;
           while (Date.now() < until) {
             for (const overview of page.frames()) {

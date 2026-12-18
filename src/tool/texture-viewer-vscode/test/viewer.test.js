@@ -458,6 +458,18 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   assert.equal(await page.isVisible('#b'), true);
   assert.equal(await page.getAttribute('#flip .filename', 'title'), '/textures/0/a.ppm');
   await page.uncheck('#grid');
+  assert.equal(await page.isVisible('#compare'), false);
+  await page.mouse.click(1260, 710, { button: 'right' });
+  assert.equal(await page.isVisible('#commands'), true);
+  assert.equal(await page.isVisible('#history'), false);
+  const menuBox = await page.locator('#commands').boundingBox();
+  assert.ok(menuBox.x + menuBox.width <= 1280 && menuBox.y + menuBox.height <= 720);
+  await page.keyboard.press('Escape');
+  await page.keyboard.down('Control');
+  await page.mouse.click(110, 100);
+  await page.keyboard.up('Control');
+  assert.equal(await page.isVisible('#commands'), true);
+  assert.equal(await page.isVisible('#unpin'), false);
   await page.click('#dock');
   assert.equal(await page.locator('body').getAttribute('class'), 'side');
   await page.setViewportSize({ width: 430, height: 640 });
@@ -469,8 +481,11 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.setViewportSize({ width: 235, height: 390 });
   assert.equal(await page.locator('#imageControls').evaluate((el) => el.offsetWidth), 240);
   assert.ok(await page.locator('aside').evaluate((el) => el.scrollWidth > el.clientWidth));
-  await page.click('#dock');
+  await page.keyboard.press('Shift+F10');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
   assert.ok((await page.locator('#texels').boundingBox()).width >= 384);
+  await page.mouse.click(20, 20, { button: 'right' });
   await page.click('#dock');
   await page.setViewportSize({ width: 430, height: 640 });
   await page.reload();
@@ -481,7 +496,8 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     window.postMessage({ files: [{ name: 'broken.dds', buffer: new ArrayBuffer(1) }] }, '*'),
   );
   await page.waitForSelector('#status.error');
-  await page.evaluate(() => document.getElementById('reload').click());
+  await page.mouse.click(20, 20, { button: 'right' });
+  await page.click('#reload');
   await page.waitForFunction(() => window.ready === 'reload');
   await send(['recovered.dds', [...cube]]);
   assert.equal(await page.locator('#a').evaluate((c) => c.width), 16);

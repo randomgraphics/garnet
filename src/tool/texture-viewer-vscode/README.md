@@ -23,6 +23,7 @@ Use **Extensions → … → Install from VSIX…**, then open a DDS, KTX, KTX2,
 | Fit / actual size | Double-click or F / 1 |
 | Inspect / pin | Hover to inspect. Click to pin or move the pin. Click the pinned texel or press Escape to release it. |
 | Pixel grid | Inverted texel boundaries appear at 800% zoom. Toggle **Pixel grid** under Display. |
+| Viewer commands | Right-click the image or panel, Control-click on Mac, or press Shift+F10 for Compare, Git, Reload, Overview and panel placement. |
 | Move inspector | Panel below (default) or Panel right. Your preference is saved. |
 | Navigate surfaces | Select stored mip, face, layer and Z slice where present |
 
@@ -36,7 +37,7 @@ The histogram measures the selected image before exposure using Rec. 709 luminan
 
 ## Compare
 
-Choose **Compare…**, select two files in Explorer and use **Garnet: Compare Images…**, or run the command from the palette. **Git…** compares a revision (default HEAD, also tags, hashes or HEAD~1) on the left with the working file on the right. Git comparisons use the same path in the selected revision and require a trusted filesystem workspace, desktop or remote Node extension host and Git on PATH.
+Right-click and choose **Compare…**, select two files in Explorer and use **Garnet: Compare Images…**, or run the command from the palette. **Git…** compares a revision (default HEAD, also tags, hashes or HEAD~1) on the left with the working file on the right. Git comparisons use the same path in the selected revision and require a trusted filesystem workspace, desktop or remote Node extension host and Git on PATH.
 
 - Side by side and stacked views share pan and zoom. Enable **Highlight changes** to mark changed pixels in both.
 - Drag the vertical wipe divider, use the slider in the Compare panel or press T to toggle between the images.

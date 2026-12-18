@@ -13,7 +13,7 @@
     <main>
       <div
         id="stage"
-        title="Wheel to zoom, drag to pan, click to pin or move the pin. Click the pinned texel to release it. Double-click to fit."
+        title="Wheel to zoom, drag to pan, click to pin or move the pin. Click the pinned texel to release it. Double-click to fit. Right-click for commands."
         tabindex="0"
         aria-label="Texture. Wheel to zoom, drag to pan, click to pin or move a sample. Click the pinned texel to release it."
       >
@@ -64,20 +64,7 @@
                 >
               </div>
             </div>
-            <div class="actions">
-              <button id="compare" title="Choose an image to compare with this one.">Compare…</button
-              ><button
-                id="history"
-                title="Compare with an earlier Git revision, including Git LFS content."
-                hidden
-              >
-                Git…</button
-              ><button id="single" title="End comparison and return to the open image." hidden>
-                End diff</button
-              ><button id="reload" title="Read the image files again from disk.">Reload</button
-              ><button id="overview" title="Open the feature guide and shortcuts.">Overview</button
-              ><button id="dock" title="Move the controls between the right and bottom edges.">Panel</button>
-            </div>
+            <button id="single" title="End comparison and return to the open image." hidden>End diff</button>
             <div id="status" title="Viewing shortcuts, loading progress and errors." role="status">
               Loading…
             </div>
@@ -248,6 +235,35 @@
               <span>−16</span><span>0</span><span>+16 EV</span>
             </div>
           </section>
+        </div>
+        <div id="commands" role="menu" aria-label="Texture commands" hidden>
+          <button
+            role="menuitem"
+            tabindex="-1"
+            id="compare"
+            title="Choose an image to compare with this one."
+          >
+            Compare…</button
+          ><button
+            role="menuitem"
+            tabindex="-1"
+            id="history"
+            title="Compare with an earlier Git revision, including Git LFS content."
+            hidden
+          >
+            Git…</button
+          ><button role="menuitem" tabindex="-1" id="reload" title="Read the image files again from disk.">
+            Reload</button
+          ><button role="menuitem" tabindex="-1" id="overview" title="Open the feature guide and shortcuts.">
+            Overview</button
+          ><button
+            role="menuitem"
+            tabindex="-1"
+            id="dock"
+            title="Move the controls between the right and bottom edges."
+          >
+            Panel
+          </button>
         </div>
       </aside>
     </main>

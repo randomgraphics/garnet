@@ -124,18 +124,16 @@ aside {
 .bottom #imageControls {
   display: grid;
   grid-auto-flow: column;
-  grid-template-columns: minmax(180px, 1fr) minmax(210px, 1.15fr) minmax(190px, 1fr) minmax(
-      175px,
-      1fr
-    ) minmax(155px, 1fr);
+  grid-template-columns:
+    minmax(180px, 1fr) minmax(210px, 1.15fr) minmax(190px, 1fr) minmax(175px, 1fr)
+    minmax(155px, 1fr);
   align-items: start;
 }
 
 .bottom #files.dual + #imageControls {
-  grid-template-columns: minmax(174px, 1fr) minmax(384px, 2fr) minmax(153px, 0.9fr) minmax(190px, 1fr) minmax(
-      165px,
-      1fr
-    ) minmax(148px, 0.9fr);
+  grid-template-columns:
+    minmax(174px, 1fr) minmax(384px, 2fr) minmax(153px, 0.9fr) minmax(190px, 1fr) minmax(165px, 1fr)
+    minmax(148px, 0.9fr);
 }
 section {
   padding: 9px;
@@ -363,4 +361,39 @@ input:focus-visible {
 }
 #channels input {
   margin: 0;
+}
+
+#commands {
+  position: fixed;
+  z-index: 10;
+  min-width: min(174px, 100vw);
+  max-width: 100vw;
+  max-height: 100vh;
+  overflow: auto;
+  background: var(--vscode-menu-background, var(--surface));
+  border: 1px solid var(--vscode-menu-border, var(--line));
+  border-radius: 5px;
+  padding: 4px;
+  box-shadow: 0 3px 12px var(--vscode-widget-shadow, #0007);
+}
+#commands button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  padding: 5px 16px;
+  background: transparent;
+  color: var(--vscode-menu-foreground, inherit);
+}
+#commands button:focus,
+#commands button:hover {
+  background: var(--vscode-menu-selectionBackground, #075a95);
+  color: var(--vscode-menu-selectionForeground, #fff);
+  outline: none;
+}
+#commands #dock {
+  border-top: 1px solid var(--line);
+}
+#single {
+  margin-bottom: 8px;
 }

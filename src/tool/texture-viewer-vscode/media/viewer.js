@@ -65,6 +65,83 @@ $('dock').onclick = () => {
 };
 $('reload').onclick = () => api.postMessage({ action: 'reload' });
 
+const menu = $('commands');
+let returnFocus;
+function closeMenu() {
+  if (menu.hidden) return;
+  menu.hidden = true;
+  if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+}
+function openMenu(x, y) {
+  drag = null;
+  if (menu.hidden) returnFocus = document.activeElement === document.body ? stage : document.activeElement;
+  menu.hidden = false;
+  positionMenu(x, y);
+  menu.querySelector('button:not([hidden])').focus({ preventScroll: true });
+}
+function positionMenu(x, y) {
+  menu.style.left = Math.max(0, Math.min(x, innerWidth - menu.offsetWidth)) + 'px';
+  menu.style.top = Math.max(0, Math.min(y, innerHeight - menu.offsetHeight)) + 'px';
+}
+document.addEventListener(
+  'contextmenu',
+  (e) => {
+    if (e.target.closest('input[type=number]')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openMenu(e.clientX, e.clientY);
+  },
+  true,
+);
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (menu.contains(e.target)) return;
+    // A Control-click may arrive as a primary pointer before macOS sends contextmenu.
+    if (e.ctrlKey && e.button === 0 && !e.target.closest('input,select,button')) {
+      e.preventDefault();
+      e.stopPropagation();
+      openMenu(e.clientX, e.clientY);
+    } else if (!menu.hidden) {
+      closeMenu();
+      e.stopPropagation();
+    }
+  },
+  true,
+);
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = document.activeElement.getBoundingClientRect();
+      openMenu(rect.left + 12, rect.top + 12);
+      return;
+    }
+    if (menu.hidden) return;
+    e.stopPropagation();
+    if (e.key === 'Enter' || e.key === ' ') return;
+    e.preventDefault();
+    if (e.key === 'Escape' || e.key === 'Tab') return closeMenu();
+    const items = [...menu.querySelectorAll('button:not([hidden])')];
+    const i = items.indexOf(document.activeElement);
+    const n = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (n !== undefined) items[(n + items.length) % items.length].focus();
+  },
+  true,
+);
+menu.addEventListener(
+  'click',
+  (e) => {
+    if (e.target.closest('button')) closeMenu();
+  },
+  true,
+);
+window.addEventListener('blur', closeMenu);
+window.addEventListener('resize', () => {
+  if (!menu.hidden) positionMenu(menu.offsetLeft, menu.offsetTop);
+});
 const markers = panes.map((pane) => {
   const marker = document.createElement('div');
   marker.className = 'pin';
@@ -592,7 +669,7 @@ function response({ data }) {
   layout();
   if (data.initialSample) response({ data: data.initialSample });
   else inspect(pin || hover || (frames.length === 2 ? [0, 0] : null));
-  status('Wheel to zoom  ·  Drag to pan  ·  Click to pin  ·  F to fit');
+  status('Wheel to zoom · Drag to pan · Click to pin · Right-click for commands');
   if (pending) {
     pending = false;
     update();
