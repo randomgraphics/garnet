@@ -13,7 +13,10 @@ const metadata = JSON.parse(
 const notices = [];
 for (const pkg of metadata.packages) {
   if (pkg.id === metadata.resolve.root) continue;
-  const dir = path.dirname(pkg.manifest_path);
+  // alloc-stdlib shares the Dropbox repository and license with alloc-no-stdlib.
+  const owner =
+    pkg.name === 'alloc-stdlib' ? metadata.packages.find((x) => x.name === 'alloc-no-stdlib') : pkg;
+  const dir = path.dirname(owner.manifest_path);
   const names = fs
     .readdirSync(dir)
     .filter((n) => /^(LICENSE|LICENCE|COPYING|NOTICE)/i.test(n) && fs.statSync(path.join(dir, n)).isFile());

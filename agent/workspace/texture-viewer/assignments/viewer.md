@@ -1,2 +1,2 @@
 # Viewer
-Implement TASK.md goals 1-13. Windows release checks passed. See TASK.md for artifact, hash, test results and remaining platform checks. Awaiting publisher authentication and sign-off. Marketplace login pending.
+Implement TASK.md goals 1-13. Phase 2.1 codec and bounded format tests passed. Next connect surfaces and UI. Marketplace login pending.

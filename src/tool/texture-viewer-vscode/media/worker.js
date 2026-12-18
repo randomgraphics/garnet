@@ -1,6 +1,7 @@
 // One worker per document. Source samples stay here, independent of display settings.
 const kinds = {
   dds: 1,
+  jxl: 9,
   ktx: 2,
   ktx2: 3,
   astc: 4,

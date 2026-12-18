@@ -204,3 +204,19 @@ test('OpenEXR uncompressed scanline preserves negative and bright values', () =>
   ]);
   assert.deepEqual([...load(6, file).raw], [1, -2, 3, 0.5]);
 });
+
+test('libjxl distance zero preserves hidden RGB, alpha and 16-bit samples', () => {
+  const a = load(9, Buffer.from('/woAcLASCAAQAFgASxiLFcIJ7JiWcAERACJwsWEa7XV/AQ==', 'base64'));
+  assert.deepEqual([...a.raw], [9, 7, 88, 0, 10, 20, 30, 255]);
+  const b = load(
+    9,
+    Buffer.from(
+      'AAAADEpYTCANCocKAAAAFGZ0eXBqeGwgAAAAAGp4bCAAAAAJanhsbAoAAAAtanhsY/8KAHD8QAIIAAEAYABLGIsVwiFsXAbUFwgBIAHOQLNFgPwjhQE=',
+      'base64',
+    ),
+  );
+  assert.deepEqual(
+    [...b.raw].map((x) => Math.round(x * 65535)),
+    [513, 1027, 1541, 65535, 2055, 2569, 3083, 65535],
+  );
+});

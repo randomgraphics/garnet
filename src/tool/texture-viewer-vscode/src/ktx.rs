@@ -44,7 +44,7 @@ fn vk_from_gl(gl: u32) -> Result<u32> {
         _ => return Err(format!("Unsupported KTX internal format {gl:#x}").into()),
     })
 }
-fn format(v: u32) -> Result<Format> {
+pub(super) fn format(v: u32) -> Result<Format> {
     Ok(match v {
         9 => R8_UNORM,
         16 => R8G8_UNORM,

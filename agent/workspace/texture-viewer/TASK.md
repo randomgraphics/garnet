@@ -1,9 +1,10 @@
 # Task: Ship Garnet Texture Viewer for VS Code
 
 ## Overview
-Branch wip/texture-viewer. Decoder and custom editor passed Windows smoke tests. Git LFS passed fixture checks. Diff integrated. Regression suite passed. Installed-editor tests passed after resource loading and Git prompt fixes. Universal VSIX built and installed in an isolated Windows x64 profile. Awaiting authenticated publisher ID and manual sign-off. Linux, macOS, ARM64, remote and actual browser-host VS Code runs are outstanding.
+Branch wip/texture-viewer. Phase 2 in progress for API format coverage and byte reinterpretation. The following status describes 1.0.0. Decoder and custom editor passed Windows smoke tests. Git LFS passed fixture checks. Diff integrated. Regression suite passed. Installed-editor tests passed after resource loading and Git prompt fixes. Universal VSIX built and installed in an isolated Windows x64 profile. Awaiting authenticated publisher ID and manual sign-off. Linux, macOS, ARM64, remote and actual browser-host VS Code runs are outstanding.
 ---
 ## Goals
+15. JPEG XL, current profile installation, separate default picture and diff options, feature overview, independent fixtures and library CIT integration.
 1. Ship a single self-contained cross-platform read-only editor. Target desktop Windows, Linux and macOS on x64 and ARM64, VS Code web and remote/virtual files through workspace.fs. No Python, external image viewer or runtime installation.
 2. Prioritize fast decoding. Use host-native browser codecs for standard images and optimized Rust compiled to portable WebAssembly for texture and high precision formats. Keep decoding off the UI thread, transfer binary buffers, index only the requested mip/face/slice, retain decoded data across display changes and avoid redecoding during navigation.
 3. Open PNG, JPEG, BMP, WebP, GIF, AVIF, ICO, TGA, TIFF, QOI and PNM plus OpenEXR, Radiance HDR, DDS (legacy and DX10, BC1–7 and common raw formats), KTX1/2 (raw, BC, ETC and ASTC) and 2D ASTC. Explain unsupported compression, malformed files and size limits. First frame for animations.
@@ -16,13 +17,14 @@ Branch wip/texture-viewer. Decoder and custom editor passed Windows smoke tests.
 10. Deliver an installable universal VSIX, license notices, documented commands, limitations and repeatable locked build/test steps. Verify an isolated install.
 11. Register and publish on Visual Studio Marketplace under the user's authenticated publisher. Check ID and version availability, publish the tested artifact and confirm the listing. Never store credentials. Do not claim publication without evidence.
 12. Compare two files or any Git revision using the installed JohnCole Pixel Diff README as reference. Provide linked horizontal and stacked views, swipe, flip, binary overlay and heatmap, threshold, changed counts, and paired inspection. Define mismatched sizes and surface availability. Avoid hijacking SCM editors or unprompted LFS downloads. Verify LFS content size and SHA-256 before display. Offer explicit fetch for missing objects.
+14. Inventory D3D9, DXGI for D3D10-12, Vulkan, OpenGL and Metal formats, expand container support and record non-decodable cases. Use integer defaults for typeless storage. Offer compatible alternate views of original bytes without conversion, with block and plane layout validation.
 13. Reload rebuilt textures without closing the editor. Make errors recoverable. Keep file access on the host and restrict script execution and local resource access. Preserve unrelated changes.
 ---
 ## Design
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 1.3 packaging and Windows audit
+Last completed: 2.1 format readers
 Phase 1.1: cargo fmt --check and release build passed. Wasm decoded cube1.dds (16x16, 5 mips, 6 faces) and RF001.dds (512x512 BC1, 10 mips).
 Phase 1.2: Edge test passed for Wasm loading, cube face and mip navigation, anchored zoom, pan, fit, pinning and dock persistence.
 Phase 1.2a: Git LFS 3.7.1 test passed on Windows with two commits, ordinary blob, local object, declined and approved missing-object fetch, wrong SHA-256 and unchanged working copy.
@@ -30,7 +32,8 @@ Phase 1.2b: Edge passed linked layout, binary and heatmap color, threshold, wipe
 Phase 1.3: npm test passed all 9 tests on Windows. Edge exercised PNG, BMP, JPEG, TGA, cube DDS, PPM, invalid-file recovery and diff. Wasm covered DDS array/volume/BC1-7, KTX1/2, ETC, ASTC, EXR and HDR. Host mock covered watcher lifecycle and stale reads. Node measured 0.93-1.56 ms for six 512x512 BC1 instantiations including copy and decode, excluding file IO and display.
 Phase 1.3a: Installed extension test exposed a stalled blob worker fetch and shadowed Git revision prompt. Moved resource fetch into the document, kept decode in the worker and named the picker distinctly. Verified in VS Code 1.151.0 on Windows x64 with six faces, mip 3 and LFS HEAD reporting 0 of 256 pixels changed. npm run package passed 9 tests.
 Phase 1.3b: 14-entry VSIX archive passed ZIP integrity and isolated installation. Runtime assets and license notices present. No development dependencies shipped.
-In progress: 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
+Phase 2.1: Generated SDK catalog, tested bounded decode and truncated rejection for every advertised entry. JPEG XL 8-bit alpha and 16-bit fixtures passed.
+In progress: 2.2 containers and UI. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
 Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.0.0.vsix (generated locally, ignored by Git)
 SHA-256: 830D8C485CEFEB10C4DBC832EBA740061E5E7DA658A4420DFEAC347C4372DA36
@@ -80,5 +83,21 @@ Phase 1: Build and deliver
   Task 1.4: Publish verified package with authenticated publisher
     Verify: Marketplace listing matches installed ID and version
     Commit: "docs(viewer): record publication (Phase 1.4)"
+Phase 2: GPU pixel formats and reinterpretation
+  Task 2.1: Add cross-API format catalog, packed/integer/float, depth, compressed and video readers
+    Verify: Iterate supported formats with bounded synthetic surfaces. Assert packed order, signed values, default integers, depth, malformed and incompatible views.
+    Commit: "feat(viewer): support GPU storage formats (Phase 2.1)"
+  Task 2.2: Connect texture containers and raw file opening to compatible view controls
+    Verify: Browser tests switch formats, restore original, inspect exact samples, compare typeless DDS and KTX/PVR/PKM. Preserve earlier regression suite.
+    Commit: "feat(viewer): reinterpret texture storage and open raw surfaces (Phase 2.2)"
+  Task 2.2b: Add independent default associations and in-editor overview
+    Verify: Settings round trip, Git diff and command tests
+    Commit: "feat(viewer): configure viewer and overview (Phase 2.2b)"
+  Task 2.2c: Run standalone regression suite through Garnet CIT
+    Verify: Test-only wrapper and dedicated suite with no external texture fixtures
+    Commit: "test(viewer): integrate CIT (Phase 2.2c)"
+  Task 2.3: Publish coverage matrix and verify updated VSIX locally
+    Verify: Regenerate inventory report, package, inspect and run installed test. Document format and environment gaps.
+    Commit: "build(viewer): ship format coverage report and updated VSIX (Phase 2.3)"
 --- SUMMARY OF FILES TO TOUCH ---
 src/tool/texture-viewer-vscode and agent/workspace/texture-viewer

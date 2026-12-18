@@ -126,6 +126,18 @@ fn dds_surface(
 
 fn image_surface(data: &[u8], out: &mut Vec<u8>, kind: u32) -> Result<Value> {
     use image::{ImageFormat, ImageReader};
+    if kind == 9 {
+        use image::ImageDecoder;
+        let decoder = jxl_oxide::integration::JxlDecoder::new(Cursor::new(data))?;
+        let (w, h) = decoder.dimensions();
+        check(Size::new(w, h))?;
+        return unpack(
+            image::DynamicImage::from_decoder(decoder)?,
+            out,
+            "JPEG XL",
+            true,
+        );
+    }
     let format = match kind {
         5 => ImageFormat::Tga,
         6 => ImageFormat::OpenExr,
@@ -135,7 +147,20 @@ fn image_surface(data: &[u8], out: &mut Vec<u8>, kind: u32) -> Result<Value> {
     let reader = || ImageReader::with_format(Cursor::new(data), format);
     let (w, h) = reader().into_dimensions()?;
     check(Size::new(w, h))?;
-    let image = reader().decode()?;
+    unpack(
+        reader().decode()?,
+        out,
+        &format!("{format:?}"),
+        !matches!(format, ImageFormat::OpenExr | ImageFormat::Hdr),
+    )
+}
+fn unpack(
+    image: image::DynamicImage,
+    out: &mut Vec<u8>,
+    format: &str,
+    srgb: bool,
+) -> Result<Value> {
+    let (w, h) = (image.width(), image.height());
     let color = image.color();
     let float = color.bits_per_pixel() > 8 * color.channel_count() as u16;
     if float {
@@ -146,6 +171,63 @@ fn image_surface(data: &[u8], out: &mut Vec<u8>, kind: u32) -> Result<Value> {
         *out = image.into_rgba8().into_raw()
     }
     Ok(
-        json!({"shape":[w,h,1,1,1,1],"format":format!("{format:?} · {color:?}"),"float":float,"srgb":!matches!(format,ImageFormat::OpenExr|ImageFormat::Hdr)}),
+        json!({"shape":[w,h,1,1,1,1],"format":format!("{format} · {color:?}"),"float":float,"srgb":srgb}),
     )
+}
+
+// Decode a single bounded block surface selected by a container or raw view.
+#[no_mangle]
+pub extern "C" fn blocks(code: u32, w: u32, h: u32) -> usize {
+    STATE.with_borrow_mut(|s| {
+        let result = block_surface(code, Size::new(w, h), &s.input, &mut s.pixels);
+        s.info = result
+            .unwrap_or_else(|e| json!({"error":e.to_string()}))
+            .to_string()
+            .into_bytes();
+        s.info.len()
+    })
+}
+
+fn block_surface(code: u32, size: Size, data: &[u8], out: &mut Vec<u8>) -> Result<Value> {
+    use texture2ddecoder as tex;
+    check(size)?;
+    let decoder = match code {
+        0 => tex::decode_etc1,
+        147 | 148 => tex::decode_etc2_rgb,
+        149 | 150 => tex::decode_etc2_rgba1,
+        151 | 152 => tex::decode_etc2_rgba8,
+        153 => tex::decode_eacr,
+        154 => tex::decode_eacr_signed,
+        155 => tex::decode_eacrg,
+        156 => tex::decode_eacrg_signed,
+        201 => tex::decode_pvrtc_2bpp,
+        202 => tex::decode_pvrtc_4bpp,
+        203 => tex::decode_atc_rgb4,
+        204 => tex::decode_atc_rgba8,
+        _ => {
+            return decode(
+                data,
+                out,
+                size,
+                match code {
+                    122 => Format::R11G11B10_FLOAT,
+                    123 => Format::R9G9B9E5_SHAREDEXP,
+                    205 => Format::BC2_UNORM_PREMULTIPLIED_ALPHA,
+                    206 => Format::BC3_UNORM_PREMULTIPLIED_ALPHA,
+                    207 => Format::R10G10B10_XR_BIAS_A2_UNORM,
+                    208 => Format::R8G8_B8G8_UNORM,
+                    209 => Format::G8R8_G8B8_UNORM,
+                    _ => ktx::format(code)?,
+                },
+            )
+        }
+    };
+    let mut buf = vec![0; size.pixels() as usize];
+    decoder(data, size.width as usize, size.height as usize, &mut buf)?;
+    out.clear();
+    out.extend(buf.iter().flat_map(|p| {
+        let [b, g, r, a] = p.to_le_bytes();
+        [r, g, b, a]
+    }));
+    Ok(json!({"float":false}))
 }
