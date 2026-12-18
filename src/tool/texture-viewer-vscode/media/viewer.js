@@ -244,14 +244,25 @@ function choice(id, n, label) {
   el.value = v;
 }
 for (const id of ['view0', 'view1']) $(id).onchange = () => update();
+function formatLabel(format) {
+  // Raster decoder metadata describes channel precision before RGBA expansion.
+  return format.replace(/\b(Rgba?|La?)(8|16|32F)$/, (_, channels, size) => {
+    const bits = parseInt(size, 10);
+    return (
+      Array.from(channels.toUpperCase(), (key) => key + bits).join(' ') +
+      (size.endsWith('F') ? ' FLOAT' : ' UNORM')
+    );
+  });
+}
 function controls() {
   for (let i = 0; i < 2; i++) {
     const el = $('view' + i),
       meta = frames[i]?.meta;
     el.parentElement.hidden = !meta?.choices?.length;
-    if (!meta || el.dataset.key === meta.source) continue;
-    el.dataset.key = meta.source;
+    if (!meta || el.dataset.key === (meta.alias ?? meta.source)) continue;
+    el.dataset.key = meta.alias ?? meta.source;
     el.replaceChildren(new Option('Original · ' + meta.source, ''));
+    el.options[0].title = meta.alias ?? meta.source;
     for (const [name, aliases] of meta.choices) {
       const option = new Option(name, name);
       option.title = aliases;
@@ -450,6 +461,7 @@ function response({ data }) {
   $('stats').textContent = data.stats || '';
   layout();
   controls();
+  $('details').title = frames.map(({ meta }) => meta.alias ?? formatLabel(meta.format)).join('\n');
   $('details').textContent = frames
     .map(
       ({ meta, w, h, key }, i) =>
@@ -461,7 +473,7 @@ function response({ data }) {
         ' × ' +
         h +
         ' · ' +
-        meta.format +
+        formatLabel(meta.format) +
         '\n' +
         (meta.srgb ? 'sRGB' : 'Linear') +
         (meta.float ? ' · float' : ' · 8-bit') +

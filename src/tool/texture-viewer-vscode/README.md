@@ -6,7 +6,7 @@ Open a GPU texture in VS Code, inspect its original samples and compare the resu
 
 Run **Garnet Texture Viewer: Overview** from the command palette. It includes quick actions, controls for both defaults and the [API format inventory](formats.md). The viewer and diff defaults are independent and initially disabled. Turning off the picture default restores previous user associations. Diff handling watches ordinary VS Code image diff tabs. Other custom editors or SCM extensions that take over a diff first may prevent this. Pinned or dirty tabs are preserved.
 
-Pixel formats are named by storage order, starting at the least significant bit of each little-endian word. For example, R8G8B8A8_UNORM groups DXGI and Vulkan RGBA8, Metal RGBA8Unorm, GL RGBA8 and D3D9 A8B8G8R8. Search by a native API alias in the raw picker. Texture details retain the original format. An amber outline follows the pinned texel in each pane.
+Pixel formats are named by storage order, starting at the least significant bit of each little-endian word. For example, `R8 G8 B8 A8 UNORM` groups DXGI and Vulkan RGBA8, Metal RGBA8Unorm, GL RGBA8 and D3D9 A8B8G8R8. Search by a native API alias in the raw picker. Hover over texture details to see the original API name. An amber outline follows the pinned texel in each pane.
 
 For Remote SSH, connect to the Linux host and run **Extensions: Install from VSIX…** in that window. Check the extension under the SSH host in the Extensions view. Git history and LFS use Git and Git LFS installed on that host.
 

@@ -1,7 +1,7 @@
 # Task: Ship Garnet Texture Viewer for VS Code
 
 ## Overview
-Branch wip/texture-viewer. Version 1.2.1 installed and verified in Windows x64 VS Code Default and Agents profiles. Version 1.1.0 also checked in a disposable profile. CIT viewer suite and lint passed. Coverage is partial (1014/1037 catalog entries). Remaining gaps in formats.md, broader engine failures below, Linux/macOS/ARM64 and browser-host runs outstanding. Waiting for publisher login and user sign-off.
+Branch wip/texture-viewer. Version 1.2.2 installed and verified in Windows x64 VS Code Default and Agents profiles. Version 1.1.0 also checked in a disposable profile. CIT viewer suite and lint passed. Coverage is partial (1014/1037 catalog entries). Remaining gaps in formats.md, broader engine failures below, Linux/macOS/ARM64 and browser-host runs outstanding. Waiting for publisher login and user sign-off.
 ---
 ## Goals
 17. Draw an XOR pixel grid when zoomed in, add a persistent disable control, and dock below by default without overriding saved positions.
@@ -30,7 +30,8 @@ Branch wip/texture-viewer. Version 1.2.1 installed and verified in Windows x64 V
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 4.5 direct pin movement. All 20 viewer CIT tests passed including single and paired pin changes. Verified 1.2.1 in both local profiles. Awaiting sign-off.
+Last completed: 4.6 spaced low-to-high labels. All 20 viewer CIT tests passed. Verified raster labels in Edge, 397 installed format labels and version 1.2.2 in both local profiles. Awaiting sign-off.
+Phase 4.5 direct pin movement. All 20 viewer CIT tests passed including single and paired pin changes. Verified 1.2.1 in both local profiles. Awaiting sign-off.
 Phase 4.4 grouped 1014 API aliases into 397 storage interpretations. All 20 viewer CIT tests passed. Installed VSIX files matched the build. Remote Linux instructions documented, remote session untested. Awaiting sign-off.
 Phase 4.3 pinned marker follows pan, zoom, paired display and unpin in Edge.
 Phase 4.2 tooltips and channel selection. 14 targeted tests passed with mask, alpha, reset and tooltips.
@@ -52,8 +53,8 @@ Remaining: See formats.md for unsupported PVRTC2, D24FS8, MULTI2, generic compre
 Phase 3.1: All 18 viewer CIT tests passed. Edge screenshot confirmed RGB inversion at grid edges and intersections, unchanged interiors, disabled grid at 1:1, paired views and saved panel/visibility. VS Code lists 1.1.1 in current profile.
 In progress: 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
-Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.2.1.vsix (generated locally, ignored by Git)
-SHA-256: 251342829F5FA058DCF48D58B25E91871458133A4B268250D4F3275F9EAEDE7A
+Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.2.2.vsix (generated locally, ignored by Git)
+SHA-256: 6CB04AA6967124703C6022B2B1D60E251F91162A220360C23895866B041DD1CC
 Resume: Confirm the authorized publisher, change package.json if needed, rerun npm run package and isolated installation, then publish the tested VSIX and verify the listing. Keep task active pending sign-off.
 --- END PROGRESS ---
 --- REFERENCE ---
@@ -136,5 +137,8 @@ Phase 4: Channel inspection and help
   Task 4.5: Move an existing pin on a different texel click and release on a same-texel click
     Verify: Check coordinates, markers and sample updates in single and paired panes, then run viewer CIT and verify installed VSIX.
     Commit: "fix(viewer): move the pin directly between texels"
+  Task 4.6: Show channels from low bits to high bits with spaces before each channel and modifier
+    Verify: Inspect packed and padded layouts, raster labels, raw picker, original and reinterpreted menus. Run viewer CIT and verify both installations.
+    Commit: "fix(viewer): space format labels in low-to-high bit order"
 --- SUMMARY OF FILES TO TOUCH ---
 src/tool/texture-viewer-vscode and agent/workspace/texture-viewer

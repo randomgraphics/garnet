@@ -281,11 +281,11 @@ function render(img, m, l, f, z, view) {
     shape,
     name: img.name,
     float,
-    format:
-      chosen.storage && chosen.storage !== chosen.key ? chosen.storage + ' · ' + chosen.key : chosen.key,
+    format: chosen.storage + (chosen.name.includes('TYPELESS') && !chosen.aliases ? ' (TYPELESS)' : ''),
     srgb: view ? chosen.srgb : texture.srgb,
     labels,
-    source: format.key,
+    source: format.storage,
+    alias: format.key,
     layout: format.layout,
   };
   return { w, h, raw, meta, inspect, normalized };

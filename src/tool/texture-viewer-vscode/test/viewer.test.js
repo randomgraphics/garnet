@@ -129,7 +129,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
       60,
     ];
     await send(['hdr-' + size + '.astc', hdr]);
-    const name = 'ASTC_' + (z === 1 ? '4x4_HDR' : '3x3x3_HDR');
+    const name = 'ASTC ' + (z === 1 ? '4x4 HDR' : '3x3x3 HDR');
     await page.selectOption('#view0', name);
     await page.waitForFunction((n) => document.querySelector('#details').textContent.includes(n), name);
     if (z === 3) {
@@ -145,7 +145,9 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.waitForFunction(() =>
     /R\s+-128\s+0x80\s+-1\.000000/.test(document.querySelector('#sample').textContent),
   );
-  await page.selectOption('#view0', 'R8G8B8A8_UINT');
+  assert.equal(await page.textContent('#view0 option:checked'), 'Original · R8 G8 B8 A8 SNORM');
+  assert.match(await page.textContent('#details'), /R8 G8 B8 A8 SNORM/);
+  await page.selectOption('#view0', 'R8 G8 B8 A8 UINT');
   await page.waitForFunction(
     () =>
       document.querySelector('#sample').textContent.includes('128  129') &&
@@ -153,9 +155,9 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   );
   const typed = dds(1, 1, 1, 1, 1, 27, Buffer.from([0, 0, 128, 63]));
   await send(['typeless.dds', [...typed]]);
-  await page.selectOption('#view0', 'R32_FLOAT');
-  await page.waitForFunction(() => document.querySelector('#details').textContent.includes('R32_FLOAT'));
-  assert.equal(await page.locator('#view0 option[value="R16_UINT"]').count(), 0);
+  await page.selectOption('#view0', 'R32 FLOAT');
+  await page.waitForFunction(() => document.querySelector('#details').textContent.includes('R32 FLOAT'));
+  assert.equal(await page.locator('#view0 option[value="R16 UINT"]').count(), 0);
   await page.selectOption('#view0', '');
   await page.waitForFunction(() => document.querySelector('#details').textContent.includes('TYPELESS'));
   const cube = makeCube();
@@ -246,6 +248,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   const other = pair.slice();
   other[other.length - 1] = 255;
   await send(['a.ppm', pair], ['b.ppm', other]);
+  assert.match(await page.textContent('#details'), /R8 G8 B8 UNORM/);
   assert.deepEqual(
     await page
       .locator('button,input,select,canvas,output')

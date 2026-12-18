@@ -230,7 +230,7 @@ onmessage = async ({ data }) => {
         img.texture = { shape: img.meta.shape, format: storage, srgb: img.meta.srgb, surface: () => raw };
         img.name = img.meta.name;
         img.original = {
-          meta: { ...img.meta, source: storage.key, layout: storage.layout },
+          meta: { ...img.meta, source: storage.storage, layout: storage.layout },
           raw: copy,
           w: img.w,
           h: img.h,

@@ -34,6 +34,8 @@ test('PKM, PVR3, raw offsets and KTX2 with zlib and Zstandard', () => {
   for (const i of [24, 28, 32, 36, 40, 44]) pvr[i] = 1;
   pvr.set([1, 2, 3, 4], 52);
   assert.deepEqual([...open(pvr, 'pvr')().raw], [1, 2, 3, 4]);
+  const packed = open([0, 248], 'raw', { format: 'B5 G6 R5 UNORM', w: 1, h: 1, start: 0 });
+  assert.deepEqual([...packed().raw], [1, 0, 0, 1]);
   const raw = open([9, 8, 7, 6], 'raw', { format: 'Metal · RG8Uint', w: 1, h: 1, start: 2 });
   assert.deepEqual(raw().inspect(0, 0), [7, 6]);
   for (const method of [0, 2, 3]) {

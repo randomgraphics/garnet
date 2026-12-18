@@ -365,7 +365,10 @@ function storageName(f) {
 }
 const views = Object.create(null);
 for (const f of Object.values(catalog)) {
-  const key = storageName(f);
+  // Named codecs can also contain packed fields, e.g. R9G9B9E5.
+  const key = storageName(f)
+    .replaceAll('_', ' ')
+    .replace(/(\d)(?=[RGBAIXLDSE]\d)/g, '$1 ');
   f.storage = key;
   const view = (views[key] ??= { ...f, key, aliases: [] });
   if (view.layout !== f.layout) throw Error('Incompatible storage for ' + key);
