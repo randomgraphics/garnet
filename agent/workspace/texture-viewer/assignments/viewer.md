@@ -1,2 +1,2 @@
 # Viewer
-Implement TASK.md goals 1-13. CIT extension suite passed. Engine failures recorded. Final coverage audit pending. Marketplace login pending.
+Implement TASK.md goals 1-13. Added and tested Arm HDR/volume decoder. Preparing release. Marketplace login pending.

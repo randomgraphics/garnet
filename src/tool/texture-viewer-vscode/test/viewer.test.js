@@ -84,6 +84,8 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     await send(['demo.' + ext, bytes]);
   }
   const { dds, cube: makeCube } = require('./fixtures');
+  await send(['demo.jxl', [...Buffer.from('/woAcLASCAAQAFgASxiLFcIJ7JiWcAERACJwsWEa7XV/AQ==', 'base64')]]);
+  assert.match(await page.textContent('#details'), /JPEG XL/);
   const typed = dds(1, 1, 1, 1, 1, 27, Buffer.from([0, 0, 128, 63]));
   await send(['typeless.dds', [...typed]]);
   await page.selectOption('#view0', 'DXGI · R32_FLOAT');

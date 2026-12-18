@@ -108,12 +108,19 @@ function parse(file, ext) {
       format = vk[u(12)];
     }
   } else if (ext === 'astc') {
-    if (u(0) !== 0x5ca1ab13 || bytes[6] !== 1) throw Error('Invalid 2D ASTC header');
+    if (u(0) !== 0x5ca1ab13 || !bytes[6]) throw Error('Invalid ASTC header');
     w = u(7) & 0xffffff;
     h = u(10) & 0xffffff;
     d = u(12) >>> 8;
     start = 16;
-    format = catalog['Vulkan · ASTC_' + bytes[4] + 'x' + bytes[5] + '_UNORM_BLOCK'];
+    format =
+      catalog[
+        'Vulkan · ASTC_' +
+          bytes[4] +
+          'x' +
+          bytes[5] +
+          (bytes[6] === 1 ? '_UNORM_BLOCK' : 'x' + bytes[6] + '_UNORM_BLOCK_EXT')
+      ];
   } else if (ext === 'pkm') {
     if (four(bytes, 0) !== 'PKM ') throw Error('Invalid PKM signature');
     start = 16;
@@ -197,18 +204,21 @@ function parse(file, ext) {
   const dims = (m) => [w, h, d].map((n) => Math.max(1, n >>> m));
   const stride = (m) => {
     const [a, b] = dims(m);
-    return order === 'ktx' && !format.code && !format.video
+    return order === 'ktx' && !format.x && !format.video
       ? Math.ceil(length(format, a, 1) / 4) * 4 * b
       : length(format, a, b);
   };
-  const level = (m) => stride(m) * dims(m)[2];
+  const slab = format.z || 1;
+  const level = (m) => stride(m) * Math.ceil(dims(m)[2] / slab);
   let cache;
   function surface(m, l, f, z) {
-    const [a, b, c] = dims(m),
+    const [a, b, depth] = dims(m),
+      c = Math.ceil(depth / slab),
       size = stride(m),
       i = l * faces + f;
-    if (m >= mips || l >= layers || f >= faces || z >= c || a * b > 67108864)
+    if (m >= mips || l >= layers || f >= faces || z >= depth || a * b > 67108864)
       throw Error('Surface out of range');
+    z = Math.floor(z / slab);
     let pos = start;
     if (order === 'index') {
       const p = 80 + 24 * m,
@@ -234,7 +244,7 @@ function parse(file, ext) {
       const span = u(pos) * (layers === 1 ? faces : 1);
       const raw = range(bytes, pos + 4 + checkedOffset(span, i * c + z, size), size);
       const row = length(format, a, 1);
-      if (!format.code && !format.video && row % 4) {
+      if (!format.x && !format.video && row % 4) {
         const data = new Uint8Array(row * b),
           pitch = size / b;
         for (let j = 0; j < b; j++) data.set(raw.subarray(j * pitch, j * pitch + row), j * row);
@@ -265,7 +275,7 @@ function render(img, m, l, f, z, view) {
   const w = Math.max(1, shape[0] >>> m),
     h = Math.max(1, shape[1] >>> m);
   const src = texture.surface(m, l, f, z);
-  const { raw, float, inspect, labels } = decode(wasm, chosen, src, w, h);
+  const { raw, float, inspect, labels } = decode(wasm, chosen, src, w, h, z);
   const meta = {
     shape,
     name: img.name,

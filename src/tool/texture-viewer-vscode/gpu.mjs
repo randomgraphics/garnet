@@ -3,6 +3,8 @@ import codec from '@h00w/basis-universal-transcoder/basis_capi_transcoder.wasm';
 import containers from './containers.js';
 import pixels from './pixels.js';
 
+import arm from './astc.wasm';
+pixels.initArm(arm);
 export const { parse, render, catalog } = containers;
 export async function basis(texture, bytes) {
   const [w, h, d, mips, layers, faces] = texture.shape;

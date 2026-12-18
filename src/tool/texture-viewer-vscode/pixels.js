@@ -150,14 +150,48 @@ function unpack(f, source, w, h) {
       else if (key === 'S') rgba[1] = p;
       else rgba['RGBA'.indexOf(key)] = p;
     }
+    if (f.normal) rgba[2] = Math.sqrt(Math.max(0, 1 - rgba[0] ** 2 - rgba[1] ** 2));
     return { values, rgba };
   };
 }
-function decode(wasm, format, src, w, h) {
+let arm;
+function initArm(binary) {
+  const unavailable = () => 8;
+  arm = new WebAssembly.Instance(new WebAssembly.Module(binary), {
+    wasi_snapshot_preview1: { fd_close: unavailable, fd_seek: unavailable, fd_write: unavailable },
+  }).exports;
+  arm._initialize();
+}
+function armSurface(f, src, w, h, slice) {
+  const stride = w * h * 16;
+  if (stride * f.z > 1024 ** 3) throw Error('ASTC slab exceeds memory limit');
+  const input = arm.malloc(src.length),
+    out = arm.malloc(stride * f.z);
+  try {
+    if (!input || !out) throw Error('ASTC allocation failed');
+    new Uint8Array(arm.memory.buffer, input, src.length).set(src);
+    if (arm.unpack(input, src.length, out, w, h, f.x, f.y, f.z, +f.hdr)) throw Error('Invalid ASTC blocks');
+    return {
+      float: true,
+      raw: new Float32Array(arm.memory.buffer, out + stride * (slice % f.z), w * h * 4).slice(),
+    };
+  } finally {
+    arm.free(out);
+    arm.free(input);
+  }
+}
+function decode(wasm, format, src, w, h, slice = 0) {
   if (!Number.isSafeInteger(w * h) || w < 1 || h < 1 || w > 32768 || h > 32768 || w * h > 67108864)
     throw Error('Invalid dimensions or surface exceeds 64 megapixels');
   if (src.length < length(format, w, h)) throw Error('Truncated ' + format.key);
   const f = format;
+  if (f.fxt)
+    return {
+      raw: require('./legacy-blocks').fxt1(src, w, h, f.name.startsWith('COMPRESSED_RGB_')),
+      float: false,
+    };
+  if (f.explicit) return require('./legacy-blocks').explicitAlpha(wasm, src, w, h, decode);
+  if (f.arm) return armSurface(f, src, w, h, slice);
   if (f.integerBlock) {
     const dv = new DataView(src.buffer, src.byteOffset, src.byteLength);
     const inspect = (x, y) =>
@@ -204,4 +238,4 @@ function decode(wasm, format, src, w, h) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) raw.set(read(x, y).rgba, 4 * (y * w + x));
   return { raw, labels, float: true, inspect: (x, y) => read(x, y).values };
 }
-module.exports = { length, decode, catalog, ids };
+module.exports = { initArm, length, decode, catalog, ids };

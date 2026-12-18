@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const p = require('../pixels'),
   fs = require('node:fs');
 const wasm = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync('media/texture.wasm'))).exports;
+p.initArm(fs.readFileSync('astc.wasm'));
 test('every advertised storage format decodes a bounded surface and rejects short input', () => {
   for (let id = 1; id <= 184; id++) assert.ok(p.ids.Vulkan[id], id + ' absent');
   for (const f of Object.values(p.catalog)) {
@@ -26,4 +27,28 @@ test('typeless defaults, original bits, signed and packed channels', () => {
   assert.deepEqual(sample('Vulkan', 76, [0, 60]), [1]);
   assert.deepEqual(sample('DXGI', 103, [8, 128, 129]), [8, 128, 129, 255]);
   assert.deepEqual([...p.decode(wasm, p.ids.Vulkan[4], Uint8Array.of(0, 248), 1, 1).raw], [1, 0, 0, 1]);
+});
+
+test('ASTC HDR 2D and 3D slabs preserve float values, including Z > 0', () => {
+  const block = Uint8Array.of(252, 255, 255, 255, 255, 255, 255, 255, 0, 64, 0, 60, 0, 56, 0, 60);
+  for (const key of [
+    'Vulkan · ASTC_4x4_SFLOAT_BLOCK',
+    'Vulkan · ASTC_3x3x3_SFLOAT_BLOCK_EXT',
+    'Metal · ASTC_4x4_HDR',
+  ]) {
+    const img = p.decode(wasm, p.catalog[key], block, 2, 2, 1);
+    assert.deepEqual([...img.raw.slice(0, 4)], [2, 1, 0.5, 1]);
+  }
+});
+test('FXT1 high mode and ATC explicit alpha', () => {
+  const block = new Uint8Array(16);
+  block[13] = 124;
+  assert.deepEqual(
+    [...p.decode(wasm, p.catalog['GL · COMPRESSED_RGBA_FXT1_3DFX'], block, 8, 4).raw.slice(0, 4)],
+    [255, 0, 0, 255],
+  );
+  block[0] = 0x74;
+  const out = p.decode(wasm, p.catalog['GL · ATC_RGBA_EXPLICIT_ALPHA_AMD'], block, 4, 4);
+  assert.equal(out.raw[3], 68);
+  assert.equal(out.raw[7], 119);
 });

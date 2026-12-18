@@ -33,6 +33,10 @@ for (const pkg of metadata.packages) {
 
 for (const dep of ['fzstd', 'fflate'])
   notices.push(dep + '\n' + fs.readFileSync('node_modules/' + dep + '/LICENSE', 'utf8'));
+notices.push(fs.readFileSync('mesa-license.txt', 'utf8'));
+notices.push(
+  'ASTC Encoder 5.3.0, Copyright Arm Limited. Apache 2.0. Single-thread WASI build, scheduler locks removed.',
+);
 notices.push('Basis Universal transcoder bindings\n' + fs.readFileSync('basis-license.txt', 'utf8'));
 notices.push('Basis Universal, Copyright Binomial LLC, licensed under Apache 2.0. See Apache license above.');
 fs.writeFileSync('third-party.txt', notices.join('\n\n---------------------------------------\n\n'));

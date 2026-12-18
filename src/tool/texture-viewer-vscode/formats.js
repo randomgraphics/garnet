@@ -39,7 +39,7 @@ function vk(n, v) {
     );
   if (n.includes('_422_')) return video(+n.match(/^[GB](\d+)/)[1], n[0] === 'G' ? 'YUY2' : 'UYVY');
   if (n.startsWith('PVRTC1')) return n.includes('2BPP') ? block(201, 8, 8) : block(202, 8);
-  if (n.startsWith('ASTC')) return;
+  if (n.startsWith('ASTC')) return astc(n, n.includes('SRGB'));
   if (v === 122 || v === 123) return block(v, 4, 1, 1);
   if (v === 125) return fields('D24X8');
   if (v === 128) return fields('D16S8');
@@ -67,6 +67,8 @@ function dx(n, id) {
   if (id === 67) return byVk(123);
   if (id === 68 || id === 69) return block(id + 140, 4, 2, 1);
   if (id === 89) return block(207, 4, 1, 1);
+  if ([111, 112, 113, 114].includes(id))
+    return fields({ 111: 'R4A4', 112: 'A4R4', 113: 'R8', 114: 'R8A8' }[id], 'UINT');
   if (id === 66) return fields('R1');
   if (id === 191) return fields('R4G4B4A4');
   const special = {
@@ -104,6 +106,8 @@ function dx(n, id) {
   return plain(layout, type);
 }
 function d3d(n, id) {
+  if (id === 40 || id === 41) return fields(id === 40 ? 'R8A8' : 'R8', 'UINT');
+  if (n === 'CxV8U8') return { ...fields('R8G8', 'SNORM'), normal: true };
   const codes = {
     20: 30,
     21: 44,
@@ -168,8 +172,11 @@ function d3d(n, id) {
   return byVk(codes[id] || { DXT1: 133, DXT3: 135, DXT5: 137 }[n]);
 }
 function astc(n, srgb) {
-  const dim = n.match(/(\d+x\d+)(?!x\d)/)?.[1];
-  if (!dim || /\d+x\d+x\d+|HDR/.test(n)) return;
+  const dim = n.match(/\d+x\d+(?:x\d+)?/)?.[0];
+  if (!dim) return;
+  const [x, y, z = 1] = dim.split('x').map(Number);
+  const hdr = /SFLOAT|HDR/.test(n);
+  if (hdr || z > 1) return { x, y, z, hdr, bytes: 16, arm: true };
   return byVk(enums.Vulkan['ASTC_' + dim + '_' + (srgb ? 'SRGB' : 'UNORM') + '_BLOCK']);
 }
 function metal(n) {
@@ -207,6 +214,38 @@ function metal(n) {
     );
 }
 function gl(n) {
+  if (n.includes('FXT1')) return { x: 8, y: 4, bytes: 16, fxt: true };
+  if (n === 'ATC_RGBA_EXPLICIT_ALPHA_AMD') return { x: 4, y: 4, bytes: 16, explicit: true };
+  // Unsized GL formats need a transfer type. Use the conventional unsigned-byte
+  // transfer representation for color and 24/8 for depth-stencil.
+  const base = n.replace(/_(OES|MESA|EXT|NV)$/, '');
+  const conventional = {
+    RGB: 23,
+    RGBA: 37,
+    RED: 9,
+    RG: 16,
+    SRGB: 29,
+    SRGB_ALPHA: 43,
+    STENCIL_INDEX: 127,
+    DEPTH_COMPONENT: 126,
+  };
+  if (conventional[base]) return { ...byVk(conventional[base]), assumed: true };
+  if (base === 'INTENSITY') return { ...fields('I8'), assumed: true };
+  if (base === 'DEPTH_STENCIL') return { ...fields('S8D24'), assumed: true };
+  if (n === 'ATC_RGB_AMD') return block(203, 8);
+  if (n === 'ATC_RGBA_INTERPOLATED_ALPHA_AMD') return block(204, 16);
+  if (n === '3DC_X_AMD' || n === '3DC_XY_AMD') return byVk(n === '3DC_X_AMD' ? 139 : 141);
+  if (n.endsWith('_APPLE')) return gl(n.slice(0, -6));
+  if (/^(DUAL|QUAD)_/.test(n)) {
+    const bits = +n.match(/\d+/)[0];
+    if (n.includes('LUMINANCE_ALPHA')) return fields('R' + bits + 'G' + bits + 'B' + bits + 'A' + bits);
+    return fields(
+      (n.startsWith('DUAL') ? 'RG' : 'RGBA')
+        .split('')
+        .map((k) => k + bits)
+        .join(''),
+    );
+  }
   const s = n.replace(/_(EXT|ARB|OES|NV|SGIX|ANGLE|KHR)$/, '');
   const srgb = n.includes('SRGB');
   if (n.includes('ASTC')) return astc(n, srgb);
@@ -261,11 +300,10 @@ for (const [api, translate] of Object.entries({ Vulkan: vk, DXGI: dx, D3D9: d3d,
     if (!def?.bytes) continue;
     const key = api + ' · ' + name;
     const format = { ...def, key, api, name, id, srgb: /SRGB|sRGB|^SRG?8/.test(name) };
-    if (!def.video && def.bytes % 1 && def.bytes !== 0.125 && def.bytes !== 0.25 && def.bytes !== 0.5)
-      continue;
+    if (!def.video && !Number.isInteger(def.bytes * 8)) continue;
     format.layout = def.video
       ? def.bits + ':' + def.video.replace('UYVY', 'YUY2')
-      : [def.bytes, def.x || 1, def.y || 1].join('/');
+      : [def.bytes, def.x || 1, def.y || 1, def.z || 1].join('/');
     catalog[key] = format;
     ids[api][id] = format;
   }
