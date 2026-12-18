@@ -61,6 +61,7 @@ Phase 2.3a: ARM ASTC 5.3.0 decoder compiled with Zig 0.14.1, tested 2D/3D HDR sa
 Phase 2.3: 1.1.0 VSIX integrity and installation passed. Isolated VS Code on second launch opened cube mip 3, LFS HEAD diff 0/256 and overview settings. Regular profile lists 1.1.0. Defaults left off. cit.py -l passed after formatting and cit.py --texture-viewer passed 18 tests, including Edge worker 2D/3D HDR and Wasm import/memory assertions.
 Remaining: See formats.md for unsupported PVRTC2, D24FS8, MULTI2, generic compressed GL, opaque resources and non-image tokens. Palette inspection is index-only. No full GPU conformance, Basis fixture, hosted CircleCI or other OS validation.
 Phase 3.1: All 18 viewer CIT tests passed. Edge screenshot confirmed RGB inversion at grid edges and intersections, unchanged interiors, disabled grid at 1:1, paired views and saved panel/visibility. VS Code lists 1.1.1 in current profile.
+Phase 4.18: White-only control in disposable Windows VS Code flashed on all five switches between the six cube BMPs, about 51–67 ms (white 255 to 19 to 255). Repeatable script also passed with empty BMP files. The editor releases the previous webview before resolving the next one.
 In progress: 4.17 layout refinement. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
 Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.3.1.vsix (generated locally, ignored by Git)
@@ -183,5 +184,8 @@ Phase 4: Channel inspection and help
   Task 4.17: Group controls by function, align paired readings and remove the Unpin button
     Verify: Review both docks visually, test same-texel and Escape release, run viewer CIT, package and install.
     Commit: "feat(viewer): align inspection controls and simplify pin interaction"
+  Task 4.18: Isolate Explorer flashing with a solid white custom editor
+    Verify: Launch VS Code with a disposable extension and profile. Click six Explorer items and sample a white patch of the editor on every switch. Compare to the actual viewer.
+    Commit: "test(viewer): isolate VS Code preview flashing with a white-only editor"
 --- SUMMARY OF FILES TO TOUCH ---
 src/tool/texture-viewer-vscode and agent/workspace/texture-viewer
