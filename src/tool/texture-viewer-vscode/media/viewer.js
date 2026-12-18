@@ -590,7 +590,12 @@ function requestHistogram() {
   $('histName').title = paths[active] || frames[active].meta.name;
   worker.postMessage({ histogram: { index: active, ev: $('histScale').value === 'ev', id: ++histogramId } });
 }
-function showHistogram(visible) {
+function showHistogram(visible, save = true) {
+  if (save) {
+    state.showHistogram = visible;
+    api.setState(state);
+    api.postMessage({ action: 'histogram', enabled: visible });
+  }
   $('luminance').hidden = !visible;
   $('toggleHist').hidden = visible;
   $('toggleHist').setAttribute('aria-expanded', String(visible));
@@ -598,6 +603,7 @@ function showHistogram(visible) {
   if (visible) requestHistogram();
   else ++histogramId;
 }
+showHistogram(state.showHistogram ?? document.body.dataset.histogram === 'on', false);
 $('toggleHist').onclick = () => {
   showHistogram(true);
   $('closeHist').focus({ preventScroll: true });

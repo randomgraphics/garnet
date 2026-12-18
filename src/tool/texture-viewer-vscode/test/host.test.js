@@ -13,8 +13,7 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
     delayed;
   const uri = (path) => ({ path, toString: () => path, scheme: 'virtual' });
   let defaults = false,
-    listener,
-    backup;
+    listener;
   let associations = { '*.png': 'other.viewer', '*.custom': 'custom' };
   const vscode = {
     ConfigurationTarget: { Global: 1 },
@@ -62,6 +61,7 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
       },
     },
   };
+  const preferences = new Map();
   const mod = { exports: {} };
   vm.runInNewContext(fs.readFileSync('extension.js', 'utf8'), {
     module: mod,
@@ -79,7 +79,7 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
     extensionUri: uri(''),
     extension: { packageJSON: require('../package.json') },
     subscriptions: [],
-    globalState: { get: (k) => (k === 'priorEditors' ? backup : null), update: (k, v) => (backup = v) },
+    globalState: { get: (k) => preferences.get(k), update: (k, v) => preferences.set(k, v) },
   });
   defaults = true;
   await listener({ affectsConfiguration: () => true });
@@ -106,6 +106,11 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
   );
   assert.match(view.html, /class="bottom"/);
   assert.match(view.html, /data-grid="on"/);
+  assert.match(view.html, /data-histogram="off"/);
+  await onmessage({ action: 'histogram', enabled: true });
+  assert.equal(preferences.get('histogram'), true);
+  await onmessage({ action: 'histogram', enabled: false });
+  assert.equal(preferences.get('histogram'), false);
   assert.match(view.html, /default-src 'none'/);
   assert.equal(view.options.localResourceRoots[0].path, 'media');
   let resolve;

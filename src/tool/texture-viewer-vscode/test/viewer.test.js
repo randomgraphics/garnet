@@ -652,8 +652,15 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.mouse.click(20, 20, { button: 'right' });
   await page.click('#dock');
   await page.setViewportSize({ width: 430, height: 640 });
+  await page.check('#histogram');
   await page.reload();
   await page.waitForSelector('body.side');
+  assert.equal(await page.isVisible('#luminance'), true);
+  assert.equal(await page.isChecked('#histogram'), true);
+  await page.click('#closeHist');
+  await page.reload();
+  await page.waitForSelector('#toggleHist');
+  assert.equal(await page.isChecked('#histogram'), false);
   assert.equal(await page.isChecked('#grid'), false);
   await page.waitForFunction(() => window.ready === 'ready');
   await page.evaluate(() =>
