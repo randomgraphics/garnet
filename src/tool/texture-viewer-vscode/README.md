@@ -4,7 +4,7 @@
 
 Which mip level lost the detail in a normal map? Did a new export change the alpha channel? How far did a UI element move since the last commit? Open the texture, render, or screenshot in your editor and check the pixels directly.
 
-![DDS cubemap with the +X face at mip 0, channel controls, luminance histogram, and a pinned texel in the right panel](screenshots/cubemap.png)
+![DDS cubemap with the +X face at mip 0, channel controls, histogram overlay, and a pinned texel in the right panel](screenshots/cubemap.png)
 
 *The pinned texel on the sun has a green channel value of 228. The inspector shows the same value as `0xE4` and `0.894118` before any display adjustments.*
 
@@ -68,7 +68,9 @@ Start with **Input** set to Auto, or choose sRGB, Linear or Gamma 2.2 to interpr
 - **Reinhard** rolls highlights toward white. **Extended Reinhard** lets you set which linear intensity reaches white.
 - **ACES** and **Filmic** use the Narkowicz and Uncharted 2 curves respectively.
 
-**Output** encodes the result for display. Keep sRGB for ordinary viewing, choose Linear to skip encoding, or set Custom gamma from 0.1 to 4.0. The inspector still shows the original values. Select **Histogram** to check luminance before exposure. **Checkerboard** and **Pixel grid** are under Viewer.
+**Output** encodes the result for display. Keep sRGB for ordinary viewing, choose Linear to skip encoding, or set Custom gamma from 0.1 to 4.0. The inspector still shows the original values. The **Viewer** section groups Checkerboard, Pixel grid and Histogram.
+
+Click the lower-left chart icon or check **Histogram** to open the overlay. It follows the selected image and shows intensity (I, Rec. 709 luminance) and each RGBA channel before exposure. Hover over a bin or use the arrow keys to read counts. Choose **Linear** for 0–1 or **HDR (EV)** for −16 to +16 stops. Out-of-range values count in the end bins. Press **Escape** or click **×** to collapse the overlay.
 
 ## Quick controls
 

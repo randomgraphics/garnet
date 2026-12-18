@@ -71,7 +71,13 @@ async function check() {
           await frame.waitForFunction(() => document.querySelector('#a').width === 2, null, {
             timeout: 5000,
           });
-          console.log('Installed editor opened 6 faces and switched to mip 3');
+          await frame.locator('#toggleHist').click({ timeout: 4000 });
+          await frame.waitForSelector('#plots[aria-valuetext]', { timeout: 4000 });
+          assert.equal(await frame.locator('#plots canvas:visible').count(), 5);
+          assert.ok(await frame.isChecked('#histogram'));
+          await frame.locator('#closeHist').click({ timeout: 4000 });
+          assert.equal(await frame.isChecked('#histogram'), false);
+          console.log('Installed editor opened 6 faces, switched to mip 3 and verified the histogram');
           await frame.locator('#stage').click({ button: 'right', timeout: 4000 });
           await frame.locator('#history').click({ timeout: 4000 });
           await page.locator('.quick-input-widget input:visible').first().waitFor({ timeout: 6000 });
