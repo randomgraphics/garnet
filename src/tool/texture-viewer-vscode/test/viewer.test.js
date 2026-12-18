@@ -396,7 +396,15 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.mouse.click(pos.x + pos.width / 4, pos.y + pos.height / 2);
   await page.waitForFunction(() => document.querySelectorAll('.pin:not([hidden])').length === 2);
   const second = await page.locator('#b').boundingBox();
+  const selectedTab = () => page.locator('#files [aria-selected=true]').textContent();
   await page.mouse.click(second.x + second.width * 0.75, second.y + second.height / 2);
+  assert.equal(await selectedTab(), 'b.ppm');
+  await page.mouse.move(pos.x + pos.width / 4, pos.y + pos.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(pos.x + pos.width / 4 + 12, pos.y + pos.height / 2);
+  await page.mouse.up();
+  assert.equal(await selectedTab(), 'b.ppm');
+  await page.click('#fit');
   await page.waitForFunction(
     () =>
       document.querySelector('#coords').textContent === 'Pinned (1, 0)' &&
@@ -437,8 +445,8 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.click('#fileTab1');
   assert.deepEqual(await readings.allTextContents(), pinned);
   assert.deepEqual(await page.locator('aside').boundingBox(), stable);
-  await page.click('#fileTab0');
   await page.mouse.click(pos.x + pos.width * 0.75, pos.y + pos.height / 2);
+  assert.equal(await selectedTab(), 'a.ppm');
   assert.equal(await page.locator('.pin:visible').count(), 0);
   await page.uncheck('#channels input[value=b]');
   await page.waitForFunction(() => document.querySelector('#stats').textContent.startsWith('0 / 2'));
@@ -458,6 +466,9 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
       document.getElementById('b').getBoundingClientRect().y >
       document.getElementById('a').getBoundingClientRect().y,
   );
+  const bottomImage = await page.locator('#b').boundingBox();
+  await page.mouse.click(bottomImage.x + bottomImage.width / 4, bottomImage.y + bottomImage.height / 2);
+  assert.equal(await selectedTab(), 'b.ppm');
   await page.selectOption('#mode', 'binary');
   const pixel = () => Array.from(document.getElementById('a').getContext('2d').getImageData(1, 0, 1, 1).data);
   await page.waitForFunction(
@@ -488,16 +499,31 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   });
   assert.match(await page.locator('#b').evaluate((el) => getComputedStyle(el.parentNode).clipPath), /25%/);
   const stage = await page.locator('#stage').boundingBox();
+  await page.mouse.click(2, stage.height / 2);
+  assert.equal(await selectedTab(), 'b.ppm');
+  const wipeImage = await page.locator('#a').boundingBox();
+  await page.mouse.click((wipeImage.x + stage.width / 4) / 2, stage.height / 2);
+  assert.equal(await selectedTab(), 'a.ppm');
+  await page.mouse.click(wipeImage.x + wipeImage.width * 0.75, stage.height / 2);
+  assert.equal(await selectedTab(), 'b.ppm');
   await page.mouse.move(stage.x + stage.width / 4, stage.y + stage.height / 2);
   await page.mouse.down();
   await page.mouse.move(stage.x + stage.width * 0.75, stage.y + stage.height / 2);
   await page.mouse.up();
   assert.equal(await page.inputValue('#wipe'), '75');
   await page.selectOption('#mode', 'toggle');
+  await page.click('#fileTab0');
   await page.click('#flip');
+  await page.mouse.click(stage.width / 2, stage.height / 2);
+  assert.equal(await selectedTab(), 'b.ppm');
+  await page.keyboard.press('Escape');
   assert.equal(await page.isVisible('#a'), false);
   assert.equal(await page.isVisible('#b'), true);
   assert.equal(await page.getAttribute('#flip .filename', 'title'), '/textures/0/a.ppm');
+  await page.setViewportSize({ width: 1500, height: 1400 });
+  assert.ok((await page.locator('#imageControls').boundingBox()).height <= 150);
+  assert.ok((await page.locator('#stage').boundingBox()).height >= 1080);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.uncheck('#grid');
   assert.equal(await page.isVisible('#compare'), false);
   await page.mouse.click(1260, 710, { button: 'right' });

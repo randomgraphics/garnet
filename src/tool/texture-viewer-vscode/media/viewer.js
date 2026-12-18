@@ -300,7 +300,12 @@ stage.onpointerup = (e) => {
   if (drag && !drag.divider && !drag.moved) {
     const point = locate(e);
     const [col, row] = point;
-    if (insideImage(point)) {
+    // Wipe clips the second pane, so the browser hit test already selects
+    // the visible image. Ignore margins even if the other image is larger.
+    const index = panes.indexOf(e.target.closest('.pane'));
+    const frame = frames[index];
+    if (frame && col >= 0 && row >= 0 && col < frame.w && row < frame.h) {
+      if (index !== active) selectTab(index);
       hover = point;
       pin = pin && pin[0] === col && pin[1] === row ? null : point;
       drawPin();
