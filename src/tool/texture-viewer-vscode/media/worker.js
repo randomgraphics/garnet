@@ -23,12 +23,13 @@ let images = [],
   modulePromise;
 async function open(file, decoder) {
   const ext = file.name.split('.').pop().toLowerCase();
+  const texture = gpu.parse(file, ext);
   const kind = Object.hasOwn(kinds, ext) ? kinds[ext] : 0;
   const bytes = new Uint8Array(file.buffer);
   if (new TextDecoder().decode(bytes.subarray(0, 43)).startsWith('version https://git-lfs.github.com'))
     throw Error('Git LFS pointer. Fetch the image content first.');
   // Preserve PNG16 precision, invisible RGB and palette transparency.
-  if (!kind) {
+  if (!kind && !texture) {
     const bitmap = await createImageBitmap(new Blob([file.buffer]));
     const { width: w, height: h } = bitmap;
     if (w * h > 67108864 || w > 32768 || h > 32768) {
@@ -38,7 +39,9 @@ async function open(file, decoder) {
     const ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
     ctx.drawImage(bitmap, 0, 0);
     bitmap.close();
+    modulePromise ??= WebAssembly.compile(decoder);
     return {
+      wasmRaster: (await WebAssembly.instantiate(await modulePromise)).exports,
       meta: { name: file.name, shape: [w, h, 1, 1, 1, 1], format: ext.toUpperCase(), srgb: true },
       raw: ctx.getImageData(0, 0, w, h).data,
       w,
@@ -47,12 +50,20 @@ async function open(file, decoder) {
   }
   modulePromise ??= WebAssembly.compile(decoder);
   const wasm = (await WebAssembly.instantiate(await modulePromise)).exports;
+  if (texture) {
+    if (texture.basis) await gpu.basis(texture, bytes);
+    return { texture, wasm, name: file.name };
+  }
   const ptr = wasm.reserve(bytes.length);
   new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
   return { wasm, kind, name: file.name };
 }
-function select(img, selection) {
-  if (!img.wasm) return;
+function select(img, selection, view = '') {
+  if (!img.wasm && !img.texture) return;
+  if (img.original && !view) {
+    if (img.view) Object.assign(img, img.original, { view: '', inspect: null, hist: null });
+    return;
+  }
   const { wasm, kind, name } = img;
   let [m, l, f, z] = selection;
   if (!img.meta && (m || l || f || z)) select(img, [0, 0, 0, 0]);
@@ -64,7 +75,12 @@ function select(img, selection) {
     z = Math.min(z, Math.max(1, depth >>> m) - 1);
   }
   const key = [m, l, f, z].join('/');
-  if (key === img.key) return;
+  if (key === img.key && (img.view || '') === view) return;
+  if (img.texture) {
+    const result = gpu.render(img, m, l, f, z, view);
+    Object.assign(img, result, { key, view, hist: null });
+    return;
+  }
   const len = wasm.read(kind, m, l, f, z);
   const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, wasm.info(), len)));
   if (meta.error) throw Error(name + ' · ' + meta.error);
@@ -176,13 +192,39 @@ function compare([a, b], frames, options) {
 onmessage = async ({ data }) => {
   try {
     if (data.point) {
-      postMessage({ point: data.point, samples: images.map((i) => sample(i, ...data.point)) });
+      postMessage({
+        point: data.point,
+        samples: images.map((i) => sample(i, ...data.point)),
+        native: images.map((i) => sample(i, ...data.point) && i.inspect?.(...data.point)),
+      });
       return;
     }
     const start = performance.now();
     if (data.files) images = await Promise.all(data.files.map((f) => open(f, data.decoder)));
     if (!images.length) return;
-    for (const img of images) select(img, data.selection);
+    for (const [index, img] of images.entries()) {
+      const view = data.views?.[index] || '';
+      select(img, data.selection, view);
+      // Raster files have decoded RGBA samples, not a GPU storage header.
+      if (!img.texture) {
+        img.wasm ??= img.wasmRaster;
+        const storage = gpu.rgba(img.raw, img.meta.float);
+        const copy = img.raw.slice();
+        const raw = new Uint8Array(copy.buffer, copy.byteOffset, copy.byteLength);
+        img.texture = { shape: img.meta.shape, format: storage, srgb: img.meta.srgb, surface: () => raw };
+        img.name = img.meta.name;
+        img.original = {
+          meta: { ...img.meta, source: storage.key, layout: storage.layout },
+          raw: copy,
+          w: img.w,
+          h: img.h,
+        };
+        img.meta = img.original.meta;
+        img.view = '';
+        img.key = '0/0/0/0';
+      }
+      img.meta.choices = Object.keys(gpu.catalog).filter((k) => gpu.catalog[k].layout === img.meta.layout);
+    }
     const decoded = performance.now();
     const frames = images.map((i) => paint(i, data.options));
     postMessage(

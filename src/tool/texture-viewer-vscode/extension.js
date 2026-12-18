@@ -63,6 +63,32 @@ async function activate(context, git) {
       }),
     );
   }
+  context.subscriptions.push(
+    vscode.commands.registerCommand('garnet.raw', async (uri) => {
+      uri ??= await pick('Choose raw pixel data');
+      if (!uri) return;
+      const names = JSON.parse(
+        new TextDecoder().decode(await workspace.fs.readFile(Uri.joinPath(root, 'views.json'))),
+      );
+      const format = await window.showQuickPick(names, { title: 'Raw storage format', matchOnDetail: true });
+      if (!format) return;
+      const spec = await window.showInputBox({
+        title: 'Width × height, optional byte offset',
+        value: '512x512',
+        validateInput: (v) =>
+          /^[1-9]\d*x[1-9]\d*(?:,\s*\d+)?$/i.test(v) ? null : 'Use 512x512 or 512x512,128',
+      });
+      if (!spec) return;
+      const [w, h, start = 0] = spec.split(/[x,]/i).map(Number);
+      const panel = window.createWebviewPanel(
+        'garnet.raw',
+        'Raw · ' + uri.path.split('/').pop(),
+        vscode.ViewColumn.Active,
+        {},
+      );
+      await createView(panel, uri, null, { w, h, start, format });
+    }),
+  );
   const provider = {
     openCustomDocument(uri) {
       return { uri, dispose() {} };
@@ -77,7 +103,7 @@ async function activate(context, git) {
     );
   }
 
-  async function createView(panel, uri, other) {
+  async function createView(panel, uri, other, raw) {
     const view = panel.webview;
     view.options = { enableScripts: true, localResourceRoots: [root] };
     const disposables = [];
@@ -99,6 +125,7 @@ async function activate(context, git) {
               ? [read(uri), read(other)]
               : [read(uri)];
         const files = await Promise.all(pair);
+        if (raw) files.at(typeof other === 'string' ? 1 : 0).raw = raw;
         if (!disposed && ticket === revision) await view.postMessage({ files, git: !!available(uri) });
       } catch (e) {
         if (!disposed && ticket === revision) await view.postMessage({ error: e.message });

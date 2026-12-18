@@ -4,6 +4,7 @@
 Branch wip/texture-viewer. Phase 2 in progress for API format coverage and byte reinterpretation. The following status describes 1.0.0. Decoder and custom editor passed Windows smoke tests. Git LFS passed fixture checks. Diff integrated. Regression suite passed. Installed-editor tests passed after resource loading and Git prompt fixes. Universal VSIX built and installed in an isolated Windows x64 profile. Awaiting authenticated publisher ID and manual sign-off. Linux, macOS, ARM64, remote and actual browser-host VS Code runs are outstanding.
 ---
 ## Goals
+16. Log errors and slow operations to OS temp on desktop with two 512 KiB files. Avoid source names and contents.
 15. JPEG XL, current profile installation, separate default picture and diff options, feature overview, independent fixtures and library CIT integration.
 1. Ship a single self-contained cross-platform read-only editor. Target desktop Windows, Linux and macOS on x64 and ARM64, VS Code web and remote/virtual files through workspace.fs. No Python, external image viewer or runtime installation.
 2. Prioritize fast decoding. Use host-native browser codecs for standard images and optimized Rust compiled to portable WebAssembly for texture and high precision formats. Keep decoding off the UI thread, transfer binary buffers, index only the requested mip/face/slice, retain decoded data across display changes and avoid redecoding during navigation.
@@ -24,7 +25,7 @@ Branch wip/texture-viewer. Phase 2 in progress for API format coverage and byte 
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 2.1 format readers
+Last completed: 2.2 containers and UI
 Phase 1.1: cargo fmt --check and release build passed. Wasm decoded cube1.dds (16x16, 5 mips, 6 faces) and RF001.dds (512x512 BC1, 10 mips).
 Phase 1.2: Edge test passed for Wasm loading, cube face and mip navigation, anchored zoom, pan, fit, pinning and dock persistence.
 Phase 1.2a: Git LFS 3.7.1 test passed on Windows with two commits, ordinary blob, local object, declined and approved missing-object fetch, wrong SHA-256 and unchanged working copy.
@@ -33,7 +34,8 @@ Phase 1.3: npm test passed all 9 tests on Windows. Edge exercised PNG, BMP, JPEG
 Phase 1.3a: Installed extension test exposed a stalled blob worker fetch and shadowed Git revision prompt. Moved resource fetch into the document, kept decode in the worker and named the picker distinctly. Verified in VS Code 1.151.0 on Windows x64 with six faces, mip 3 and LFS HEAD reporting 0 of 256 pixels changed. npm run package passed 9 tests.
 Phase 1.3b: 14-entry VSIX archive passed ZIP integrity and isolated installation. Runtime assets and license notices present. No development dependencies shipped.
 Phase 2.1: Generated SDK catalog, tested bounded decode and truncated rejection for every advertised entry. JPEG XL 8-bit alpha and 16-bit fixtures passed.
-In progress: 2.2 containers and UI. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
+Phase 2.2: 14 tests passed, including generated fixtures, reinterpretation, cube offsets, JXL, PKM, PVR and compressed KTX2.
+In progress: 2.2b defaults, overview and diagnostics. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
 Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.0.0.vsix (generated locally, ignored by Git)
 SHA-256: 830D8C485CEFEB10C4DBC832EBA740061E5E7DA658A4420DFEAC347C4372DA36

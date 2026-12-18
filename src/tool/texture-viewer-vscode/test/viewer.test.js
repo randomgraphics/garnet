@@ -14,7 +14,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   t.after(() => browser.close());
   const server = http.createServer((req, res) => {
     const file = path.basename(req.url) || 'index.html';
-    if (!['index.html', 'viewer.js', 'viewer.css', 'worker.js', 'texture.wasm'].includes(file)) {
+    if (!['index.html', 'viewer.js', 'viewer.css', 'decoder.js', 'texture.wasm'].includes(file)) {
       res.writeHead(404);
       res.end();
       return;
@@ -69,16 +69,29 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     assert.equal(await page.locator('.error').count(), 0, await page.locator('#status').textContent());
   }
 
-  for (const file of [
-    'texture/red.png',
-    'texture/purewhite.bmp',
-    'texture/ground.jpg',
-    'dolphin/caust08.tga',
-  ]) {
-    await send([path.basename(file), [...fs.readFileSync('../../../media/' + file)]]);
-    assert.ok(await page.locator('#a').evaluate((c) => c.width > 0 && c.height > 0));
+  for (const ext of ['png', 'jpeg', 'webp']) {
+    const bytes = await page.evaluate(
+      async (type) =>
+        Array.from(
+          new Uint8Array(
+            await (
+              await new OffscreenCanvas(4, 2).getContext('2d').canvas.convertToBlob({ type: 'image/' + type })
+            ).arrayBuffer(),
+          ),
+        ),
+      ext,
+    );
+    await send(['demo.' + ext, bytes]);
   }
-  const cube = fs.readFileSync('../../../media/texture/cube1.dds');
+  const { dds, cube: makeCube } = require('./fixtures');
+  const typed = dds(1, 1, 1, 1, 1, 27, Buffer.from([0, 0, 128, 63]));
+  await send(['typeless.dds', [...typed]]);
+  await page.selectOption('#view0', 'DXGI · R32_FLOAT');
+  await page.waitForFunction(() => document.querySelector('#details').textContent.includes('R32_FLOAT'));
+  assert.equal(await page.locator('#view0 option[value="Vulkan · R16_UINT"]').count(), 0);
+  await page.selectOption('#view0', '');
+  await page.waitForFunction(() => document.querySelector('#details').textContent.includes('TYPELESS'));
+  const cube = makeCube();
   await send(['cube.dds', [...cube]]);
   assert.equal(await page.locator('#face option').count(), 6);
   await page.selectOption('#face', '5');

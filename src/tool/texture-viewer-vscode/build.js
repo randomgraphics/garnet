@@ -30,4 +30,22 @@ for (const pkg of metadata.packages) {
     ].join('\n'),
   );
 }
+
+for (const dep of ['fzstd', 'fflate'])
+  notices.push(dep + '\n' + fs.readFileSync('node_modules/' + dep + '/LICENSE', 'utf8'));
+notices.push('Basis Universal transcoder bindings\n' + fs.readFileSync('basis-license.txt', 'utf8'));
+notices.push('Basis Universal, Copyright Binomial LLC, licensed under Apache 2.0. See Apache license above.');
 fs.writeFileSync('third-party.txt', notices.join('\n\n---------------------------------------\n\n'));
+const gpu = require('esbuild').buildSync({
+  entryPoints: ['gpu.mjs'],
+  bundle: true,
+  external: ['fs'],
+  define: { 'process.versions.node': 'undefined' },
+  write: false,
+  format: 'iife',
+  globalName: 'gpu',
+  loader: { '.wasm': 'binary' },
+  minify: true,
+}).outputFiles[0].text;
+fs.writeFileSync('media/decoder.js', gpu + '\n' + fs.readFileSync('media/worker.js', 'utf8'));
+fs.writeFileSync('media/views.json', JSON.stringify(Object.keys(require('./formats').catalog).sort()));

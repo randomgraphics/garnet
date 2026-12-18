@@ -4,10 +4,11 @@
 !desktop.js
 !history.js
 !media/index.html
-!media/worker.js
+!media/decoder.js
 !media/viewer.js
 !media/viewer.css
 !media/texture.wasm
 !LICENSE
 !README.md
 !third-party.txt
+!media/views.json

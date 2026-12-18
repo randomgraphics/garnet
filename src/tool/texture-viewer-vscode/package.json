@@ -3,7 +3,7 @@
   "displayName": "Garnet Texture Viewer",
   "description": "Inspect DDS, KTX, KTX2, ASTC, OpenEXR, HDR and everyday images down to a single texel.",
   "publisher": "randomgraphics",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -79,6 +79,15 @@
           },
           {
             "filenamePattern": "*.pbm"
+          },
+          {
+            "filenamePattern": "*.jxl"
+          },
+          {
+            "filenamePattern": "*.pkm"
+          },
+          {
+            "filenamePattern": "*.pvr"
           }
         ],
         "priority": "default"
@@ -126,18 +135,22 @@
       {
         "command": "garnet.history",
         "title": "Garnet: Compare with Git Revision…"
+      },
+      {
+        "command": "garnet.raw",
+        "title": "Garnet: Open Raw Texture…"
       }
     ],
     "menus": {
       "explorer/context": [
         {
           "command": "garnet.compare",
-          "when": "resourceExtname =~ /[.](dds|ktx|ktx2|astc|exr|hdr|rgbe|tga|tif|tiff|qoi|ppm|pgm|pbm|png|jpg|jpeg|jfif|webp|avif|gif|bmp|ico)$/i",
+          "when": "resourceExtname =~ /[.](jxl|pvr|pkm|dds|ktx|ktx2|astc|exr|hdr|rgbe|tga|tif|tiff|qoi|ppm|pgm|pbm|png|jpg|jpeg|jfif|webp|avif|gif|bmp|ico)$/i",
           "group": "garnet@0"
         },
         {
           "command": "garnet.history",
-          "when": "resourceExtname =~ /[.](dds|ktx|ktx2|astc|exr|hdr|rgbe|tga|tif|tiff|qoi|ppm|pgm|pbm|png|jpg|jpeg|jfif|webp|avif|gif|bmp|ico)$/i && isWorkspaceTrusted && resourceScheme == file",
+          "when": "resourceExtname =~ /[.](jxl|pvr|pkm|dds|ktx|ktx2|astc|exr|hdr|rgbe|tga|tif|tiff|qoi|ppm|pgm|pbm|png|jpg|jpeg|jfif|webp|avif|gif|bmp|ico)$/i && isWorkspaceTrusted && resourceScheme == file",
           "group": "garnet@1"
         }
       ]
@@ -149,7 +162,11 @@
     "package": "npm run build && npm test && vsce package --no-dependencies"
   },
   "devDependencies": {
+    "@h00w/basis-universal-transcoder": "^2.1.0",
     "@vscode/vsce": "4.1.1",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "fzstd": "^0.1.1",
     "playwright-core": "^1.55.0",
     "prettier": "^3.6.0"
   }

@@ -6,7 +6,27 @@ const assert = require('node:assert/strict');
 async function check() {
   const [executablePath, profile] = process.argv.slice(2);
   assert.ok(executablePath && profile && path.basename(profile).startsWith('garnet-vsix-'));
-  const image = path.resolve('../../../media/texture/cube1.dds');
+  const fs = require('node:fs');
+  const dir = fs.mkdtempSync(path.join(profile, 'fixture-'));
+  const image = path.join(dir, 'cube1.dds');
+  const git = (...args) =>
+    require('node:child_process').execFileSync('git', args, { cwd: dir, windowsHide: true });
+  git('init', '-q');
+  git('lfs', 'install', '--local');
+  git('lfs', 'track', '*.dds');
+  fs.writeFileSync(image, require('./fixtures').cube());
+  git('add', '.gitattributes', 'cube1.dds');
+  git(
+    '-c',
+    'user.name=Fixture',
+    '-c',
+    'user.email=fixture@example.invalid',
+    '-c',
+    'commit.gpgsign=false',
+    'commit',
+    '-qm',
+    'fixture',
+  );
   const app = await _electron.launch({
     executablePath,
     args: [

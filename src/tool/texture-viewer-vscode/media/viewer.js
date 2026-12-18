@@ -153,7 +153,17 @@ function choice(id, n, label) {
   } else el.max = n - 1;
   el.value = v;
 }
+for (const id of ['view0', 'view1']) $(id).onchange = () => update();
 function controls() {
+  for (let i = 0; i < 2; i++) {
+    const el = $('view' + i),
+      meta = frames[i]?.meta;
+    el.parentElement.hidden = !meta?.choices?.length;
+    if (!meta || el.dataset.key === meta.source) continue;
+    el.dataset.key = meta.source;
+    el.replaceChildren(new Option('Original · ' + meta.source, ''));
+    for (const name of meta.choices) el.add(new Option(name, name));
+  }
   const [w, h] = frames[0].meta.shape;
   const [, , d, m, l, f] = frames[0].meta.shape.map((_, i) =>
     Math.max(...frames.map((frame) => frame.meta.shape[i])),
@@ -213,6 +223,7 @@ function update(files) {
       files,
       decoder: files ? decoder : undefined,
       selection: ['mip', 'layer', 'face', 'slice'].map((k) => +$(k).value || 0),
+      views: [$('view0').value, $('view1').value],
       options: {
         ...state,
         mode: $('mode').value,
@@ -268,6 +279,11 @@ function response({ data }) {
           )
           .join('  ');
     }
+    data.native?.forEach((values, i) => {
+      if (values)
+        $('sample').textContent +=
+          '\n' + (i ? 'B' : 'A') + ' · ' + frames[i].meta.labels + ' source\n' + values.join('  ');
+    });
     const v = data.samples[0];
     $('chip').style.background = v
       ? 'rgb(' +
@@ -334,7 +350,7 @@ function response({ data }) {
 async function start() {
   // VS Code's local-resource service worker intercepts document fetches.
   // A blob worker cannot reliably request webview resources itself.
-  const [res, wasm] = await Promise.all([fetch(root + '/worker.js'), fetch(root + '/texture.wasm')]);
+  const [res, wasm] = await Promise.all([fetch(root + '/decoder.js'), fetch(root + '/texture.wasm')]);
   if (!wasm.ok) throw Error('Cannot load texture decoder');
   decoder = await wasm.arrayBuffer();
   if (!res.ok) throw Error('Cannot load texture worker');
@@ -348,6 +364,7 @@ async function start() {
       return;
     }
     if (!data.files) return;
+    $('view0').value = $('view1').value = '';
     pin = hover = null;
     $('unpin').hidden = true;
     $('sample').textContent = '';

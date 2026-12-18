@@ -3,3 +3,5 @@
 /media/texture.wasm
 /*.vsix
 /third-party.txt
+/media/decoder.js
+/media/views.json

@@ -15,29 +15,7 @@ function load(kind, data, selection = [0, 0, 0, 0]) {
   ctx.select(img, selection);
   return img;
 }
-function dds(w, h, depth, layers, mips, fmt, data) {
-  const b = Buffer.alloc(148);
-  b.write('DDS ');
-  b.write('DX10', 84);
-  for (const [offset, v] of [
-    [4, 124],
-    [8, 0x2100f | (depth > 1 ? 0x800000 : 0)],
-    [12, h],
-    [16, w],
-    [20, 4 * w],
-    [24, depth > 1 ? depth : 0],
-    [28, mips],
-    [76, 32],
-    [80, 4],
-    [108, 0x401008],
-    [112, depth > 1 ? 0x200000 : 0],
-    [128, fmt],
-    [132, depth > 1 ? 4 : 3],
-    [140, layers],
-  ])
-    b.writeUInt32LE(v, offset);
-  return Buffer.concat([b, data]);
-}
+const { dds } = require('./fixtures');
 test('DDS mip, array and volume offsets, truncated and malformed surfaces', () => {
   const bytes = Buffer.concat([Buffer.alloc(16, 11), Buffer.alloc(16, 22), Buffer.alloc(4, 33)]);
   const vol = load(1, dds(2, 2, 2, 1, 2, 28, bytes));
@@ -61,13 +39,13 @@ test('DX10 BC1-7, cube faces, warm surface timings', () => {
     assert.equal(img.raw.length, 64);
     if (fmt === 95) assert.equal(img.meta.float, true);
   }
-  const cube = load(1, fs.readFileSync('../../../media/texture/cube1.dds'));
+  const cube = load(1, require('./fixtures').cube());
   for (let f = 0; f < 6; f++)
     for (let m = 0; m < 5; m++) {
       ctx.select(cube, [m, 0, f, 0]);
       assert.equal(cube.w, 16 >> m);
     }
-  const file = fs.readFileSync('../../../media/model/R.F.R01/RF001.dds');
+  const file = dds(512, 512, 1, 1, 1, 71, Buffer.alloc(131072));
   const timings = [];
   for (let i = 0; i < 6; i++) {
     const t = performance.now(),
