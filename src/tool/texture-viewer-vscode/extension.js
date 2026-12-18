@@ -6,7 +6,7 @@ async function activate(context, git) {
   const root = Uri.joinPath(context.extensionUri, 'media');
   const pick = async (title) =>
     (await window.showOpenDialog({ title, canSelectMany: false, canSelectFolders: false }))?.[0];
-  const revision = () =>
+  const pickRevision = () =>
     window.showInputBox({
       title: 'Compare working file with Git revision',
       prompt: 'Branch, tag, commit or relative ref',
@@ -50,7 +50,7 @@ async function activate(context, git) {
         if (!uri) return;
         const other =
           name === 'history'
-            ? await revision()
+            ? await pickRevision()
             : selected?.find((f) => f.toString() !== uri.toString()) || (await pick('Choose second image'));
         if (!other) return;
         const panel = window.createWebviewPanel(
@@ -132,7 +132,7 @@ async function activate(context, git) {
             m.action === 'compare'
               ? await pick('Choose image to compare')
               : m.action === 'history'
-                ? await revision()
+                ? await pickRevision()
                 : null;
           if (disposed || (!choice && m.action !== 'single')) return;
           other = choice;

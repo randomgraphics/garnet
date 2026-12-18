@@ -7,7 +7,8 @@ const root = document.body.dataset.root;
 const settings = ['channel', 'space', 'ev', 'checker'];
 const state = api.getState() || {};
 for (const k of settings) if (k in state) $(k)[k === 'checker' ? 'checked' : 'value'] = state[k];
-let worker,
+let decoder,
+  worker,
   frames = [],
   busy = false,
   pending = false,
@@ -210,7 +211,7 @@ function update(files) {
   worker.postMessage(
     {
       files,
-      url: new URL(root + '/texture.wasm', location.href).href,
+      decoder: files ? decoder : undefined,
       selection: ['mip', 'layer', 'face', 'slice'].map((k) => +$(k).value || 0),
       options: {
         ...state,
@@ -331,7 +332,11 @@ function response({ data }) {
   }
 }
 async function start() {
-  const res = await fetch(root + '/worker.js');
+  // VS Code's local-resource service worker intercepts document fetches.
+  // A blob worker cannot reliably request webview resources itself.
+  const [res, wasm] = await Promise.all([fetch(root + '/worker.js'), fetch(root + '/texture.wasm')]);
+  if (!wasm.ok) throw Error('Cannot load texture decoder');
+  decoder = await wasm.arrayBuffer();
   if (!res.ok) throw Error('Cannot load texture worker');
   const blob = URL.createObjectURL(new Blob([await res.text()], { type: 'text/javascript' }));
   window.addEventListener('message', ({ data }) => {

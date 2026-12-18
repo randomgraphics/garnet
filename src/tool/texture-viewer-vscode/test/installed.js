@@ -1,0 +1,80 @@
+// Optional end-to-end check against a VSIX installed into a disposable profile.
+const { _electron } = require('playwright-core');
+
+const path = require('node:path');
+const assert = require('node:assert/strict');
+async function check() {
+  const [executablePath, profile] = process.argv.slice(2);
+  assert.ok(executablePath && profile && path.basename(profile).startsWith('garnet-vsix-'));
+  const image = path.resolve('../../../media/texture/cube1.dds');
+  const app = await _electron.launch({
+    executablePath,
+    args: [
+      '--user-data-dir=' + path.join(profile, 'user'),
+      '--extensions-dir=' + path.join(profile, 'ext'),
+      '--disable-workspace-trust',
+      '--skip-welcome',
+      '--skip-release-notes',
+      '--disable-updates',
+      '--disable-telemetry',
+      '--new-window',
+      image,
+    ],
+    timeout: 20000,
+  });
+  try {
+    const page = await app.firstWindow();
+    const deadline = Date.now() + 18000;
+    let retried = false;
+    while (Date.now() < deadline) {
+      if (!retried && Date.now() > deadline - 12000 && page.frames().length === 1) {
+        retried = true;
+        await page.keyboard.press('Escape');
+        await page.keyboard.press(process.platform === 'darwin' ? 'Meta+p' : 'Control+p');
+        await page.keyboard.insertText(image);
+        await page.waitForTimeout(900);
+        await page.keyboard.press('Enter');
+      }
+      for (const frame of page.frames()) {
+        if (
+          !(await frame
+            .locator('#details')
+            .count()
+            .catch(() => 0))
+        )
+          continue;
+        const details = await frame.locator('#details').innerText();
+        if (details.includes('cube1.dds')) {
+          console.log(details);
+          assert.equal(await frame.locator('#face option').count(), 6);
+          await frame.selectOption('#mip', '3', { timeout: 4000 });
+          await frame.waitForFunction(() => document.querySelector('#a').width === 2, null, {
+            timeout: 5000,
+          });
+          console.log('Installed editor opened 6 faces and switched to mip 3');
+          await frame.locator('#history').evaluate((b) => b.click());
+          await page.locator('.quick-input-widget input:visible').first().waitFor({ timeout: 6000 });
+          await page.keyboard.press('Enter');
+          await frame.waitForFunction(
+            () => document.getElementById('stats').textContent.startsWith('0 / 256'),
+            null,
+            { timeout: 12000 },
+          );
+          console.log('Git HEAD comparison verified for LFS cube', await frame.locator('#stats').innerText());
+          return;
+        }
+        if (await frame.locator('#status.error').count())
+          throw Error(await frame.locator('#status').innerText());
+      }
+      await new Promise((r) => setTimeout(r, 350));
+    }
+    console.log(page.frames().map((f) => f.url().split('?')[0]));
+    throw Error('Installed editor did not render');
+  } finally {
+    await app.close();
+  }
+}
+check().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

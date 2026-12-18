@@ -42,7 +42,10 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
             .concat([['dispose', () => {}]]),
         ),
     },
-    window: { registerCustomEditorProvider: (id, p) => (registered[id] = p) },
+    window: {
+      showInputBox: async () => 'HEAD',
+      registerCustomEditorProvider: (id, p) => (registered[id] = p),
+    },
   };
   const mod = { exports: {} };
   vm.runInNewContext(fs.readFileSync('extension.js', 'utf8'), {
@@ -93,6 +96,10 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
   await wait(250);
   assert.equal(posted.length, 3);
   assert.equal(new Uint8Array(posted[2].files[0].buffer)[0], 3);
+  await onmessage({ action: 'history' });
+  assert.match(posted.at(-1).error, /trusted desktop/);
+  await onmessage({ action: 'single' });
+  assert.equal(posted.at(-1).files.length, 1);
   dispose();
   assert.deepEqual(handlers, {});
 });

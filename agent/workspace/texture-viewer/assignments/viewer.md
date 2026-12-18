@@ -1,2 +1,2 @@
 # Viewer
-Implement TASK.md goals 1-13. Nine regression tests passed. Next inspect and install VSIX. Marketplace login pending.
+Implement TASK.md goals 1-13. VS Code end-to-end check passed. Audit the final archive. Marketplace login pending.

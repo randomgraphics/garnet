@@ -1,7 +1,7 @@
 # Task: Ship Garnet Texture Viewer for VS Code
 
 ## Overview
-Branch wip/texture-viewer. Decoder and custom editor passed Windows smoke tests. Git LFS passed fixture checks. Diff integrated. Regression suite passed. Building VSIX and checking installation. Marketplace authentication pending.
+Branch wip/texture-viewer. Decoder and custom editor passed Windows smoke tests. Git LFS passed fixture checks. Diff integrated. Regression suite passed. Installed-editor tests passed after resource loading and Git prompt fixes. Recording package contents. Marketplace authentication pending.
 ---
 ## Goals
 1. Ship a single self-contained cross-platform read-only editor. Target desktop Windows, Linux and macOS on x64 and ARM64, VS Code web and remote/virtual files through workspace.fs. No Python, external image viewer or runtime installation.
@@ -28,7 +28,8 @@ Phase 1.2: Edge test passed for Wasm loading, cube face and mip navigation, anch
 Phase 1.2a: Git LFS 3.7.1 test passed on Windows with two commits, ordinary blob, local object, declined and approved missing-object fetch, wrong SHA-256 and unchanged working copy.
 Phase 1.2b: Edge passed linked layout, binary and heatmap color, threshold, wipe and toggle. One changed blue pixel exposed and fixed a channel-selection bug.
 Phase 1.3: npm test passed all 9 tests on Windows. Edge exercised PNG, BMP, JPEG, TGA, cube DDS, PPM, invalid-file recovery and diff. Wasm covered DDS array/volume/BC1-7, KTX1/2, ETC, ASTC, EXR and HDR. Host mock covered watcher lifecycle and stale reads. Node measured 0.93-1.56 ms for six 512x512 BC1 instantiations including copy and decode, excluding file IO and display.
-In progress: 1.3 packaging
+Phase 1.3a: Installed extension test exposed a stalled blob worker fetch and shadowed Git revision prompt. Moved resource fetch into the document, kept decode in the worker and named the picker distinctly. Verified in VS Code 1.151.0 on Windows x64 with six faces, mip 3 and LFS HEAD reporting 0 of 256 pixels changed. npm run package passed 9 tests.
+In progress: 1.3 final audit
 --- END PROGRESS ---
 --- REFERENCE ---
 src/tool/texture-toolbox/README.md and installed JohnCole.image-diff-for-vscode README

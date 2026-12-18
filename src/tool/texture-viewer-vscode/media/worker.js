@@ -20,7 +20,7 @@ const kinds = {
 };
 let images = [],
   modulePromise;
-async function open(file, url) {
+async function open(file, decoder) {
   const ext = file.name.split('.').pop().toLowerCase();
   const kind = Object.hasOwn(kinds, ext) ? kinds[ext] : 0;
   const bytes = new Uint8Array(file.buffer);
@@ -44,9 +44,7 @@ async function open(file, url) {
       h,
     };
   }
-  modulePromise ??= fetch(url)
-    .then((r) => r.arrayBuffer())
-    .then((b) => WebAssembly.compile(b));
+  modulePromise ??= WebAssembly.compile(decoder);
   const wasm = (await WebAssembly.instantiate(await modulePromise)).exports;
   const ptr = wasm.reserve(bytes.length);
   new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
@@ -181,7 +179,7 @@ onmessage = async ({ data }) => {
       return;
     }
     const start = performance.now();
-    if (data.files) images = await Promise.all(data.files.map((f) => open(f, data.url)));
+    if (data.files) images = await Promise.all(data.files.map((f) => open(f, data.decoder)));
     if (!images.length) return;
     for (const img of images) select(img, data.selection);
     const decoded = performance.now();
