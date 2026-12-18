@@ -266,3 +266,44 @@ test('histogram counts linear intensity and RGBA separately and caches only matc
   assert.equal(img.hist, null);
   assert.equal(ctx.distribution(img, false)[4][64], 1);
 });
+
+test('waveform preserves X and Y positions, sums to the histogram and invalidates on source changes', () => {
+  // Red varies across columns, green down rows and alpha along the diagonal.
+  const img = {
+    w: 2,
+    h: 2,
+    raw: Uint8Array.of(0, 0, 128, 255, 255, 0, 128, 0, 0, 255, 128, 0, 255, 255, 128, 255),
+    meta: {},
+  };
+  ctx.paint(img, { channel: 'rgba', space: 'linear' });
+  const x = ctx.distribution(img, false, 'x'),
+    y = ctx.distribution(img, false, 'y');
+  assert.equal(x[1][0], 2);
+  assert.equal(x[1][128 + 127], 2);
+  assert.equal(y[1][0], 1);
+  assert.equal(y[2][0], 2);
+  assert.equal(y[2][128 + 127], 2);
+  assert.equal(x[3][64], 2);
+  assert.equal(y[4][127], 1);
+  const hist = ctx.distribution(img, false);
+  for (const axis of [x, y])
+    for (let c = 0; c < 5; c++)
+      for (let i = 0; i < 128; i++) assert.equal(axis[c][i] + axis[c][128 + i], hist[c][i]);
+  ctx.paint(img, { channel: 'b', tone: 'aces', space: 'linear', ev: 3 });
+  assert.equal(ctx.distribution(img, false, 'x'), x);
+  ctx.paint(img, { channel: 'rgba', space: 'srgb' });
+  assert.notEqual(ctx.distribution(img, false, 'x'), x);
+  assert.equal(ctx.distribution(img, false, 'x')[3][27], 2);
+  assert.equal(ctx.distribution(img, true, 'x')[1][128 + 64], 2);
+  const wide = { w: 513, h: 1, meta: {}, raw: new Uint8Array(513 * 4) };
+  const bins = ctx.distribution(wide, false, 'x')[0];
+  assert.equal(bins.length, 256 * 128);
+  assert.equal(
+    bins.reduce((a, b) => a + b),
+    513,
+  );
+  const cube = load(1, require('./fixtures').cube());
+  ctx.distribution(cube, false, 'x');
+  ctx.select(cube, [1, 0, 0, 0]);
+  assert.equal(cube.hist, null);
+});

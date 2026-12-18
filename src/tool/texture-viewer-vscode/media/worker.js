@@ -132,28 +132,53 @@ function displayTransform({ tone, white = 4, output, gamma = 2.2, ev = 0 }) {
 }
 // The overlay requests only the selected surface. Keep its counts across exposure,
 // channel mask and tone changes, which do not affect the underlying linear samples.
-function distribution(img, ev) {
-  if (img.hist?.ev === ev) return img.hist.rows;
+function distribution(img, ev, axis = 'hist') {
+  // At most two 640 KiB spatial grids per surface, reused by all waveform modes.
+  if (img.hist?.ev !== ev) img.hist = { ev };
+  if (img.hist[axis]) return img.hist[axis];
   const { raw, meta, space } = img;
-  const rows = Array.from({ length: 5 }, () => new Uint32Array(128));
+  const positions = axis === 'hist' ? 1 : Math.min(256, axis === 'x' ? img.w : img.h);
+  const rows = Array.from({ length: 5 }, () => new Uint32Array(positions * 128));
   const [intensity, red, green, blue, alpha] = rows;
   const scale = meta.float ? 1 : 1 / 255;
   const lut = meta.float ? null : Float32Array.from({ length: 256 }, (_, i) => linear(i / 255, space));
   // Fold out-of-range samples into the end bins, including black in EV mode.
-  const bin = ev
-    ? (x) => (x > 0 ? Math.min(127, Math.max(0, Math.floor(64 + 4 * Math.log2(x)))) : 0)
-    : (x) => (x > 0 ? Math.min(127, Math.floor(x * 128)) : 0);
-  for (let i = 0; i < raw.length; i += 4) {
-    const r = lut ? lut[raw[i]] : linear(raw[i], space);
-    const g = lut ? lut[raw[i + 1]] : linear(raw[i + 1], space);
-    const b = lut ? lut[raw[i + 2]] : linear(raw[i + 2], space);
-    intensity[bin(0.2126 * r + 0.7152 * g + 0.0722 * b)]++;
-    red[bin(r)]++;
-    green[bin(g)]++;
-    blue[bin(b)]++;
-    alpha[bin(raw[i + 3] * scale)]++;
+  function bin(x) {
+    if (!(x > 0)) return 0;
+    return ev
+      ? Math.min(127, Math.max(0, Math.floor(64 + 4 * Math.log2(x))))
+      : Math.min(127, Math.floor(x * 128));
   }
-  img.hist = { ev, rows };
+  // Byte channels have just 256 possible values. Only luminance mixes channels.
+  const rgbBins = lut && Uint8Array.from(lut, bin);
+  const alphaBins = lut && Uint8Array.from({ length: 256 }, (_, i) => bin(i * scale));
+  const columns =
+    axis === 'x'
+      ? Uint16Array.from({ length: img.w }, (_, x) => Math.floor((x * positions) / img.w) * 128)
+      : null;
+  // Position-major storage keeps intensity bins contiguous for each source column or row.
+  for (let y = 0, i = 0; y < img.h; y++) {
+    const offset = axis === 'y' ? Math.floor((y * positions) / img.h) * 128 : 0;
+    for (let x = 0; x < img.w; x++, i += 4) {
+      const base = columns ? columns[x] : offset;
+      const r = lut ? lut[raw[i]] : linear(raw[i], space);
+      const g = lut ? lut[raw[i + 1]] : linear(raw[i + 1], space);
+      const b = lut ? lut[raw[i + 2]] : linear(raw[i + 2], space);
+      intensity[base + bin(0.2126 * r + 0.7152 * g + 0.0722 * b)]++;
+      if (lut) {
+        red[base + rgbBins[raw[i]]]++;
+        green[base + rgbBins[raw[i + 1]]]++;
+        blue[base + rgbBins[raw[i + 2]]]++;
+        alpha[base + alphaBins[raw[i + 3]]]++;
+        continue;
+      }
+      red[base + bin(r)]++;
+      green[base + bin(g)]++;
+      blue[base + bin(b)]++;
+      alpha[base + bin(raw[i + 3] * scale)]++;
+    }
+  }
+  img.hist[axis] = rows;
   return rows;
 }
 function paint(img, options) {
@@ -188,7 +213,7 @@ function paint(img, options) {
   }
   if (img.space !== space) img.hist = null;
   img.space = space;
-  return { meta, w, h, pixels, key: img.key };
+  return { meta, w, h, pixels, key: img.key, view: img.view, space };
 }
 function sample(img, x, y) {
   if (x < 0 || y < 0 || x >= img.w || y >= img.h) return null;
@@ -267,8 +292,8 @@ function inspectPoint(point) {
 onmessage = async ({ data }) => {
   try {
     if (data.histogram) {
-      const { index, ev, id } = data.histogram;
-      postMessage({ histogram: distribution(images[index], ev), id });
+      const { index, ev, id, axis } = data.histogram;
+      postMessage({ histogram: distribution(images[index], ev, axis), id });
       return;
     }
     if (data.point) {
