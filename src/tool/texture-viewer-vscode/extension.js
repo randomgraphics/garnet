@@ -7,6 +7,12 @@ async function activate(context, git, diagnostics, random = globalThis.crypto) {
   const pick = async (title) =>
     (await window.showOpenDialog({ title, canSelectMany: false, canSelectFolders: false }))?.[0];
   const config = () => workspace.getConfiguration('garnetTexture');
+  const scopes = {
+    histScale: ['linear', 'ev'],
+    scopeAxis: ['x', 'y'],
+    scopeMode: ['hist', 'wave', 'parade', 'overlay'],
+    scopeChannel: ['i', 'r', 'g', 'b', 'a'],
+  };
   const keys = ['defaultViewer', 'defaultDiff'];
   const editors = context.extension.packageJSON.contributes.customEditors;
   const extensionOf = (uri) => uri.path.split('.').pop().toLowerCase();
@@ -95,11 +101,14 @@ async function activate(context, git, diagnostics, random = globalThis.crypto) {
     return templates.get(file);
   }
   async function html(view, file) {
-    const text = await template(file);
+    let text = await template(file);
+    for (const [name, values] of Object.entries(scopes)) {
+      const value = context.globalState.get(name);
+      text = text.replace('@' + name, values.includes(value) ? value : values[0]);
+    }
     return text
       .replaceAll('@root', () => view.asWebviewUri(root).toString())
       .replaceAll('@source', () => view.cspSource)
-      .replace('@histScale', context.globalState.get('histScale') === 'ev' ? 'ev' : 'linear')
       .replace('@histogram', context.globalState.get('histogram') === true ? 'on' : 'off')
       .replace('@grid', context.globalState.get('grid') === false ? 'off' : 'on')
       .replace('@dock', context.globalState.get('bottom') === false ? 'side' : 'bottom');
@@ -410,8 +419,8 @@ async function activate(context, git, diagnostics, random = globalThis.crypto) {
         }
         if (m?.action === 'grid' || m?.action === 'histogram')
           await context.globalState.update(m.action, m.enabled === true);
-        if (m?.action === 'histScale' && (m.value === 'linear' || m.value === 'ev'))
-          await context.globalState.update('histScale', m.value);
+        if (Object.hasOwn(scopes, m?.action) && scopes[m.action].includes(m.value))
+          await context.globalState.update(m.action, m.value);
         if (m?.action === 'dock') await context.globalState.update('bottom', m.bottom === true);
       }),
     );

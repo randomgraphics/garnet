@@ -584,12 +584,135 @@ let histogramId = 0,
   binIndex = 64;
 const plots = Array.from($('plots').querySelectorAll('canvas'));
 const colors = ['#e2e8f0', '#ff7378', '#69db99', '#66afff', '#c6a0ff'];
-function requestHistogram() {
-  if ($('luminance').hidden || !frames[active]) return;
-  $('histName').textContent = frames[active].meta.name;
-  $('histName').title = paths[active] || frames[active].meta.name;
-  worker.postMessage({ histogram: { index: active, ev: $('histScale').value === 'ev', id: ++histogramId } });
+const spatial = () => $('scopeMode').value !== 'hist';
+const orientation = () => (spatial() ? $('scopeAxis').value : 'hist');
+let scopeKey = '',
+  scopeWorker;
+function configureScope() {
+  const wave = spatial();
+  $('scopeOptions').hidden = $('scopeView').hidden = !wave;
+  $('plots').hidden = $('binAxis').hidden = wave;
+  $('scopeChannel').hidden = $('scopeMode').value !== 'wave';
 }
+function requestHistogram(forceDraw = false) {
+  if ($('luminance').hidden || !frames[active]) return;
+  const frame = frames[active];
+  const ev = $('histScale').value === 'ev',
+    axis = orientation();
+  $('histName').textContent = frame.meta.name;
+  $('histName').title = paths[active] || frame.meta.name;
+  // Use the worker's rendered source identity, not pending UI choices. Keep the last
+  // counts in the webview so switching RGB views never copies a grid again.
+  const key = JSON.stringify([active, frame.key, frame.view, frame.space, ev, axis]);
+  if (scopeWorker === worker && scopeKey === key) {
+    if (rows && forceDraw) drawScope();
+    return;
+  }
+  scopeWorker = worker;
+  scopeKey = key;
+  rows = null;
+  $('scopeReadout').textContent = 'Computing…';
+  $('scopePlot').width = 1;
+  worker.postMessage({ histogram: { index: active, ev, axis, id: ++histogramId } });
+}
+function drawScope() {
+  if (!spatial()) return drawHistogram();
+  const canvas = $('scopePlot'),
+    ctx = canvas.getContext('2d');
+  const vertical = orientation() === 'y',
+    mode = $('scopeMode').value;
+  const parade = mode === 'parade',
+    wave = mode === 'wave';
+  const selected = 'irgba'.indexOf($('scopeChannel').value);
+  const channels = wave ? [selected] : [1, 2, 3];
+  const positions = rows[0].length / 128;
+  // Draw each parade trace at source analysis resolution. Scale the whole canvas
+  // together so faint single-bin peaks remain visible in a narrow overlay.
+  const size = 256,
+    panels = parade ? 3 : 1;
+  canvas.width = vertical ? 128 : size * panels;
+  canvas.height = vertical ? size * panels : 128;
+  canvas.classList.toggle('vertical', vertical);
+  const pixels = ctx.createImageData(canvas.width, canvas.height);
+  for (let i = 3; i < pixels.data.length; i += 4) pixels.data[i] = 255;
+  let peak = 1;
+  for (const c of channels) for (const count of rows[c]) if (count > peak) peak = count;
+  const max = Math.log1p(peak);
+  for (const c of channels) {
+    const trace = rows[c];
+    const color = parade
+      ? [
+          [255, 103, 105],
+          [83, 255, 144],
+          [94, 161, 255],
+        ][c - 1]
+      : c === 0
+        ? [255, 255, 255]
+        : c === 4
+          ? [194, 154, 255]
+          : [c === 1 ? 255 : 0, c === 2 ? 255 : 0, c === 3 ? 255 : 0];
+    const offset = parade ? (c - 1) * size : 0;
+    for (let p = 0; p < size; p++) {
+      const start = Math.floor((p * positions) / size) * 128;
+      for (let b = 0; b < 128; b++) {
+        const count = trace[start + b];
+        if (!count) continue;
+        const brightness = 0.22 + (0.78 * Math.log1p(count)) / max;
+        const index = 4 * (vertical ? (offset + p) * 128 + b : (127 - b) * canvas.width + offset + p);
+        for (let k = 0; k < 3; k++) pixels.data[index + k] += brightness * color[k];
+      }
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  ctx.fillStyle = '#ffffff30';
+  for (let i = 1; i < 4; i++) {
+    if (vertical) ctx.fillRect(i * 32, 0, 1, canvas.height);
+    else ctx.fillRect(0, i * 32, canvas.width, 1);
+  }
+  if (parade) {
+    ctx.fillStyle = '#b8becc';
+    for (const v of [size, size * 2]) {
+      if (vertical) ctx.fillRect(0, v, canvas.width, 2);
+      else ctx.fillRect(v, 0, 2, canvas.height);
+    }
+  }
+  const scale = $('histScale').value === 'ev' ? '−16 … +16 EV' : '0 … 1';
+  $('scopeLegend').hidden = wave;
+  $('scopeLegend').textContent = wave
+    ? $('scopeChannel').selectedOptions[0].textContent
+    : parade
+      ? vertical
+        ? 'R ↓ G ↓ B'
+        : 'R → G → B'
+      : 'RGB · equal densities appear neutral';
+  $('scopeAxes').textContent = vertical ? 'Y ↓   ·   Value → ' + scale : 'X →   ·   Value ↑ ' + scale;
+  canvas.setAttribute('aria-label', $('scopeLegend').textContent + ' · ' + $('scopeAxes').textContent);
+  $('scopeReadout').textContent = 'Brightness shows sample density';
+}
+$('scopePlot').onpointermove = (e) => {
+  if (!rows || !spatial()) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width,
+    y = (e.clientY - rect.top) / rect.height;
+  const vertical = orientation() === 'y',
+    mode = $('scopeMode').value;
+  const pos = Math.min(0.999999, Math.max(0, vertical ? y : x)) * (mode === 'parade' ? 3 : 1);
+  const positions = rows[0].length / 128;
+  const p = Math.floor((pos % 1) * positions);
+  const b = Math.max(0, Math.min(127, vertical ? Math.floor(x * 128) : 127 - Math.floor(y * 128)));
+  const span = vertical ? frames[active].h : frames[active].w;
+  const lo = Math.ceil((p * span) / positions),
+    hi = Math.ceil(((p + 1) * span) / positions) - 1;
+  const channels =
+    mode === 'wave'
+      ? ['irgba'.indexOf($('scopeChannel').value)]
+      : mode === 'parade'
+        ? [1 + Math.floor(pos)]
+        : [1, 2, 3];
+  const counts = channels.map((c) => 'IRGBA'[c] + ' ' + rows[c][128 * p + b]).join(' · ');
+  $('scopeReadout').textContent =
+    (vertical ? 'Y ' : 'X ') + lo + (lo === hi ? '' : '–' + hi) + ' · ' + binRange(b) + ' · ' + counts;
+};
 function showHistogram(visible, save = true) {
   if (save) {
     state.showHistogram = visible;
@@ -601,9 +724,25 @@ function showHistogram(visible, save = true) {
   $('toggleHist').setAttribute('aria-expanded', String(visible));
   $('histogram').checked = visible;
   if (visible) requestHistogram();
-  else ++histogramId;
+  else {
+    ++histogramId;
+    scopeKey = '';
+    rows = null;
+  }
 }
-$('histScale').value = (state.histScale ?? document.body.dataset.histScale) === 'ev' ? 'ev' : 'linear';
+for (const name of ['histScale', 'scopeMode', 'scopeAxis', 'scopeChannel']) {
+  const control = $(name);
+  control.value = state[name] ?? document.body.dataset[name];
+  if (control.selectedIndex < 0) control.selectedIndex = 0;
+  control.onchange = () => {
+    state[name] = control.value;
+    api.setState(state);
+    api.postMessage({ action: name, value: control.value });
+    configureScope();
+    requestHistogram(true);
+  };
+}
+configureScope();
 showHistogram(state.showHistogram ?? document.body.dataset.histogram === 'on', false);
 $('toggleHist').onclick = () => {
   showHistogram(true);
@@ -614,24 +753,21 @@ $('closeHist').onclick = () => {
   $('toggleHist').focus({ preventScroll: true });
 };
 $('histogram').onchange = () => showHistogram($('histogram').checked);
-$('histScale').onchange = () => {
-  state.histScale = $('histScale').value;
-  api.setState(state);
-  api.postMessage({ action: 'histScale', value: state.histScale });
-  requestHistogram();
-};
+function binRange(index) {
+  const ev = $('histScale').value === 'ev';
+  const value = (i) => (ev ? (i - 64) / 4 : +(i / 128).toFixed(4));
+  return index === 0
+    ? '< ' + value(1)
+    : index === 127
+      ? '≥ ' + value(127)
+      : value(index) + ' – ' + value(index + 1);
+}
 function drawHistogram() {
   if (!rows) return;
   const ev = $('histScale').value === 'ev';
   $('histMin').textContent = ev ? '−16' : '0';
   $('histMax').textContent = ev ? '+16 EV' : '1';
-  const value = (i) => (ev ? (i - 64) / 4 : +(i / 128).toFixed(4));
-  const range =
-    binIndex === 0
-      ? '< ' + value(1)
-      : binIndex === 127
-        ? '≥ ' + value(127)
-        : value(binIndex) + ' – ' + value(binIndex + 1);
+  const range = binRange(binIndex);
   $('binRange').textContent = range;
   $('plots').setAttribute('aria-valuenow', binIndex);
   const counts = [];
@@ -677,7 +813,7 @@ function response({ data }) {
   if (data.histogram) {
     if (data.id === histogramId) {
       rows = data.histogram;
-      drawHistogram();
+      drawScope();
     }
     return;
   }

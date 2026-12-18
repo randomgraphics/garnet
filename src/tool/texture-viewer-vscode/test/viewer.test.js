@@ -380,6 +380,30 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     (first) => document.querySelector('#hist').toDataURL() !== first,
     firstHistogram,
   );
+  // A two-column fixture makes axis reversal and dropped peaks unambiguous.
+  const scope = page.locator('#scopePlot');
+  const scopePixel = (x, y) =>
+    scope.evaluate((el, [x, y]) => Array.from(el.getContext('2d').getImageData(x, y, 1, 1).data), [x, y]);
+  assert.equal(await page.inputValue('#scopeMode'), 'hist');
+  await page.selectOption('#scopeMode', 'wave');
+  await page.waitForFunction(() => document.querySelector('#scopePlot').width === 256);
+  assert.equal(await page.inputValue('#scopeChannel'), 'i');
+  await page.selectOption('#scopeChannel', 'r');
+  assert.deepEqual(await scopePixel(2, 0), [255, 0, 0, 255]);
+  assert.deepEqual(await scopePixel(250, 127), [255, 0, 0, 255]);
+  await page.selectOption('#scopeMode', 'parade');
+  assert.equal(await scope.evaluate((el) => el.width), 768);
+  assert.deepEqual(await scopePixel(260, 127), [83, 255, 144, 255]);
+  await page.selectOption('#scopeMode', 'overlay');
+  assert.deepEqual(await scopePixel(250, 0), [0, 0, 255, 255]);
+  await page.selectOption('#scopeAxis', 'y');
+  await page.waitForFunction(() => document.querySelector('#scopePlot').width === 128);
+  assert.deepEqual(await scopePixel(127, 120), [182, 0, 182, 255]);
+  await page.selectOption('#scopeMode', 'parade');
+  assert.equal(await scope.evaluate((el) => el.height), 768);
+  await scope.hover();
+  assert.match(await page.textContent('#scopeReadout'), /Y 0/);
+  await page.selectOption('#scopeMode', 'hist');
   await page.selectOption('#histScale', 'ev');
   await page.waitForFunction(() => document.querySelector('#histMax').textContent === '+16 EV');
   await page.locator('#plots').press('Home');
@@ -653,7 +677,11 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.click('#dock');
   await page.setViewportSize({ width: 430, height: 640 });
   await page.check('#histogram');
+  await page.selectOption('#scopeMode', 'wave');
   await page.reload();
+  assert.equal(await page.inputValue('#scopeMode'), 'wave');
+  assert.equal(await page.inputValue('#scopeChannel'), 'r');
+  assert.equal(await page.inputValue('#scopeAxis'), 'y');
   await page.waitForSelector('body.side');
   assert.equal(await page.inputValue('#histScale'), 'ev');
   assert.equal(await page.isVisible('#luminance'), true);

@@ -204,7 +204,16 @@ aside {
   font-size: 12px;
 }
 @container (width < 195px) {
-  #luminance header strong,
+  #luminance header {
+    flex-wrap: wrap;
+  }
+  #luminance #scopeMode {
+    order: 2;
+    width: 100%;
+  }
+  #scopeOptions {
+    flex-wrap: wrap;
+  }
   #luminance .axis span:not(#binRange) {
     display: none;
   }
@@ -227,6 +236,39 @@ aside {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+#scopeMode,
+#scopeOptions select {
+  min-width: 0;
+}
+#scopeOptions {
+  display: flex;
+  gap: 6px;
+  margin: 5px 0;
+}
+#scopeOptions select {
+  flex: 1 1 auto;
+}
+#scopePlot {
+  display: block;
+  width: 100%;
+  height: clamp(85px, 19vh, 148px);
+  background: #000;
+  cursor: crosshair;
+}
+#scopePlot.vertical {
+  height: clamp(120px, 28vh, 232px);
+}
+#scopeAxes,
+#scopeLegend,
+#scopeReadout {
+  font-size: 11px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+#scopeReadout {
+  color: var(--vscode-descriptionForeground, #bbb);
+  min-height: 2lh;
 }
 #histScale {
   margin-left: auto;

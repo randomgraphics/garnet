@@ -108,6 +108,9 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
   assert.match(view.html, /data-grid="on"/);
   assert.match(view.html, /data-histogram="off"/);
   assert.match(view.html, /data-hist-scale="linear"/);
+  await onmessage({ action: 'scopeMode', value: 'overlay' });
+  await onmessage({ action: 'scopeAxis', value: 'y' });
+  await onmessage({ action: 'scopeChannel', value: 'a' });
   await onmessage({ action: 'histScale', value: 'ev' });
   assert.equal(preferences.get('histScale'), 'ev');
   await onmessage({ action: 'histScale', value: 'invalid' });
@@ -157,6 +160,9 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
   };
   const html = await openPreview();
   assert.match(html, /data-hist-scale="ev"/);
+  assert.match(html, /data-scope-mode="overlay"/);
+  assert.match(html, /data-scope-axis="y"/);
+  assert.match(html, /data-scope-channel="a"/);
   assert.match(html, /data-histogram="off"/);
   assert.ok(html.includes('data:image/bmp;base64,' + source.toString('base64')));
   assert.match(html, /<style nonce="[0-9a-f]{32}">/);

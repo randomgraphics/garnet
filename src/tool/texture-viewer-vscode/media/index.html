@@ -15,6 +15,9 @@
     data-grid="@grid"
     data-histogram="@histogram"
     data-hist-scale="@histScale"
+    data-scope-mode="@scopeMode"
+    data-scope-axis="@scopeAxis"
+    data-scope-channel="@scopeChannel"
   >
     <main>
       <div id="viewport">
@@ -50,7 +53,22 @@
         </button>
         <section id="luminance" hidden aria-label="Histogram of the selected image">
           <header>
-            <strong title="Linear samples before exposure and tone mapping">Histogram</strong>
+            <select
+              id="scopeMode"
+              title="Inspect linear samples before exposure and tone mapping."
+              aria-label="Scope mode"
+            >
+              <option value="hist" title="Count intensity and RGBA values across the whole image.">
+                Histogram
+              </option>
+              <option value="wave" title="Show one channel by source position.">Waveform</option>
+              <option value="parade" title="Compare separate red, green and blue waveforms.">
+                RGB Parade
+              </option>
+              <option value="overlay" title="Combine the three RGB traces on one set of axes.">
+                RGB Overlay
+              </option>
+            </select>
             <select
               id="histScale"
               aria-label="Histogram scale"
@@ -62,6 +80,41 @@
             <button id="closeHist" title="Collapse histogram (Escape)" aria-label="Close histogram">×</button>
           </header>
           <div id="histName"></div>
+          <div id="scopeOptions" hidden>
+            <select
+              id="scopeAxis"
+              title="Choose the source position axis. Brightness indicates sample density."
+              aria-label="Waveform orientation"
+            >
+              <option value="x" title="Source columns run left to right. Higher values are at the top.">
+                Horizontal (X)
+              </option>
+              <option value="y" title="Source rows run top to bottom. Higher values are on the right.">
+                Vertical (Y)
+              </option>
+            </select>
+            <select
+              id="scopeChannel"
+              title="Select the channel to plot before display adjustments."
+              aria-label="Waveform channel"
+            >
+              <option value="i" title="Rec. 709 luminance">I · Intensity</option>
+              <option value="r" title="Red">R · Red</option>
+              <option value="g" title="Green">G · Green</option>
+              <option value="b" title="Blue">B · Blue</option>
+              <option value="a" title="Alpha">A · Alpha</option>
+            </select>
+          </div>
+          <div id="scopeView" hidden>
+            <div id="scopeLegend"></div>
+            <canvas
+              id="scopePlot"
+              title="Brighter traces indicate more samples. Hover to read bin counts."
+              aria-label="Waveform density plot"
+            ></canvas>
+            <div id="scopeAxes"></div>
+            <div id="scopeReadout" title="Source position, value range and sample count"></div>
+          </div>
           <div
             id="plots"
             tabindex="0"
@@ -110,7 +163,7 @@
             ></canvas
             ><span></span>
           </div>
-          <div class="axis" title="Sample range for the selected bin">
+          <div id="binAxis" class="axis" title="Sample range for the selected bin">
             <span id="histMin"></span><span id="binRange"></span><span id="histMax"></span>
           </div>
         </section>
@@ -163,7 +216,7 @@
                   id="histogram"
                   type="checkbox"
                   aria-controls="luminance"
-                  title="Show the intensity and RGBA histograms over the image."
+                  title="Show histogram, waveform, RGB parade or RGB overlay over the image."
                 />Histogram</label
               >
             </div>
