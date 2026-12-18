@@ -655,11 +655,13 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.check('#histogram');
   await page.reload();
   await page.waitForSelector('body.side');
+  assert.equal(await page.inputValue('#histScale'), 'ev');
   assert.equal(await page.isVisible('#luminance'), true);
   assert.equal(await page.isChecked('#histogram'), true);
   await page.click('#closeHist');
   await page.reload();
   await page.waitForSelector('#toggleHist');
+  assert.equal(await page.inputValue('#histScale'), 'ev');
   assert.equal(await page.isChecked('#histogram'), false);
   assert.equal(await page.isChecked('#grid'), false);
   await page.waitForFunction(() => window.ready === 'ready');

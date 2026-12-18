@@ -99,6 +99,7 @@ async function activate(context, git, diagnostics, random = globalThis.crypto) {
     return text
       .replaceAll('@root', () => view.asWebviewUri(root).toString())
       .replaceAll('@source', () => view.cspSource)
+      .replace('@histScale', context.globalState.get('histScale') === 'ev' ? 'ev' : 'linear')
       .replace('@histogram', context.globalState.get('histogram') === true ? 'on' : 'off')
       .replace('@grid', context.globalState.get('grid') === false ? 'off' : 'on')
       .replace('@dock', context.globalState.get('bottom') === false ? 'side' : 'bottom');
@@ -409,6 +410,8 @@ async function activate(context, git, diagnostics, random = globalThis.crypto) {
         }
         if (m?.action === 'grid' || m?.action === 'histogram')
           await context.globalState.update(m.action, m.enabled === true);
+        if (m?.action === 'histScale' && (m.value === 'linear' || m.value === 'ev'))
+          await context.globalState.update('histScale', m.value);
         if (m?.action === 'dock') await context.globalState.update('bottom', m.bottom === true);
       }),
     );

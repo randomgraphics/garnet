@@ -107,6 +107,11 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
   assert.match(view.html, /class="bottom"/);
   assert.match(view.html, /data-grid="on"/);
   assert.match(view.html, /data-histogram="off"/);
+  assert.match(view.html, /data-hist-scale="linear"/);
+  await onmessage({ action: 'histScale', value: 'ev' });
+  assert.equal(preferences.get('histScale'), 'ev');
+  await onmessage({ action: 'histScale', value: 'invalid' });
+  assert.equal(preferences.get('histScale'), 'ev');
   await onmessage({ action: 'histogram', enabled: true });
   assert.equal(preferences.get('histogram'), true);
   await onmessage({ action: 'histogram', enabled: false });

@@ -603,6 +603,7 @@ function showHistogram(visible, save = true) {
   if (visible) requestHistogram();
   else ++histogramId;
 }
+$('histScale').value = (state.histScale ?? document.body.dataset.histScale) === 'ev' ? 'ev' : 'linear';
 showHistogram(state.showHistogram ?? document.body.dataset.histogram === 'on', false);
 $('toggleHist').onclick = () => {
   showHistogram(true);
@@ -613,7 +614,12 @@ $('closeHist').onclick = () => {
   $('toggleHist').focus({ preventScroll: true });
 };
 $('histogram').onchange = () => showHistogram($('histogram').checked);
-$('histScale').onchange = requestHistogram;
+$('histScale').onchange = () => {
+  state.histScale = $('histScale').value;
+  api.setState(state);
+  api.postMessage({ action: 'histScale', value: state.histScale });
+  requestHistogram();
+};
 function drawHistogram() {
   if (!rows) return;
   const ev = $('histScale').value === 'ev';
