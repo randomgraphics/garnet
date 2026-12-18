@@ -153,7 +153,10 @@ function choice(id, n, label) {
   el.value = v;
 }
 function controls() {
-  const [w, h, d, m, l, f] = frames[0].meta.shape;
+  const [w, h] = frames[0].meta.shape;
+  const [, , d, m, l, f] = frames[0].meta.shape.map((_, i) =>
+    Math.max(...frames.map((frame) => frame.meta.shape[i])),
+  );
   choice('mip', m, (i) => i + ' · ' + Math.max(1, w >>> i) + ' × ' + Math.max(1, h >>> i));
   choice('face', f, (i) => ['+X', '−X', '+Y', '−Y', '+Z', '−Z'][i]);
   choice('slice', Math.max(1, d >>> +$('mip').value), (i) => i);
@@ -168,6 +171,9 @@ function layout() {
   if ($('mode').selectedOptions[0]?.disabled) $('mode').value = 'side';
   const mode = dual ? $('mode').value : '';
   stage.className = mode;
+  stage.classList.toggle('pair', dual);
+  for (const [i, pane] of panes.entries())
+    pane.dataset.label = (i ? 'B' : 'A') + ' · ' + (frames[i]?.meta.name || '');
   stage.classList.toggle('check', $('checker').checked);
   $('comparison').hidden = !dual;
   $('mark').hidden = !same || !['side', 'stack'].includes(mode);
@@ -274,6 +280,11 @@ function response({ data }) {
   }
   busy = false;
   if (data.error) {
+    if (pending) {
+      pending = false;
+      update();
+      return;
+    }
     status(data.error, true);
     return;
   }
@@ -283,7 +294,7 @@ function response({ data }) {
   controls();
   $('details').textContent = frames
     .map(
-      ({ meta, w, h }, i) =>
+      ({ meta, w, h, key }, i) =>
         String.fromCharCode(65 + i) +
         ' · ' +
         meta.name +
@@ -294,7 +305,9 @@ function response({ data }) {
         ' · ' +
         meta.format +
         '\n' +
-        (meta.srgb ? 'sRGB' : 'Linear'),
+        (meta.srgb ? 'sRGB' : 'Linear') +
+        (meta.float ? ' · float' : ' · 8-bit') +
+        (frames.length > 1 && key ? '\nMip/layer/face/Z ' + key : ''),
     )
     .join('\n');
   frames.forEach(({ w, h, pixels }, i) => {
@@ -303,6 +316,11 @@ function response({ data }) {
     c.height = h;
     c.getContext('2d').putImageData(new ImageData(pixels, w, h), 0, 0);
   });
+  for (const frame of frames) delete frame.pixels;
+  if (frames.length === 1) {
+    canvases[1].width = 0;
+    canvases[1].height = 0;
+  }
   histogram(frames[0].hist);
   resize();
   inspect(pin || hover);
@@ -318,10 +336,18 @@ async function start() {
   const blob = URL.createObjectURL(new Blob([await res.text()], { type: 'text/javascript' }));
   window.addEventListener('message', ({ data }) => {
     if (data.error) {
+      worker?.terminate();
+      worker = null;
+      $('single').hidden = false;
       status(data.error, true);
       return;
     }
     if (!data.files) return;
+    pin = hover = null;
+    $('unpin').hidden = true;
+    $('sample').textContent = '';
+    $('coords').textContent = 'Click to pin';
+    $('chip').style.background = 'transparent';
     $('history').hidden = !data.git;
     $('single').hidden = data.files.length < 2;
     for (const id of ['mip', 'layer', 'face', 'slice']) $(id).value = 0;

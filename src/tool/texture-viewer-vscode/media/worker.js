@@ -22,7 +22,7 @@ let images = [],
   modulePromise;
 async function open(file, url) {
   const ext = file.name.split('.').pop().toLowerCase();
-  let kind = kinds[ext];
+  const kind = Object.hasOwn(kinds, ext) ? kinds[ext] : 0;
   const bytes = new Uint8Array(file.buffer);
   if (new TextDecoder().decode(bytes.subarray(0, 43)).startsWith('version https://git-lfs.github.com'))
     throw Error('Git LFS pointer. Fetch the image content first.');
@@ -56,6 +56,7 @@ function select(img, selection) {
   if (!img.wasm) return;
   const { wasm, kind, name } = img;
   let [m, l, f, z] = selection;
+  if (!img.meta && (m || l || f || z)) select(img, [0, 0, 0, 0]);
   if (img.meta) {
     const [, , depth, levels, layers, faces] = img.meta.shape;
     m = Math.min(m, levels - 1);
@@ -151,7 +152,11 @@ function compare([a, b], frames, options) {
     changed++;
     if (options.mode === 'heat') {
       const t = Math.min(1, Math.sqrt(delta));
-      frames[0].pixels.set([255 * Math.min(1, t * 2), 255 * (1 - t), 0, 255], i);
+      const p = frames[0].pixels;
+      p[i] = 255 * Math.min(1, t * 2);
+      p[i + 1] = 255 * (1 - t);
+      p[i + 2] = 0;
+      p[i + 3] = 255;
     } else if (options.mode === 'binary' || options.highlight) {
       for (const f of frames) {
         f.pixels[i] = 255;

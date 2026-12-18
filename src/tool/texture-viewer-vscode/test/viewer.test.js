@@ -60,11 +60,23 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     );
     await page.waitForFunction(
       (name) =>
-        document.querySelector('#details').textContent.includes(name) || document.querySelector('.error'),
+        document.querySelector('#details').textContent.includes(name) ||
+        (document.querySelector('.error') &&
+          !document.querySelector('#status').textContent.includes('broken.dds')),
       files[0][0],
       { timeout: 5000 },
     );
     assert.equal(await page.locator('.error').count(), 0, await page.locator('#status').textContent());
+  }
+
+  for (const file of [
+    'texture/red.png',
+    'texture/purewhite.bmp',
+    'texture/ground.jpg',
+    'dolphin/caust08.tga',
+  ]) {
+    await send([path.basename(file), [...fs.readFileSync('../../../media/' + file)]]);
+    assert.ok(await page.locator('#a').evaluate((c) => c.width > 0 && c.height > 0));
   }
   const cube = fs.readFileSync('../../../media/texture/cube1.dds');
   await send(['cube.dds', [...cube]]);
@@ -130,4 +142,13 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.setViewportSize({ width: 430, height: 640 });
   await page.reload();
   await page.waitForSelector('body.bottom');
+  await page.waitForFunction(() => window.ready === 'ready');
+  await page.evaluate(() =>
+    window.postMessage({ files: [{ name: 'broken.dds', buffer: new ArrayBuffer(1) }] }, '*'),
+  );
+  await page.waitForSelector('#status.error');
+  await page.evaluate(() => document.getElementById('reload').click());
+  await page.waitForFunction(() => window.ready === 'reload');
+  await send(['recovered.dds', [...cube]]);
+  assert.equal(await page.locator('#a').evaluate((c) => c.width), 16);
 });

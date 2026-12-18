@@ -225,3 +225,28 @@ input:focus-visible {
 #stats {
   font: 12px/1.5 var(--vscode-editor-font-family, monospace);
 }
+
+.pair .pane::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  max-width: 80%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  padding: 4px 8px;
+  color: white;
+  background: #151515ce;
+  border-radius: 3px;
+  pointer-events: none;
+}
+.pair.wipe .pane:nth-child(2)::after {
+  left: auto;
+  right: 8px;
+}
+.pair.binary .pane::after,
+.pair.heat .pane::after {
+  content: 'A + changes';
+}
