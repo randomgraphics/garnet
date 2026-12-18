@@ -434,6 +434,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     await controls.evaluate((el) => (el.scrollTop = 0));
   }
   await checkSharedInspector();
+  assert.equal(await page.textContent('#delta'), 'Difference (RGBA)  0  0  1  0');
   const pinned = await readings.allTextContents();
   const [first, secondReading] = await Promise.all([
     readings.first().boundingBox(),
@@ -459,6 +460,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     document.querySelector('#sample').textContent.includes('b.ppm · RGBA decoded'),
   );
   assert.match(await page.textContent('#sample'), /R\s+255\s+0xFF\s+1\.000000/);
+  assert.equal(await page.textContent('#delta'), 'Difference (RGBA)  0  0  0  0');
   assert.match(await page.textContent('#stats'), /1 \/ 2 changed/);
   await page.selectOption('#mode', 'stack');
   await page.waitForFunction(
@@ -521,8 +523,19 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   assert.equal(await page.isVisible('#b'), true);
   assert.equal(await page.getAttribute('#flip .filename', 'title'), '/textures/0/a.ppm');
   await page.setViewportSize({ width: 1500, height: 1400 });
-  assert.ok((await page.locator('#imageControls').boundingBox()).height <= 150);
-  assert.ok((await page.locator('#stage').boundingBox()).height >= 1080);
+  const packed = await page.locator('#imageControls').evaluate((controls) => {
+    const panel = controls.parentElement;
+    const before = panel.offsetHeight;
+    controls.style.alignItems = 'start';
+    const tallest = Array.from(controls.children).sort((a, b) => b.offsetHeight - a.offsetHeight)[0];
+    const excess = controls.clientHeight - tallest.offsetHeight;
+    tallest.style.paddingBottom = '80px';
+    const growth = panel.offsetHeight - before;
+    tallest.style.removeProperty('padding-bottom');
+    controls.style.removeProperty('align-items');
+    return { excess, growth, restored: panel.offsetHeight === before };
+  });
+  assert.deepEqual(packed, { excess: 0, growth: 72, restored: true });
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.uncheck('#grid');
   assert.equal(await page.isVisible('#compare'), false);

@@ -1,7 +1,7 @@
 # Task: Ship Garnet Texture Viewer for VS Code
 
 ## Overview
-Branch wip/texture-viewer. Version 1.3.3 installed and verified in Windows x64 VS Code Default and Agents profiles. Version 1.1.0 also checked in a disposable profile. CIT viewer suite and lint passed. Coverage is partial (1014/1037 catalog entries). Remaining gaps in formats.md, broader engine failures below, Linux/macOS/ARM64 and browser-host runs outstanding. Waiting for publisher login and user sign-off.
+Branch wip/texture-viewer. Version 1.3.4 installed and verified in Windows x64 VS Code Default and Agents profiles. Version 1.1.0 also checked in a disposable profile. CIT viewer suite and lint passed. Coverage is partial (1014/1037 catalog entries). Remaining gaps in formats.md, broader engine failures below, Linux/macOS/ARM64 and browser-host runs outstanding. Waiting for publisher login and user sign-off.
 ---
 ## Goals
 17. Draw an XOR pixel grid when zoomed in, add a persistent disable control, and dock below by default without overriding saved positions.
@@ -30,7 +30,8 @@ Branch wip/texture-viewer. Version 1.3.3 installed and verified in Windows x64 V
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 4.19 image click selects its controls. Verified side, stack, wipe, toggle, margin clicks, pan and 318 px bottom cap. All 20 viewer CIT tests passed. Both local profiles list 1.3.3. Awaiting sign-off.
+Last completed: 4.20 packed panel sizing and explicit RGBA difference. Verified control growth and shrinkage, both docks, hover and pinned values in Edge. All 20 viewer tests passed. Default and Agents list 1.3.4. Awaiting sign-off.
+Phase 4.19 image click selects its controls. Verified side, stack, wipe, toggle, margin clicks, pan and 318 px bottom cap. All 20 viewer CIT tests passed. Both local profiles list 1.3.3. Awaiting sign-off.
 Phase 4.17 active tab uses one control set. Removed Unpin, aligned inspector columns and verified both docks. All 20 viewer CIT tests passed. Installed editor test passed on retry after a fresh profile did not open the fixture. Default and Agents profiles verified at 1.3.2. Awaiting sign-off.
 Phase 4.16 partial improvement. In the isolated Explorer test with cube BMPs, dark samples dropped from about 130–220 ms to 50–95 ms. Separate webviews still have a startup gap. Host tests verify bounded preview and LFS fallback.
 Phase 4.15 shared inspector verified below independently scrollable controls in both docks. All 20 viewer tests passed.
@@ -66,8 +67,8 @@ Phase 3.1: All 18 viewer CIT tests passed. Edge screenshot confirmed RGB inversi
 Phase 4.18: White-only control in disposable Windows VS Code flashed on all five switches between the six cube BMPs, about 51–67 ms (white 255 to 19 to 255). Repeatable script also passed with empty BMP files. The editor releases the previous webview before resolving the next one.
 In progress: 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
-Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.3.3.vsix (generated locally, ignored by Git)
-SHA-256: C4690C2B5145F5591E492A6C5239D622E030BACC9B7EC9D9981BC707F1309D04
+Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.3.4.vsix (generated locally, ignored by Git)
+SHA-256: B56F12F0D3B44A8C6EE4ABF75E482DED2FD7F993ACD7B9B7708406799F6E9CAD
 Resume: Confirm the authorized publisher, change package.json if needed, rerun npm run package and isolated installation, then publish the tested VSIX and verify the listing. Keep task active pending sign-off.
 --- END PROGRESS ---
 --- REFERENCE ---
@@ -192,5 +193,8 @@ Phase 4: Channel inspection and help
   Task 4.19: Activate the clicked image tab and cap unused vertical space in the bottom dock
     Verify: Click through side, stacked, wipe and toggle layouts, pan, check active settings and shared pin. Verify dock height on tall and short screens and run viewer CIT.
     Commit: "fix(viewer): select the clicked image and limit bottom panel height"
+  Task 4.20: Pack the panel around its controls and clarify the shared RGBA difference
+    Verify: Measure natural height, growth and clipping in Edge. Check hover and pinned differences and both docks. Run viewer CIT and install.
+    Commit: "fix(viewer): size the panel to its packed controls and label differences"
 --- SUMMARY OF FILES TO TOUCH ---
 src/tool/texture-viewer-vscode and agent/workspace/texture-viewer

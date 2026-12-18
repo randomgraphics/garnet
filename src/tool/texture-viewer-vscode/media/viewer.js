@@ -643,7 +643,7 @@ function response({ data }) {
     if (data.samples.length === 2 && data.samples.every(Boolean)) {
       const [a, b] = data.samples;
       delta.append(
-        'Δ RGBA  ',
+        'Difference (RGBA)  ',
         a
           .map((v, i) =>
             Number(

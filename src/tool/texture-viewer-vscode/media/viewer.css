@@ -79,25 +79,20 @@ aside {
   flex: none;
   display: grid;
   grid-template-columns: minmax(240px, 1fr);
-  grid-template-rows: 36px minmax(96px, 1fr) 180px;
+  grid-template-rows: max-content minmax(5lh, max-content) max-content;
+  align-content: start;
   width: min(260px, 70vw);
   overflow: auto;
   background: var(--surface);
   border-left: 1px solid var(--line);
-}
-.side aside:has(#files.dual) {
-  grid-template-rows: 36px minmax(96px, 1fr) 280px;
 }
 .bottom main {
   flex-direction: column;
 }
 .bottom aside {
   width: 100%;
-  /* Reserve a compact controls row on tall screens instead of expanding
-     it with the viewport. The inspector never participates in sizing. */
-  height: min(44vh, 318px);
+  max-height: 50vh;
   grid-template-columns: minmax(384px, 1fr);
-  grid-template-rows: 36px minmax(96px, 1fr) 132px;
   border-top: 1px solid var(--line);
 }
 #files {
@@ -254,6 +249,10 @@ h2 {
   grid-template-columns: minmax(0, 1fr);
   font-size: 11px;
   line-height: 1.25;
+  /* Reserve a sample heading and five table rows even before the first hover. */
+  --component-line: 13px;
+  --reading: calc(1lh + 3px + 5 * var(--component-line));
+  grid-template-rows: var(--reading);
   gap: 8px;
   font-variant-numeric: tabular-nums;
 }
@@ -264,6 +263,9 @@ h2 {
 .bottom .reading + .reading {
   border-left: 1px solid var(--line);
   padding-left: 12px;
+}
+.side #files.dual ~ #texels #sample {
+  grid-template-rows: var(--reading) calc(var(--reading) + 7px);
 }
 .side .reading + .reading {
   border-top: 1px solid var(--line);
@@ -279,7 +281,7 @@ h2 {
   max-width: 310px;
   border-collapse: collapse;
   font: inherit;
-  line-height: 13px;
+  line-height: var(--component-line);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -336,12 +338,13 @@ h2 {
 
 #delta {
   font: 11px/1.35 var(--vscode-editor-font-family, monospace);
-  white-space: pre-wrap;
+  white-space: nowrap;
+  overflow: auto;
+  max-width: 100%;
 }
-#delta:empty {
-  display: none;
-}
-.side #delta {
+.side #files.dual ~ #texels #delta {
+  min-height: 1lh;
+  box-sizing: content-box;
   margin-top: 6px;
   border-top: 1px solid var(--line);
   padding-top: 4px;
