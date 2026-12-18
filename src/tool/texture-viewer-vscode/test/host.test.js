@@ -30,7 +30,7 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
       fs: {
         stat: async () => ({ size: source?.length || 0 }),
         readFile: async (u) => {
-          if (u.path === 'media/index.html') return fs.readFileSync(u.path);
+          if (['media/index.html', 'media/viewer.css'].includes(u.path)) return fs.readFileSync(u.path);
           if (!source) throw Error('File missing');
           return delayed || source;
         },
@@ -70,6 +70,8 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
       return vscode;
     },
     TextDecoder,
+    crypto: require('node:crypto').webcrypto,
+    btoa,
     clearTimeout,
     setTimeout,
   });
@@ -134,6 +136,22 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
   assert.equal(posted.at(-1).files.length, 1);
   dispose();
   assert.deepEqual(handlers, {});
+  const provider = registered['garnet.image'];
+  const bmp = { ...uri('dir/image.bmp'), scheme: 'file', fsPath: 'dir/image.bmp' };
+  source = Buffer.from([66, 77, 1, 2]);
+  const openPreview = async () => {
+    const doc = provider.openCustomDocument(bmp);
+    await provider.resolveCustomEditor(doc, { webview: view, onDidDispose: (cb) => (dispose = cb) });
+    dispose();
+    return view.html;
+  };
+  const html = await openPreview();
+  assert.ok(html.includes('data:image/bmp;base64,' + source.toString('base64')));
+  assert.match(html, /<style nonce="[0-9a-f]{32}">/);
+  source = Buffer.alloc(256 * 1024 + 1);
+  assert.ok(!(await openPreview()).includes('id="preview"'));
+  source = Buffer.from('version https://git-lfs.github.com/spec/v1');
+  assert.ok(!(await openPreview()).includes('id="preview"'));
 });
 
 test('diagnostic logs retain only two bounded files and coalesce repeated failures', async () => {

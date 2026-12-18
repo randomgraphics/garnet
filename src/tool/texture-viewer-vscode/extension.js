@@ -2,7 +2,7 @@ const vscode = require('vscode');
 const { workspace, window, Uri } = vscode;
 const limit = 256 * 1024 * 1024;
 
-async function activate(context, git, diagnostics) {
+async function activate(context, git, diagnostics, random = globalThis.crypto) {
   const root = Uri.joinPath(context.extensionUri, 'media');
   const pick = async (title) =>
     (await window.showOpenDialog({ title, canSelectMany: false, canSelectFolders: false }))?.[0];
@@ -76,8 +76,23 @@ async function activate(context, git, diagnostics) {
     });
     view.html = await html(view, 'overview.html');
   });
+  const templates = new Map();
+  function template(file) {
+    if (!templates.has(file))
+      templates.set(
+        file,
+        workspace.fs
+          .readFile(Uri.joinPath(root, file))
+          .then((bytes) => new TextDecoder().decode(bytes))
+          .catch((error) => {
+            templates.delete(file);
+            throw error;
+          }),
+      );
+    return templates.get(file);
+  }
   async function html(view, file) {
-    const text = new TextDecoder().decode(await workspace.fs.readFile(Uri.joinPath(root, file)));
+    const text = await template(file);
     return text
       .replaceAll('@root', () => view.asWebviewUri(root).toString())
       .replaceAll('@source', () => view.cspSource)
@@ -255,12 +270,48 @@ async function activate(context, git, diagnostics) {
       await createView(panel, uri, null, { w, h, start, format });
     }),
   );
+  // Explorer creates a new webview for every file. Give its first HTML paint
+  // a browser-decodable image without waiting for the full texture worker.
+  async function preview(uri) {
+    const mime = new Map([
+      ['bmp', 'bmp'],
+      ['png', 'png'],
+      ['jpg', 'jpeg'],
+      ['jpeg', 'jpeg'],
+      ['webp', 'webp'],
+      ['gif', 'gif'],
+      ['avif', 'avif'],
+    ]).get(extensionOf(uri));
+    if (!mime || uri.scheme !== 'file') return '';
+    try {
+      const cap = 256 * 1024;
+      if ((await workspace.fs.stat(uri)).size > cap) return '';
+      const bytes = await workspace.fs.readFile(uri);
+      if (
+        bytes.length > cap ||
+        new TextDecoder().decode(bytes.subarray(0, 43)).startsWith('version https://git-lfs.github.com')
+      )
+        return '';
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 8192)
+        binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      return 'data:image/' + mime + ';base64,' + btoa(binary);
+    } catch {
+      return '';
+    }
+  }
   const provider = {
     openCustomDocument(uri) {
-      return { uri, dispose() {} };
+      // Read the bundled resources in parallel with the first small preview.
+      void template('index.html').catch(() => {});
+      void template('viewer.css').catch(() => {});
+      const initial = preview(uri);
+      return { uri, initial, dispose() {} };
     },
     resolveCustomEditor(doc, panel) {
-      return createView(panel, doc.uri);
+      const initial = doc.initial;
+      doc.initial = undefined;
+      return createView(panel, doc.uri, null, null, initial);
     },
   };
   for (const type of ['garnet.texture', 'garnet.image']) {
@@ -272,7 +323,7 @@ async function activate(context, git, diagnostics) {
     );
   }
 
-  async function createView(panel, uri, other, raw) {
+  async function createView(panel, uri, other, raw, initial) {
     const view = panel.webview;
     view.options = { enableScripts: true, localResourceRoots: [root] };
     const disposables = [];
@@ -356,7 +407,15 @@ async function activate(context, git, diagnostics) {
         if (m?.action === 'dock') await context.globalState.update('bottom', m.bottom === true);
       }),
     );
-    view.html = await html(view, 'index.html');
+    const [page, css, src] = await Promise.all([html(view, 'index.html'), template('viewer.css'), initial]);
+    // Only bundled CSS is inlined. The source is a bounded base64 raster, never a path or markup.
+    const nonce = Array.from(random.getRandomValues(new Uint8Array(16)), (n) =>
+      n.toString(16).padStart(2, '0'),
+    ).join('');
+    view.html = page
+      .replace('style-src ' + view.cspSource, () => 'style-src ' + view.cspSource + " 'nonce-" + nonce + "'")
+      .replace(/<link rel="stylesheet"[^>]+>/, () => '<style nonce="' + nonce + '">' + css + '</style>')
+      .replace('<!--preview-->', () => (src ? '<img id="preview" alt="" src="' + src + '">' : ''));
   }
 }
 module.exports = { activate };

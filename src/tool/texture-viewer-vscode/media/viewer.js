@@ -655,6 +655,7 @@ function response({ data }) {
   const firstRender = !frames.length;
   frames = data.frames;
   if (firstRender) {
+    $('preview')?.remove();
     buildTabs();
     selectTab(0);
   } else controls();
