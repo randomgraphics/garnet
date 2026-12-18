@@ -167,17 +167,17 @@ aside {
 #hist {
   display: block;
 }
-#display .overlays {
+#tools .overlays {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0 6px;
 }
-#display input[type='checkbox'],
+#tools input[type='checkbox'],
 #mark input {
   margin: 0;
 }
-#display .overlays label {
+#tools .overlays label {
   gap: 4px;
 }
 #hist {
@@ -188,9 +188,30 @@ aside {
 .axis {
   font-variant-numeric: tabular-nums;
 }
-#mode,
-#space {
+#mode {
   min-width: 48%;
+}
+#display label {
+  flex-wrap: nowrap;
+}
+#display label select {
+  min-width: 0;
+  flex: 1;
+  max-width: 60%;
+}
+#display label:has(#tone) {
+  white-space: nowrap;
+}
+.exposure input {
+  min-width: 0;
+  flex: 1;
+}
+#stops {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#tools .overlays label {
+  margin: 0 0 5px;
 }
 #mode {
   width: 100%;

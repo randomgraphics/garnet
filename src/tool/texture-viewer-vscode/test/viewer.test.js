@@ -358,16 +358,35 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
       ['Gamma 2.2', 'Treat input pixels as encoded in RGB with a gamma of 2.2.'],
     ],
   );
+  assert.equal(await page.locator('#tools #checker, #tools #grid').count(), 2);
+  await page.selectOption('#tone', 'extended');
+  await page.fill('#white', '3');
+  await page.press('#white', 'Enter');
+  await page.selectOption('#output', 'gamma');
+  await page.fill('#gamma', '1.8');
+  await page.press('#gamma', 'Enter');
   await page.selectOption('#space', 'gamma');
   await page.selectOption('#view', 'R8 G8 B8 A8 UINT');
   await page.waitForFunction(() => document.querySelector('#details').textContent.includes('UINT'));
   await page.locator('#fileTab1').press('ArrowLeft');
   assert.equal(await page.inputValue('#mip'), '2');
+  assert.equal(await page.inputValue('#tone'), 'linear');
+  assert.equal(await page.inputValue('#output'), 'srgb');
+  assert.equal(await page.isVisible('#white'), false);
+  assert.equal(await page.isVisible('#gamma'), false);
   assert.equal(await page.inputValue('#space'), 'auto');
   assert.equal(await page.inputValue('#view'), '');
   await page.click('#fileTab1');
   assert.equal(await page.inputValue('#space'), 'gamma');
+  assert.equal(await page.inputValue('#white'), '3');
+  assert.equal(await page.inputValue('#gamma'), '1.8');
+  assert.equal(await page.isVisible('#white'), true);
+  assert.equal(await page.isVisible('#gamma'), true);
   assert.equal(await page.inputValue('#view'), 'R8 G8 B8 A8 UINT');
+  await page.click('#reset');
+  assert.equal(await page.inputValue('#tone'), 'linear');
+  assert.equal(await page.inputValue('#output'), 'srgb');
+  assert.equal(await page.inputValue('#gamma'), '2.2');
   await send(['same.ppm', pair], ['same.ppm', other]);
   assert.deepEqual(await page.locator('#files .filename').evaluateAll((nodes) => nodes.map((n) => n.title)), [
     '/textures/0/same.ppm',

@@ -4,7 +4,8 @@ const stage = $('stage'),
   canvases = [$('a'), $('b')],
   panes = canvases.map((c) => c.parentElement);
 const root = document.body.dataset.root;
-const settings = ['space', 'ev', 'checker'];
+const transforms = ['tone', 'white', 'output', 'gamma'];
+const settings = ['space', 'ev', 'checker', ...transforms];
 const state = api.getState() || {};
 for (const k of settings) if (k in state) $(k)[k === 'checker' ? 'checked' : 'value'] = state[k];
 
@@ -33,6 +34,11 @@ for (const el of document.querySelectorAll('label input, label select')) {
 }
 for (const el of document.querySelectorAll('h2'))
   el.title = el.parentElement.querySelector('[title]')?.title || el.textContent;
+function showTransformOptions() {
+  $('white').closest('label').hidden = $('tone').value !== 'extended';
+  $('gamma').closest('label').hidden = $('output').value !== 'gamma';
+}
+showTransformOptions();
 let decoder,
   worker,
   frames = [],
@@ -374,6 +380,10 @@ function currentDisplay() {
     channel: state.channel,
     space: $('space').value,
     ev: +$('ev').value,
+    tone: $('tone').value,
+    white: +$('white').value,
+    output: $('output').value,
+    gamma: +$('gamma').value,
     checker: $('checker').checked,
     grid: $('grid').checked,
   };
@@ -384,6 +394,8 @@ function selectTab(i) {
   const display = perImage[i].display;
   setChannels(display.channel);
   $('space').value = display.space;
+  for (const key of transforms) $(key).value = display[key];
+  showTransformOptions();
   $('ev').value = display.ev;
   $('stops').textContent = display.ev + ' EV';
   $('checker').checked = display.checker;
@@ -534,7 +546,20 @@ function update() {
   busy = true;
   worker.postMessage(renderRequest(perImage));
 }
-for (const k of settings) $(k).oninput = () => update();
+for (const k of settings) {
+  const el = $(k);
+  if (el.type === 'number') {
+    // Keep partial decimal edits out of persisted state and the renderer.
+    el.onchange = () => {
+      el.value = Math.max(+el.min, Math.min(+el.max, Number(el.value || el.defaultValue)));
+      update();
+    };
+  } else
+    el.oninput = () => {
+      showTransformOptions();
+      update();
+    };
+}
 for (const [index, k] of dimensions.entries())
   $(k).onchange = () => {
     const el = $(k);
@@ -544,6 +569,10 @@ for (const [index, k] of dimensions.entries())
     update();
   };
 $('reset').onclick = () => {
+  $('tone').value = 'linear';
+  $('output').value = 'srgb';
+  for (const key of ['white', 'gamma']) $(key).value = $(key).defaultValue;
+  showTransformOptions();
   $('ev').value = 0;
   $('space').value = 'auto';
   setChannels('rgba');

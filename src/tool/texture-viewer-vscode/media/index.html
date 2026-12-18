@@ -58,6 +58,20 @@
               </div>
             </div>
 
+            <div class="overlays">
+              <label
+                ><input
+                  id="checker"
+                  title="Show transparency over alternating gray squares."
+                  type="checkbox"
+                  checked
+                />
+                Checkerboard</label
+              ><label title="Invert texel boundaries at 800% zoom and above"
+                ><input id="grid" title="Invert texel boundaries at 800% zoom or above." type="checkbox" />
+                Pixel grid</label
+              >
+            </div>
             <div id="status" title="Viewing shortcuts, loading progress and errors." role="status">
               Loading…
             </div>
@@ -102,7 +116,10 @@
           </section>
           <section id="display">
             <h2>
-              Display<button id="reset" title="Restore RGBA, automatic input and zero exposure.">
+              Display<button
+                id="reset"
+                title="Restore RGBA, automatic input, zero exposure, linear tone mapping and sRGB output."
+              >
                 Reset
               </button>
             </h2>
@@ -117,33 +134,78 @@
                 </option>
               </select></label
             >
-            <label
-              >Exposure <output id="stops" title="Current exposure adjustment in stops.">0 EV</output></label
+            <label class="exposure"
+              >Exposure
+              <input
+                aria-label="Exposure"
+                id="ev"
+                title="Adjust RGB brightness. Each additional stop doubles intensity."
+                type="range"
+                min="-16"
+                max="16"
+                step=".25"
+                value="0"
+              />
+              <output id="stops" title="Current exposure adjustment in stops.">0 EV</output></label
             >
-            <input
-              aria-label="Exposure"
-              id="ev"
-              title="Adjust RGB brightness. Each additional stop doubles intensity."
-              type="range"
-              min="-16"
-              max="16"
-              step=".25"
-              value="0"
-            />
-            <div class="overlays">
-              <label
-                ><input
-                  id="checker"
-                  title="Show transparency over alternating gray squares."
-                  type="checkbox"
-                  checked
-                />
-                Checkerboard</label
-              ><label title="Invert texel boundaries at 800% zoom and above"
-                ><input id="grid" title="Invert texel boundaries at 800% zoom or above." type="checkbox" />
-                Pixel grid</label
+            <label>
+              Tone mapping
+              <select id="tone" title="Map linear RGB after exposure and before output encoding.">
+                <option
+                  value="linear"
+                  title="Clip values outside the display range without compressing highlights."
+                >
+                  Linear
+                </option>
+                <option value="reinhard" title="Compress bright RGB values smoothly toward white.">
+                  Reinhard
+                </option>
+                <option value="extended" title="Choose the linear intensity that maps to white.">
+                  Extended Reinhard
+                </option>
+                <option value="aces" title="Use the Narkowicz approximation of the ACES filmic curve.">
+                  ACES
+                </option>
+                <option
+                  value="filmic"
+                  title="Apply the Uncharted 2 filmic curve with a soft highlight roll-off."
+                >
+                  Filmic
+                </option>
+              </select></label
+            >
+            <label hidden
+              >White point<input
+                id="white"
+                type="number"
+                min="0.1"
+                max="20"
+                step="0.1"
+                value="4"
+                title="Linear intensity after exposure that maps to white in Extended Reinhard (0.1 to 20)."
+            /></label>
+            <label
+              >Output<select
+                id="output"
+                title="Encode the displayed RGB values after tone mapping. Alpha stays linear."
               >
-            </div>
+                <option value="srgb" title="Encode the result for an sRGB display.">sRGB</option>
+                <option value="linear" title="Send linear RGB values directly to the preview.">Linear</option>
+                <option value="gamma" title="Raise each mapped RGB value to the inverse of the chosen gamma.">
+                  Custom gamma
+                </option>
+              </select></label
+            >
+            <label hidden
+              >Gamma<input
+                id="gamma"
+                type="number"
+                min="0.1"
+                max="4"
+                step="0.05"
+                value="2.2"
+                title="Output gamma from 0.1 to 4. Higher values brighten midtones without changing input decoding."
+            /></label>
           </section>
           <section id="luminance">
             <h2>Luminance</h2>
