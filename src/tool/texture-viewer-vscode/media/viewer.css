@@ -117,18 +117,28 @@ aside {
   background: var(--vscode-tab-activeBackground, #7772);
   border-bottom-color: var(--accent);
 }
+.side #files,
 .side #imageControls {
   min-width: 240px;
 }
 .bottom #imageControls {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(186px, 1fr);
+  grid-template-columns: minmax(180px, 1fr) minmax(210px, 1.15fr) minmax(190px, 1fr) minmax(
+      175px,
+      1fr
+    ) minmax(155px, 1fr);
   align-items: start;
 }
 
+.bottom #files.dual + #imageControls {
+  grid-template-columns: minmax(174px, 1fr) minmax(384px, 2fr) minmax(153px, 0.9fr) minmax(190px, 1fr) minmax(
+      165px,
+      1fr
+    ) minmax(148px, 0.9fr);
+}
 section {
-  padding: 10px;
+  padding: 9px;
   min-width: 0;
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
@@ -150,10 +160,58 @@ h2 {
   white-space: pre-line;
 }
 #sample {
-  white-space: pre;
-  overflow-x: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   font-size: 11px;
+  line-height: 1.35;
+  gap: 8px;
   font-variant-numeric: tabular-nums;
+}
+.bottom #files.dual + #imageControls #sample {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.reading {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sampleHead,
+.texelHeading {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+.sampleHead {
+  margin-bottom: 3px;
+}
+.sampleHead .filename {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.texelHeading {
+  min-height: 24px;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+.texelHeading h2 {
+  margin: 0 4px 0 0;
+}
+#coords {
+  font-size: 11px;
+  text-transform: none;
+}
+#unpin {
+  font-size: 11px;
+  padding: 2px 5px;
+  margin-left: auto;
+}
+.delta {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+  white-space: pre-wrap;
 }
 #zoom {
   padding: 0 5px;
@@ -209,25 +267,15 @@ select:focus-visible,
 input:focus-visible {
   outline: 1px solid var(--accent);
 }
-#chip {
-  width: 32px;
-  height: 16px;
+.chip {
+  flex: none;
+  width: 13px;
+  height: 13px;
   border: 1px solid var(--line);
 }
 .error {
   color: var(--vscode-errorForeground, #fa8072);
 }
-@media (max-width: 460px) {
-  section {
-    padding: 8px;
-  }
-
-  button,
-  select {
-    padding: 3px;
-  }
-}
-
 #stage.stack {
   flex-direction: column;
 }

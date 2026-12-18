@@ -82,6 +82,19 @@
               Loading…
             </div>
           </section>
+          <section id="texels">
+            <div class="texelHeading">
+              <h2>Texel</h2>
+              <div id="coords" title="Texel coordinates from the top left, starting at zero.">
+                Click to pin
+              </div>
+              <button hidden id="unpin" title="Resume sampling under the pointer (Escape).">Unpin</button>
+            </div>
+            <div
+              id="sample"
+              title="Source or decoded values before display adjustments. Int is decimal, Hex shows the bits and Norm is the normalized value."
+            ></div>
+          </section>
           <section id="comparison" hidden>
             <h2>Compare</h2>
             <select
@@ -234,18 +247,6 @@
             <div class="axis" title="Exposure stops relative to luminance 1">
               <span>−16</span><span>0</span><span>+16 EV</span>
             </div>
-          </section>
-          <section>
-            <h2>
-              Texel
-              <span id="chip" title="Preview the sampled RGB from the first image before exposure."></span>
-            </h2>
-            <div id="coords" title="Texel coordinates from the top left, starting at zero.">Click to pin</div>
-            <div
-              id="sample"
-              title="Source or decoded values before display adjustments. Int is decimal, Hex shows the bits and Norm is the normalized value."
-            ></div>
-            <button hidden id="unpin" title="Resume sampling under the pointer (Escape).">Unpin</button>
           </section>
         </div>
       </aside>

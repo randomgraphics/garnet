@@ -488,19 +488,34 @@ function response({ data }) {
   if (data.samples) {
     if (pin && String(pin) !== String(data.point)) return;
     $('coords').textContent = (pin ? 'Pinned ' : '') + '(' + data.point.join(', ') + ')';
-    const sample = $('sample');
-    sample.replaceChildren();
+    const samples = $('sample');
+    samples.replaceChildren();
     data.samples.forEach((v, i) => {
-      if (i) sample.append('\n');
-      if (data.samples.length > 1) sample.append(filename(i), ' · ');
+      const sample = document.createElement('div');
+      sample.className = 'reading';
+      samples.append(sample);
+      const head = document.createElement('div');
+      head.className = 'sampleHead';
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.title = 'Sampled RGB before exposure';
+      if (v)
+        chip.style.background =
+          'rgb(' +
+          v
+            .slice(0, 3)
+            .map((n) => n * (frames[i].meta.float ? 255 : 1))
+            .join(',') +
+          ')';
+      head.append(chip);
+      if (data.samples.length > 1) head.append(filename(i), ' · ');
+      sample.append(head);
       const rows = data.normalized[i];
       if (rows.length) {
         const channels = rows.map((row) => row.key).join('');
+        head.append(channels + (rows[0].decoded ? ' decoded' : ' source'));
         sample.append(
-          channels +
-            (rows[0].decoded ? ' decoded' : ' source') +
-            '\n' +
-            'Ch   Int    Hex      Norm\n' +
+          'Ch   Int    Hex      Norm\n' +
             rows
               .map(({ key, bits, integer, value }) => {
                 const hex = (integer < 0 ? integer + 2 ** bits : integer)
@@ -519,20 +534,22 @@ function response({ data }) {
               })
               .join('\n'),
         );
-      } else
-        sample.append(v ? 'RGBA\n' + v.map((n) => Number(n.toPrecision(9))).join('  ') : 'Outside image');
+      } else {
+        head.append(v ? 'RGBA' : 'Outside image');
+        if (v) sample.append(v.map((n) => Number(n.toPrecision(9))).join('  '));
+      }
       const values = data.native?.[i];
       if (values && values.length !== rows.length)
         sample.append('\n' + frames[i].meta.labels + ' source\n' + values.join('  '));
     });
     if (data.samples.length === 2 && data.samples.every(Boolean)) {
       const [a, b] = data.samples;
-      sample.append(
-        '\nΔ ',
-        filename(1),
-        ' − ',
-        filename(0),
-        ' (normalized)\n',
+      const delta = document.createElement('div');
+      delta.className = 'delta';
+      delta.title = 'Normalized RGBA difference · second image minus first';
+      samples.append(delta);
+      delta.append(
+        'Δ RGBA  ',
         a
           .map((v, i) =>
             Number(
@@ -542,15 +559,6 @@ function response({ data }) {
           .join('  '),
       );
     }
-    const v = data.samples[0];
-    $('chip').style.background = v
-      ? 'rgb(' +
-        v
-          .slice(0, 3)
-          .map((n) => n * (frames[0].meta.float ? 255 : 1))
-          .join(',') +
-        ')'
-      : 'transparent';
     return;
   }
   busy = false;
@@ -581,7 +589,7 @@ function response({ data }) {
     canvases[1].height = 0;
   }
   resize();
-  inspect(pin || hover);
+  inspect(pin || hover || (frames.length === 2 ? [0, 0] : null));
   status('Wheel to zoom  ·  Drag to pan  ·  Click to pin  ·  F to fit');
   if (pending) {
     pending = false;
@@ -617,7 +625,7 @@ async function start() {
     $('unpin').hidden = true;
     $('sample').textContent = '';
     $('coords').textContent = 'Click to pin';
-    $('chip').style.background = 'transparent';
+
     $('history').hidden = !data.git;
     $('single').hidden = data.files.length < 2;
     worker?.terminate();
