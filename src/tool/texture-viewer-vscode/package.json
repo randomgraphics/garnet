@@ -1,14 +1,25 @@
 {
   "name": "garnet-texture-viewer",
   "displayName": "Garnet Texture Viewer",
-  "description": "Inspect GPU textures and everyday images in VS Code. Explore cubemaps, 3D slices, mipmaps and array layers, read texels and compare Git revisions.",
+  "description": "GPU texture viewer, image viewer and image diff for VS Code. Inspect DDS, KTX2, cubemaps, mipmaps, 3D textures and HDR images. Compare pixels across Git revisions.",
   "publisher": "randomgraphics",
-  "version": "1.3.6",
+  "version": "1.3.7",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/randomgraphics/garnet.git",
     "directory": "src/tool/texture-viewer-vscode"
+  },
+  "homepage": "https://github.com/randomgraphics/garnet/tree/feature/texture-viewer/src/tool/texture-viewer-vscode#readme",
+  "bugs": {
+    "url": "https://github.com/randomgraphics/garnet/issues"
+  },
+  "galleryBanner": {
+    "color": "#191B36",
+    "theme": "dark"
+  },
+  "vsce": {
+    "baseImagesUrl": "https://raw.githubusercontent.com/randomgraphics/garnet/f0639b8cd9e7dffddefa508ac3ee8c1faa539872/src/tool/texture-viewer-vscode/"
   },
   "engines": {
     "vscode": "^1.85.0"
@@ -18,15 +29,34 @@
     "Other"
   ],
   "keywords": [
-    "dds",
-    "cubemap",
-    "mipmaps",
+    "texture viewer",
+    "image viewer",
+    "image preview",
     "image diff",
-    "ktx2",
+    "image comparison",
+    "pixel diff",
+    "git diff",
+    "git lfs",
+    "dds",
     "ktx",
-    "exr",
+    "ktx2",
+    "astc",
+    "bc7",
+    "cubemap",
+    "mipmap",
+    "3d texture",
+    "texture array",
+    "pixel inspector",
+    "pixel format",
+    "raw texture",
     "hdr",
-    "texture"
+    "openexr",
+    "exr",
+    "jpeg xl",
+    "jxl",
+    "tga",
+    "png",
+    "webp"
   ],
   "main": "./desktop.js",
   "browser": "./extension.js",
