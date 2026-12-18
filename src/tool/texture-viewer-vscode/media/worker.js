@@ -241,8 +241,7 @@ onmessage = async ({ data }) => {
       }
       img.meta.choices ??= Object.keys(gpu.views)
         .filter((k) => gpu.views[k].layout === img.meta.layout)
-        .sort()
-        .map((k) => [k, gpu.views[k].aliases.join(', ')]);
+        .sort();
     }
     const decoded = performance.now();
     const frames = images.map((i) => paint(i, data.options));

@@ -147,6 +147,10 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   );
   assert.equal(await page.textContent('#view0 option:checked'), 'Original · R8 G8 B8 A8 SNORM');
   assert.match(await page.textContent('#details'), /R8 G8 B8 A8 SNORM/);
+  const formatUI = await page
+    .locator('#details, #view0 option')
+    .evaluateAll((els) => els.map((el) => el.textContent + ' ' + el.title).join('\n'));
+  assert.doesNotMatch(formatUI, /DXGI|D3D9|Vulkan|Metal|\bGL\b/);
   await page.selectOption('#view0', 'R8 G8 B8 A8 UINT');
   await page.waitForFunction(
     () =>

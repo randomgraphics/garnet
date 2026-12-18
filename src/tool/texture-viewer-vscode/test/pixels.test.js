@@ -16,6 +16,7 @@ test('every advertised storage format decodes a bounded surface and rejects shor
 });
 test('API-independent formats preserve every mapped layout and interpretation', () => {
   const { views, catalog } = require('../formats');
+  assert.deepEqual(JSON.parse(fs.readFileSync('media/views.json', 'utf8')), Object.keys(views).sort());
   assert.equal(Object.values(views).flatMap((v) => v.aliases).length, Object.keys(catalog).length);
   for (const f of Object.values(catalog)) {
     const v = views[f.storage];

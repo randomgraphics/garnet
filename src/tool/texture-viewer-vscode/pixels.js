@@ -186,7 +186,7 @@ function armSurface(f, src, w, h, slice) {
 function decode(wasm, format, src, w, h, slice = 0) {
   if (!Number.isSafeInteger(w * h) || w < 1 || h < 1 || w > 32768 || h > 32768 || w * h > 67108864)
     throw Error('Invalid dimensions or surface exceeds 64 megapixels');
-  if (src.length < length(format, w, h)) throw Error('Truncated ' + format.key);
+  if (src.length < length(format, w, h)) throw Error('Truncated ' + format.storage);
   const f = format;
   if (f.fxt)
     return {

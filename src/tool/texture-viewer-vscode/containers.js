@@ -285,7 +285,6 @@ function render(img, m, l, f, z, view) {
     srgb: view ? chosen.srgb : texture.srgb,
     labels,
     source: format.storage,
-    alias: format.key,
     layout: format.layout,
   };
   return { w, h, raw, meta, inspect, normalized };
