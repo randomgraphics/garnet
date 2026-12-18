@@ -40,20 +40,12 @@
               >
             </div>
             <div class="actions">
-              <select
-                id="channel"
-                title="Choose a preset for display and comparison. One channel appears in grayscale."
-                aria-label="Channel"
+              <div
+                id="channels"
+                role="group"
+                aria-label="Active channels"
+                title="Select channels for display and comparison. A single channel appears in grayscale."
               >
-                <option value="rgba" title="Use all channels including transparency.">RGBA</option>
-                <option value="rgb" title="Ignore alpha and show opaque color.">RGB</option>
-                <option value="r" title="Show red in grayscale.">Red</option>
-                <option value="g" title="Show green in grayscale.">Green</option>
-                <option value="b" title="Show blue in grayscale.">Blue</option>
-                <option value="a" title="Show alpha in grayscale.">Alpha</option>
-                <option value="custom" disabled>Custom</option>
-              </select>
-              <div id="channels" role="group" aria-label="Active channels">
                 <label title="Include red in the display and comparison"
                   ><input type="checkbox" value="r" />R</label
                 ><label title="Include green in the display and comparison"

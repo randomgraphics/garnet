@@ -15,13 +15,8 @@ const checks = [...document.querySelectorAll('#channels input')];
 function setChannels(mask) {
   state.channel = mask;
   for (const box of checks) box.checked = mask.includes(box.value);
-  $('channel').value = [...$('channel').options].some((o) => o.value === mask) ? mask : 'custom';
 }
 setChannels(state.channel || 'rgba');
-$('channel').oninput = () => {
-  setChannels($('channel').value);
-  update();
-};
 for (const box of checks)
   box.onchange = () => {
     const mask = checks

@@ -458,11 +458,20 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.mouse.click(pos.x + pos.width * 0.75, pos.y + pos.height / 2);
   assert.equal(await selectedTab(), 'a.ppm');
   assert.equal(await page.locator('.pin:visible').count(), 0);
+  await page.click('#fileTab1');
   await page.uncheck('#channels input[value=b]');
   await page.waitForFunction(() => document.querySelector('#stats').textContent.startsWith('0 / 2'));
-  assert.equal(await page.inputValue('#channel'), 'custom');
+  assert.equal(await page.locator('#channel').count(), 0);
+  assert.deepEqual(
+    await page.locator('#channels input:checked').evaluateAll((boxes) => boxes.map((b) => b.value)),
+    ['r', 'g', 'a'],
+  );
+  await page.waitForFunction(
+    () => document.querySelector('#b').getContext('2d').getImageData(1, 0, 1, 1).data[2] === 0,
+  );
   await page.click('#reset');
   await page.waitForFunction(() => document.querySelector('#stats').textContent.startsWith('1 / 2'));
+  await page.click('#fileTab0');
   const pairBox = await page.locator('#a').boundingBox();
   await page.mouse.move(pairBox.x + pairBox.width / 4, pairBox.y + pairBox.height / 2);
   await page.waitForFunction(() =>
