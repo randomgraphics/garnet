@@ -1,7 +1,7 @@
 # Task: Ship Garnet Texture Viewer for VS Code
 
 ## Overview
-Branch feature/texture-viewer. Version 1.4.1 installed and verified in Windows x64 VS Code Default and Agents profiles. Version 1.1.0 also checked in a disposable profile. CIT viewer suite and lint passed. Coverage is partial (1014/1037 catalog entries). Remaining gaps in formats.md, broader engine failures below, Linux/macOS/ARM64 and browser-host runs outstanding. Waiting for publisher login and user sign-off.
+Branch feature/texture-viewer. Version 1.5.0 installed and verified in Windows x64 VS Code Default and Agents profiles. Version 1.1.0 also checked in a disposable profile. CIT viewer suite and lint passed. Coverage is partial (1014/1037 catalog entries). Remaining gaps in formats.md, broader engine failures below, Linux/macOS/ARM64 and browser-host runs outstanding. Waiting for publisher login and user sign-off.
 ---
 ## Goals
 17. Draw an XOR pixel grid when zoomed in, add a persistent disable control, and dock below by default without overriding saved positions.
@@ -30,7 +30,9 @@ Branch feature/texture-viewer. Version 1.4.1 installed and verified in Windows x
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 4.30–4.31 idle message and divider removed, controls aligned, channel colors matched, visibility and Linear/HDR scale restored across editors. 23 viewer CIT tests passed. Verified new editor state and installed VSIX on retry. Both local profiles list 1.4.1. Publication outstanding.
+Last completed: 4.32 Histogram, Waveform, RGB Parade and RGB Overlay with saved axis, mode and channel, updated README and offline Overview. 24 viewer CIT tests passed. Installed VSIX verified on second launch after first fixture failed to open. Both profiles list 1.5.0. Publication outstanding.
+Spatial benchmark (ms, median worker analysis only, horizontal/vertical): autumn_field_puresky_4k.exr 4096×2048 EV 1038/974, derived 3840×2160 sRGB 222/205, tiled 7680×4320 sRGB 808/758. No native 8K asset available. Before byte LUT: 819/876 HDR, 491/476 4K, 1937/2106 tiled 8K. HDR timing regressed on this run. Cache hits below 1 microsecond on final run. See development.md.
+Phase 4.30–4.31 idle message and divider removed, controls aligned, channel colors matched, visibility and Linear/HDR scale restored across editors. 23 viewer CIT tests passed. Verified new editor state and installed VSIX on retry. Both local profiles list 1.4.1. Publication outstanding.
 Phase 4.29 lower-left histogram overlay, synced Viewer checkbox, bin counts and label-free format selector. 23 viewer CIT tests passed. Both profiles list 1.4.0. Installed histogram smoke passed and the complete fresh profile test passed on second launch. Publication outstanding.
 Phase 4.27–4.28 compact inspector, optional histogram, exposure, five tone curves and separate output encoding. 22 viewer CIT tests passed including Python reference samples and per-image controls. Installed in both profiles. Disposable profile smoke passed on second launch after first launch failed to open the fixture. Publication outstanding.
 Phase 4.26 offline Overview with three screenshot examples. 21 viewer CIT tests passed. Verified 30 packaged tags, three bundled PNGs, both profiles and direct Command Palette launch. Installed VSIX smoke test passed on retry including LFS comparison, cube navigation, gallery and independent defaults. Publication outstanding.
@@ -72,10 +74,10 @@ Phase 2.3: 1.1.0 VSIX integrity and installation passed. Isolated VS Code on sec
 Remaining: See formats.md for unsupported PVRTC2, D24FS8, MULTI2, generic compressed GL, opaque resources and non-image tokens. Palette inspection is index-only. No full GPU conformance, Basis fixture, hosted CircleCI or other OS validation.
 Phase 3.1: All 18 viewer CIT tests passed. Edge screenshot confirmed RGB inversion at grid edges and intersections, unchanged interiors, disabled grid at 1:1, paired views and saved panel/visibility. VS Code lists 1.1.1 in current profile.
 Phase 4.18: White-only control in disposable Windows VS Code flashed on all five switches between the six cube BMPs, about 51–67 ms (white 255 to 19 to 255). Repeatable script also passed with empty BMP files. The editor releases the previous webview before resolving the next one.
-In progress: 4.32 spatial scopes. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. VSCE stopped at certificate validation for marketplace.visualstudio.com (myrouter.io). No upload.
+In progress: 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. VSCE stopped at certificate validation for marketplace.visualstudio.com (myrouter.io). No upload.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
-Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.4.1.vsix (generated locally, ignored by Git)
-SHA-256: B80F5F095930AE5ACBBA65CC234F5FF656535F127C9226529C270E178EE4CEDB
+Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.5.0.vsix (generated locally, ignored by Git)
+SHA-256: B1C67C0E2ED544E1AAFCBA3459E35FDB80719069FC7B41C9FCB8AE832E70F310
 Resume: Confirm the authorized publisher, change package.json if needed, rerun npm run package and isolated installation, then publish the tested VSIX and verify the listing. Keep task active pending sign-off.
 --- END PROGRESS ---
 --- REFERENCE ---

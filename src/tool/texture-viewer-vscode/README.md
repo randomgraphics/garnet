@@ -70,7 +70,22 @@ Start with **Input** set to Auto, or choose sRGB, Linear or Gamma 2.2 to interpr
 
 **Output** encodes the result for display. Keep sRGB for ordinary viewing, choose Linear to skip encoding, or set Custom gamma from 0.1 to 4.0. The inspector still shows the original values. The **Viewer** section groups Checkerboard, Pixel grid and Histogram.
 
-Click the lower-left chart icon or check **Histogram** to open the overlay. It follows the selected image and shows intensity (I, Rec. 709 luminance) and each RGBA channel before exposure. Hover over a bin or use the arrow keys to read counts. Choose **Linear** for 0–1 or **HDR (EV)** for −16 to +16 stops. Out-of-range values count in the end bins. Press **Escape** or click **×** to collapse the overlay. The viewer remembers both visibility and scale when you open another image.
+## Read a histogram or waveform
+
+Click the chart icon in the lower-left corner or check **Histogram** under **Viewer**. The overlay follows the active image and the selected mip, face, layer or slice. It measures the full surface after input decoding and before exposure, tone mapping or output encoding. Panning and zooming leave the results unchanged.
+
+| Mode | What it shows | What to look for |
+| --- | --- | --- |
+| **Histogram** | Counts for intensity (I, Rec. 709 luminance), red, green, blue and alpha. | Check for values concentrated at black or white. Hover or use the arrow keys to read counts. |
+| **Waveform** | A single channel (I, R, G, B or A) plotted against position. | Pick A to locate an unexpected transparent strip, or I to see where highlights clip. |
+| **RGB Parade** | Three separate traces on the same scale, in red, green, blue order. | Compare shadows and highlights across channels to spot a color cast. |
+| **RGB Overlay** | All three color traces on one plot. | Look for neutral regions where the traces coincide, or colored fringes where they separate. |
+
+![RGB Parade showing the red, green and blue traces of the sunset cubemap](screenshots/parade.png)
+
+**Horizontal (X)** reads columns from left to right, with high values at the top. **Vertical (Y)** reads rows from top to bottom, with high values on the right. The parade follows the same order across or down the plot. Brighter traces mean more samples. Hover to see the source position, value range and counts.
+
+Choose **Linear** for values from 0 to 1 or **HDR (EV)** for −16 to +16 stops, where 0 EV is 1. The end bins include out-of-range values. Press **Escape** or click **×** to collapse the overlay. Visibility, mode, orientation, channel and scale are remembered for the next image.
 
 ## Quick controls
 

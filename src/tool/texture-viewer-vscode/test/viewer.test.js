@@ -705,7 +705,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await checkBounds();
 });
 
-test('overview loads all three packaged examples offline and preserves viewer defaults', async (t) => {
+test('overview loads all four packaged examples offline and preserves viewer defaults', async (t) => {
   const browser = await chromium.launch(
     process.env.CHROMIUM_PATH
       ? { executablePath: process.env.CHROMIUM_PATH }
@@ -734,7 +734,7 @@ test('overview loads all three packaged examples offline and preserves viewer de
   await page.check('#defaultViewer');
   for (const width of [960, 320]) {
     await page.setViewportSize({ width, height: 720 });
-    for (const name of ['textures', 'diff', 'texels']) {
+    for (const name of ['textures', 'diff', 'texels', 'scopes']) {
       const button = page.locator('[aria-controls="' + name + '"]');
       await button.click();
       assert.equal(await button.getAttribute('aria-pressed'), 'true');

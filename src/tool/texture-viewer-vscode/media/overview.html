@@ -11,7 +11,7 @@
   </head>
   <body>
     <main>
-      <div class="eyebrow">GARNET &nbsp; / &nbsp; TEXTURE VIEWER &nbsp; 1.4.1</div>
+      <div class="eyebrow">GARNET &nbsp; / &nbsp; TEXTURE VIEWER &nbsp; 1.5.0</div>
       <h1>Inspect every texel.</h1>
       <p>Inspect GPU textures, open everyday images and compare Git revisions pixel by pixel in VS Code.</p>
       <nav>
@@ -44,7 +44,14 @@
           aria-pressed="false"
           title="Compare images and Git revisions"
         >
-          Image diff
+          Image diff</button
+        ><button
+          type="button"
+          aria-controls="scopes"
+          aria-pressed="false"
+          title="Read histograms, waveform, RGB Parade and RGB Overlay"
+        >
+          Histogram &amp; scopes
         </button>
       </nav>
       <section id="textures">
@@ -123,6 +130,55 @@
           and peak difference. Only channels active in both images count.
         </p>
       </section>
+      <section id="scopes" hidden>
+        <figure>
+          <img
+            src="@shots/parade.png"
+            alt="Red, green and blue waveforms of the sunset cubemap in RGB Parade mode."
+          />
+          <figcaption>
+            In this sunset, red reaches higher values than blue. The three traces share the same brightness
+            scale.
+          </figcaption>
+        </figure>
+        <h2>Read the histogram and waveforms</h2>
+        <p>
+          Click the lower-left chart icon or check <strong>Histogram</strong> in Viewer. The overlay measures
+          the active surface after input decoding and before exposure, tone mapping and output encoding. The
+          plot stays the same as you zoom or pan.
+        </p>
+        <dl>
+          <dt>Histogram</dt>
+          <dd>
+            Count pixels by intensity (I, Rec. 709 luminance) and RGBA values. Hover or use the arrow keys to
+            inspect a bin.
+          </dd>
+          <dt>Waveform</dt>
+          <dd>
+            Plot I, R, G, B or A by position. Use alpha to locate a transparent strip or intensity to find
+            clipped highlights.
+          </dd>
+          <dt>RGB Parade</dt>
+          <dd>
+            Compare the three color channels separately, ordered red, green and blue from left to right or top
+            to bottom.
+          </dd>
+          <dt>RGB Overlay</dt>
+          <dd>
+            Combine the three traces. Neutral tones align, while separate colors reveal channel differences.
+          </dd>
+        </dl>
+        <p>
+          <strong>Horizontal (X)</strong> reads columns from left to right. Higher values appear at the top.
+          <strong>Vertical (Y)</strong> reads rows from top to bottom. Higher values appear on the right.
+          Brighter traces mean more samples. Hover for position, value range and counts.
+        </p>
+        <p>
+          <strong>Linear</strong> spans 0 to 1. <strong>HDR (EV)</strong> spans −16 to +16 stops with 0 EV at
+          1. End bins include out-of-range values. Press <kbd>Escape</kbd> or click × to collapse. The viewer
+          remembers visibility, scale, mode, orientation and channel.
+        </p>
+      </section>
       <div class="grid">
         <section>
           <h2>Navigate and pin</h2>
@@ -135,10 +191,7 @@
           <h2>Check HDR detail</h2>
           Input decodes the source. Adjust exposure, then choose Linear, Reinhard, Extended Reinhard with a
           white point, ACES or Filmic. Output encodes the result as sRGB, Linear or Custom gamma (0.1–4.0).
-          Click the lower-left chart icon or check Histogram under Viewer to see intensity and RGBA before
-          exposure. Hover over the charts for counts or use the arrow keys. Choose HDR (EV) for bright
-          highlights. Close with × or Escape. Visibility and scale are saved for the next image. Texel
-          readings stay unchanged.
+          Use Histogram &amp; scopes to inspect the original linear values. Texel readings stay unchanged.
         </section>
       </div>
       <h2>Open everyday images and GPU textures</h2>
