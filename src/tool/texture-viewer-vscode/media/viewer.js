@@ -50,6 +50,7 @@ let decoder,
 function status(text, error = false) {
   $('status').textContent = text;
   $('status').classList.toggle('error', error);
+  if (error) $('status').scrollIntoView({ block: 'nearest' });
 }
 function dock(bottom) {
   document.body.className = bottom ? 'bottom' : 'side';
@@ -177,13 +178,25 @@ function locate(e) {
   const [cx, cy] = local(e);
   return [Math.floor((cx - x) / scale), Math.floor((cy - y) / scale)];
 }
+function nearDivider(e) {
+  if ($('wipe').hidden) return false;
+  const rect = stage.getBoundingClientRect();
+  return Math.abs(e.clientX - rect.left - (rect.width * Number($('wipe').value)) / 100) <= 5;
+}
 stage.onpointerdown = (e) => {
-  if (e.target === $('wipe')) return;
   if (e.button !== 0) return;
-  drag = { cx: e.clientX, cy: e.clientY, x, y };
+  const divider = nearDivider(e);
+  drag = { divider, cx: e.clientX, cy: e.clientY, x, y };
   e.target.setPointerCapture(e.pointerId);
 };
 stage.onpointermove = (e) => {
+  if (drag?.divider) {
+    const rect = stage.getBoundingClientRect();
+    $('wipe').value = (100 * (e.clientX - rect.left)) / rect.width;
+    $('wipe').oninput();
+    return;
+  }
+  stage.classList.toggle('divider', !drag && nearDivider(e));
   if (drag) {
     const dx = e.clientX - drag.cx,
       dy = e.clientY - drag.cy;
@@ -200,7 +213,7 @@ stage.onpointermove = (e) => {
   }
 };
 stage.onpointerup = (e) => {
-  if (drag && !drag.moved) {
+  if (drag && !drag.divider && !drag.moved) {
     const point = locate(e);
     const [col, row] = point;
     if (col >= 0 && row >= 0 && frames.some((frame) => col < frame.w && row < frame.h)) {
@@ -272,10 +285,13 @@ function controls() {
     label.replaceChildren('View');
     if (frames.length === 2) label.append(' · ', filename(i));
     el.setAttribute('aria-label', 'Reinterpret ' + meta.name);
+    el.title =
+      formatLabel(meta.format) +
+      '\nInterpret this image with a compatible storage layout. Original restores the file format.';
     if (el.dataset.key === meta.source) continue;
     el.dataset.key = meta.source;
     el.replaceChildren(new Option('Original · ' + meta.source, ''));
-    el.options[0].title = 'Restore the original pixel format';
+    el.options[0].title = 'Restore the original pixel format · ' + meta.source;
     for (const name of meta.choices) {
       const option = new Option(name, name);
       option.title = 'Interpret the same bytes as ' + name;

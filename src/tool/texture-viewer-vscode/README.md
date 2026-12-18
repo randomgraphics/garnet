@@ -39,7 +39,7 @@ The histogram measures the first image before exposure using Rec. 709 luminance 
 Choose **Compare…**, select two files in Explorer and use **Garnet: Compare Images…**, or run the command from the palette. **Git…** compares a revision (default HEAD, also tags, hashes or HEAD~1) on the left with the working file on the right. Git comparisons use the same path in the selected revision and require a trusted filesystem workspace, desktop or remote Node extension host and Git on PATH.
 
 - Side by side and stacked views share pan and zoom. Enable **Highlight changes** to mark changed pixels in both.
-- Drag the vertical wipe divider or press T to toggle between the images.
+- Drag the vertical wipe divider, use the slider in the Compare panel or press T to toggle between the images.
 - Binary overlay marks differences in pink. Heatmap runs from green for small changes to red for differences of one or more, on top of the first image.
 - A pixel changes when the largest absolute difference across selected components exceeds tolerance. Bytes are divided by 255. Floats retain their original scale. A tolerance of 0.01 ignores about two byte steps. RGBA includes transparent pixels and alpha. RGB ignores alpha.
 - Different sizes use a common top-left origin. Pixel overlays require equal dimensions. Corresponding mip, layer, face and slice selections clamp to the last available index per image. Check each displayed selection when the layouts differ.

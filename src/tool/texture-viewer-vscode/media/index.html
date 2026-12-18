@@ -10,40 +10,6 @@
     <title>Garnet Texture Viewer</title>
   </head>
   <body class="@dock" data-root="@root" data-grid="@grid">
-    <header>
-      <button id="fit" title="Fit image (F)">Fit</button
-      ><button id="actual" title="Actual size (1)">1:1</button
-      ><output id="zoom" title="Current magnification. Use the wheel or + and − to zoom.">100%</output>
-      <select
-        id="channel"
-        title="Choose a preset for display and comparison. One channel appears in grayscale."
-        aria-label="Channel"
-      >
-        <option value="rgba" title="Use all channels including transparency.">RGBA</option>
-        <option value="rgb" title="Ignore alpha and show opaque color.">RGB</option>
-        <option value="r" title="Show red in grayscale.">Red</option>
-        <option value="g" title="Show green in grayscale.">Green</option>
-        <option value="b" title="Show blue in grayscale.">Blue</option>
-        <option value="a" title="Show alpha in grayscale.">Alpha</option>
-        <option value="custom" disabled>Custom</option>
-      </select>
-      <div id="channels" role="group" aria-label="Active channels">
-        <label title="Include red in the display and comparison"><input type="checkbox" value="r" />R</label
-        ><label title="Include green in the display and comparison"
-          ><input type="checkbox" value="g" />G</label
-        ><label title="Include blue in the display and comparison"><input type="checkbox" value="b" />B</label
-        ><label title="Include alpha in the display and comparison"
-          ><input type="checkbox" value="a" />A</label
-        >
-      </div>
-      <button id="compare" title="Choose an image to compare with this one.">Compare…</button
-      ><button id="history" title="Compare with an earlier Git revision, including Git LFS content." hidden>
-        Git…</button
-      ><button id="single" title="End comparison and return to the open image." hidden>End diff</button
-      ><button id="reload" title="Read the image files again from disk.">Reload</button
-      ><button id="overview" title="Open the feature guide and shortcuts.">Overview</button
-      ><button id="dock" title="Move the controls between the right and bottom edges.">Panel</button>
-    </header>
     <main>
       <div
         id="stage"
@@ -59,16 +25,58 @@
           <canvas id="b" title="Comparison image."></canvas
           ><svg class="grid" aria-hidden="true"><path /></svg>
         </div>
-        <input
-          type="range"
-          id="wipe"
-          title="Drag to reveal more of either image."
-          aria-label="Wipe divider"
-          hidden
-          value="50"
-        />
       </div>
-      <aside>
+      <aside aria-label="Texture viewer controls">
+        <section id="tools">
+          <h2 title="Zoom, choose channels and manage images">Viewer</h2>
+          <div class="actions">
+            <button id="fit" title="Fit image (F)">Fit</button
+            ><button id="actual" title="Actual size (1)">1:1</button
+            ><output id="zoom" title="Current magnification. Use the wheel or + and − to zoom.">100%</output>
+          </div>
+          <div class="actions">
+            <select
+              id="channel"
+              title="Choose a preset for display and comparison. One channel appears in grayscale."
+              aria-label="Channel"
+            >
+              <option value="rgba" title="Use all channels including transparency.">RGBA</option>
+              <option value="rgb" title="Ignore alpha and show opaque color.">RGB</option>
+              <option value="r" title="Show red in grayscale.">Red</option>
+              <option value="g" title="Show green in grayscale.">Green</option>
+              <option value="b" title="Show blue in grayscale.">Blue</option>
+              <option value="a" title="Show alpha in grayscale.">Alpha</option>
+              <option value="custom" disabled>Custom</option>
+            </select>
+            <div id="channels" role="group" aria-label="Active channels">
+              <label title="Include red in the display and comparison"
+                ><input type="checkbox" value="r" />R</label
+              ><label title="Include green in the display and comparison"
+                ><input type="checkbox" value="g" />G</label
+              ><label title="Include blue in the display and comparison"
+                ><input type="checkbox" value="b" />B</label
+              ><label title="Include alpha in the display and comparison"
+                ><input type="checkbox" value="a" />A</label
+              >
+            </div>
+          </div>
+          <div class="actions">
+            <button id="compare" title="Choose an image to compare with this one.">Compare…</button
+            ><button
+              id="history"
+              title="Compare with an earlier Git revision, including Git LFS content."
+              hidden
+            >
+              Git…</button
+            ><button id="single" title="End comparison and return to the open image." hidden>End diff</button
+            ><button id="reload" title="Read the image files again from disk.">Reload</button
+            ><button id="overview" title="Open the feature guide and shortcuts.">Overview</button
+            ><button id="dock" title="Move the controls between the right and bottom edges.">Panel</button>
+          </div>
+          <div id="status" title="Viewing shortcuts, loading progress and errors." role="status">
+            Loading…
+          </div>
+        </section>
         <section id="comparison" hidden>
           <h2>Compare</h2>
           <select
@@ -85,7 +93,14 @@
             </option>
             <option value="heat" title="Color changes by magnitude from green to red.">Heatmap</option>
           </select>
-          <button id="flip" title="Switch images (T)." hidden>Switch image (T)</button>
+          <input
+            type="range"
+            id="wipe"
+            title="Drag to reveal more of either image."
+            aria-label="Wipe divider"
+            hidden
+            value="50"
+          /><button id="flip" title="Switch images (T)." hidden>Switch image (T)</button>
           <label id="mark"
             ><input
               id="highlight"
@@ -225,9 +240,7 @@
         </section>
       </aside>
     </main>
-    <footer id="status" title="Viewing shortcuts, loading progress and errors." role="status">
-      Loading…
-    </footer>
+
     <script src="@root/viewer.js"></script>
   </body>
 </html>

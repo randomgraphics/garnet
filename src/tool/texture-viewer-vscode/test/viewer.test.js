@@ -316,6 +316,14 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   assert.deepEqual(await page.evaluate(pixel), [255, 0, 0, 255]);
   await page.fill('#threshold', '1');
   await page.waitForFunction(() => document.getElementById('stats').textContent.startsWith('0 / 2'));
+  assert.equal(await page.locator('header,footer').count(), 0);
+  assert.equal(
+    await page
+      .locator('button, input, select, output, #status')
+      .evaluateAll((els) => els.every((el) => el.closest('aside'))),
+    true,
+  );
+  assert.equal((await page.locator('#stage').boundingBox()).y, 0);
   await page.selectOption('#mode', 'wipe');
   await page.click('#fit');
   assert.equal(await page.locator('.grid path[d]:not([d=""])').count(), 2);
@@ -324,14 +332,23 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     el.dispatchEvent(new Event('input'));
   });
   assert.match(await page.locator('#b').evaluate((el) => getComputedStyle(el.parentNode).clipPath), /25%/);
+  const stage = await page.locator('#stage').boundingBox();
+  await page.mouse.move(stage.x + stage.width / 4, stage.y + stage.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(stage.x + stage.width * 0.75, stage.y + stage.height / 2);
+  await page.mouse.up();
+  assert.equal(await page.inputValue('#wipe'), '75');
   await page.selectOption('#mode', 'toggle');
   await page.click('#flip');
   assert.equal(await page.isVisible('#a'), false);
   assert.equal(await page.isVisible('#b'), true);
+  assert.equal(await page.getAttribute('#flip .filename', 'title'), '/textures/0/a.ppm');
   await page.uncheck('#grid');
   await page.click('#dock');
   assert.equal(await page.locator('body').getAttribute('class'), 'side');
   await page.setViewportSize({ width: 430, height: 640 });
+  assert.ok(await page.locator('aside').evaluate((el) => el.scrollWidth <= el.clientWidth));
+  assert.equal((await page.locator('#stage').boundingBox()).height, 640);
   await page.reload();
   await page.waitForSelector('body.side');
   assert.equal(await page.isChecked('#grid'), false);
