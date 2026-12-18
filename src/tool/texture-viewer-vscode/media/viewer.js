@@ -326,6 +326,7 @@ function releasePin() {
 }
 window.onkeydown = (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Escape' && !$('luminance').hidden) return $('closeHist').click();
   if (e.key === 'Escape' && pin) return releasePin();
   if (/INPUT|SELECT/.test(e.target.tagName)) return;
   if (e.key === 't' && frames.length === 2) {
@@ -477,7 +478,7 @@ function controls() {
     (meta.srgb ? 'sRGB' : 'Linear') +
     (meta.float ? ' · float' : ' · 8-bit') +
     (meta.shape.slice(2).some((n) => n > 1) && key ? '\nMip/layer/face/Z ' + key : '');
-  histogram(frames[active].hist);
+  requestHistogram();
   const [w, h, d, m, l, f] = meta.shape;
   choice('mip', m, (i) => i + ' · ' + Math.max(1, w >>> i) + ' × ' + Math.max(1, h >>> i));
   choice('face', f, (i) => ['+X', '−X', '+Y', '−Y', '+Z', '−Z'][i]);
@@ -578,26 +579,96 @@ $('reset').onclick = () => {
   setChannels('rgba');
   update();
 };
+let histogramId = 0,
+  rows,
+  binIndex = 64;
+const plots = Array.from($('plots').querySelectorAll('canvas'));
+const colors = ['#e2e8f0', '#ff7378', '#69db99', '#66afff', '#c6a0ff'];
+function requestHistogram() {
+  if ($('luminance').hidden || !frames[active]) return;
+  $('histName').textContent = frames[active].meta.name;
+  $('histName').title = paths[active] || frames[active].meta.name;
+  worker.postMessage({ histogram: { index: active, ev: $('histScale').value === 'ev', id: ++histogramId } });
+}
 function showHistogram(visible) {
   $('luminance').hidden = !visible;
+  $('toggleHist').hidden = visible;
   $('toggleHist').setAttribute('aria-expanded', String(visible));
-  if (visible && frames[active]) histogram(frames[active].hist);
+  $('histogram').checked = visible;
+  if (visible) requestHistogram();
+  else ++histogramId;
 }
-showHistogram(!!state.showHistogram);
 $('toggleHist').onclick = () => {
-  state.showHistogram = $('luminance').hidden;
-  showHistogram(state.showHistogram);
-  api.setState(state);
+  showHistogram(true);
+  $('closeHist').focus({ preventScroll: true });
 };
-function histogram(bins) {
-  if ($('luminance').hidden) return;
-  const ctx = $('hist').getContext('2d'),
-    max = Math.log1p(Math.max(...bins));
-  ctx.clearRect(0, 0, 256, 76);
-  ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--vscode-charts-blue') || '#58aaf8';
-  bins.forEach((v, i) => ctx.fillRect(i * 2, 76, 2, (-75 * Math.log1p(v)) / max));
+$('closeHist').onclick = () => {
+  showHistogram(false);
+  $('toggleHist').focus({ preventScroll: true });
+};
+$('histogram').onchange = () => showHistogram($('histogram').checked);
+$('histScale').onchange = requestHistogram;
+function drawHistogram() {
+  if (!rows) return;
+  const ev = $('histScale').value === 'ev';
+  $('histMin').textContent = ev ? '−16' : '0';
+  $('histMax').textContent = ev ? '+16 EV' : '1';
+  const value = (i) => (ev ? (i - 64) / 4 : +(i / 128).toFixed(4));
+  const range =
+    binIndex === 0
+      ? '< ' + value(1)
+      : binIndex === 127
+        ? '≥ ' + value(127)
+        : value(binIndex) + ' – ' + value(binIndex + 1);
+  $('binRange').textContent = range;
+  $('plots').setAttribute('aria-valuenow', binIndex);
+  const counts = [];
+  plots.forEach((canvas, i) => {
+    const bins = rows[i],
+      ctx = canvas.getContext('2d');
+    const max = Math.log1p(Math.max(1, ...bins));
+    ctx.clearRect(0, 0, 256, 60);
+    ctx.fillStyle = colors[i];
+    bins.forEach((v, j) => {
+      if (v) ctx.fillRect(2 * j, 60, 2, -Math.max(2, (60 * Math.log1p(v)) / max));
+    });
+    ctx.fillStyle = '#ffffff99';
+    ctx.fillRect(2 * binIndex, 0, 2, 60);
+    canvas.nextElementSibling.textContent = bins[binIndex].toLocaleString();
+    counts.push('IRGBA'[i] + ' ' + bins[binIndex]);
+  });
+  $('plots').setAttribute('aria-valuetext', range + ' ' + counts.join(', '));
 }
+$('plots').onpointermove = (e) => {
+  const rect = plots[0].getBoundingClientRect();
+  const bin = Math.min(127, Math.max(0, Math.floor(((e.clientX - rect.left) * 128) / rect.width)));
+  if (binIndex !== bin) {
+    binIndex = bin;
+    drawHistogram();
+  }
+};
+$('plots').onkeydown = (e) => {
+  const next = {
+    ArrowLeft: binIndex - 1,
+    ArrowRight: binIndex + 1,
+    ArrowDown: binIndex - 1,
+    ArrowUp: binIndex + 1,
+    Home: 0,
+    End: 127,
+  }[e.key];
+  if (next === undefined) return;
+  e.preventDefault();
+  binIndex = Math.max(0, Math.min(127, next));
+  drawHistogram();
+};
 function response({ data }) {
+  if (data.histogram) {
+    if (data.id === histogramId) {
+      rows = data.histogram;
+      drawHistogram();
+    }
+    return;
+  }
   if (data.error || data.total >= 150) {
     const f = data.frames?.[0];
     api.postMessage({

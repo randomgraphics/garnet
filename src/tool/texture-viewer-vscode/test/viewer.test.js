@@ -341,14 +341,46 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   assert.equal(await page.locator('[role=tab]').count(), 2);
   await page.selectOption('#mip', '2');
   await page.waitForFunction(() => document.querySelector('#a').width === 4);
+  const layoutBoxes = () =>
+    page.evaluate(() =>
+      ['#stage', '#a', 'aside'].map((id) => document.querySelector(id).getBoundingClientRect().toJSON()),
+    );
+  assert.equal(
+    await page.locator('#view').evaluate((el) =>
+      Array.from(el.parentElement.childNodes)
+        .filter((node) => node.nodeType === 3)
+        .map((node) => node.textContent)
+        .join('')
+        .trim(),
+    ),
+    '',
+  );
+  const originalBoxes = await layoutBoxes();
+  await page.check('#histogram');
+  assert.deepEqual(await layoutBoxes(), originalBoxes);
+  assert.equal(await page.isVisible('#toggleHist'), false);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.isChecked('#histogram'), false);
+  assert.deepEqual(await layoutBoxes(), originalBoxes);
   const histogram = () => page.locator('#hist').evaluate((el) => el.toDataURL());
   assert.equal(await page.isVisible('#luminance'), false);
   await page.click('#toggleHist');
   assert.equal(await page.isVisible('#luminance'), true);
+  assert.equal(await page.isChecked('#histogram'), true);
+  assert.equal(await page.locator('#plots canvas').count(), 5);
+  await page.waitForFunction(() => document.querySelector('#plots').hasAttribute('aria-valuetext'));
   const firstHistogram = await histogram();
   await page.click('#fileTab1');
-  assert.notEqual(await histogram(), firstHistogram);
-  await page.click('#toggleHist');
+  await page.waitForFunction(
+    (first) => document.querySelector('#hist').toDataURL() !== first,
+    firstHistogram,
+  );
+  await page.selectOption('#histScale', 'ev');
+  await page.waitForFunction(() => document.querySelector('#histMax').textContent === '+16 EV');
+  await page.locator('#plots').press('Home');
+  assert.equal(await page.getAttribute('#plots', 'aria-valuenow'), '0');
+  await page.click('#closeHist');
+  assert.equal(await page.isChecked('#histogram'), false);
   assert.equal(await page.isVisible('#luminance'), false);
   assert.equal(await page.isVisible('#mip'), false);
   assert.equal(await page.locator('[role=tabpanel] select[aria-label^=Reinterpret]').count(), 1);
@@ -526,11 +558,11 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   assert.deepEqual(await page.evaluate(pixel), [255, 0, 0, 255]);
   await page.fill('#threshold', '1');
   await page.waitForFunction(() => document.getElementById('stats').textContent.startsWith('0 / 2'));
-  assert.equal(await page.locator('header,footer').count(), 0);
+  assert.equal(await page.locator('body > header, body > footer, main > header, main > footer').count(), 0);
   assert.equal(
     await page
       .locator('button, input, select, output, #status')
-      .evaluateAll((els) => els.every((el) => el.closest('aside'))),
+      .evaluateAll((els) => els.every((el) => el.closest('aside, #luminance, #toggleHist'))),
     true,
   );
   assert.equal((await page.locator('#stage').boundingBox()).y, 0);
@@ -600,7 +632,8 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await checkSharedInspector();
   await page.click('#toggleHist');
   assert.equal(await page.isVisible('#luminance'), true);
-  await page.click('#toggleHist');
+  await page.uncheck('#histogram');
+  assert.equal(await page.isVisible('#toggleHist'), true);
   const stacked = await readings.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
   assert.equal(stacked[0].x, stacked[1].x);
   assert.ok(stacked[1].y > stacked[0].y);

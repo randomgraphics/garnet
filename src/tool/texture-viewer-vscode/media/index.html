@@ -11,21 +11,103 @@
   </head>
   <body class="@dock" data-root="@root" data-grid="@grid">
     <main>
-      <div
-        id="stage"
-        title="Wheel to zoom, drag to pan, click an image to select its tab and pin a texel. Click the pinned texel to release it. Double-click to fit. Right-click for commands."
-        tabindex="0"
-        aria-label="Texture. Wheel to zoom, drag to pan, click an image to select its tab and pin a texel. Click the pinned texel to release it."
-      >
-        <div class="pane">
-          <!--preview-->
-          <canvas id="a" title="Original image or the selected difference overlay."></canvas
-          ><svg class="grid" aria-hidden="true"><path /></svg>
+      <div id="viewport">
+        <div
+          id="stage"
+          title="Wheel to zoom, drag to pan, click an image to select its tab and pin a texel. Click the pinned texel to release it. Double-click to fit. Right-click for commands."
+          tabindex="0"
+          aria-label="Texture. Wheel to zoom, drag to pan, click an image to select its tab and pin a texel. Click the pinned texel to release it."
+        >
+          <div class="pane">
+            <!--preview-->
+            <canvas id="a" title="Original image or the selected difference overlay."></canvas
+            ><svg class="grid" aria-hidden="true"><path /></svg>
+          </div>
+          <div class="pane" hidden>
+            <canvas id="b" title="Comparison image."></canvas
+            ><svg class="grid" aria-hidden="true"><path /></svg>
+          </div>
         </div>
-        <div class="pane" hidden>
-          <canvas id="b" title="Comparison image."></canvas
-          ><svg class="grid" aria-hidden="true"><path /></svg>
-        </div>
+        <button
+          id="toggleHist"
+          title="Open histogram for the selected image"
+          aria-label="Open histogram"
+          aria-controls="luminance"
+          aria-expanded="false"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M1 16V11H3V16ZM4.5 16V6H6.5V16ZM8 16V2H10V16ZM11.5 16V8H13.5V16ZM15 16V12H17V16Z"
+            />
+          </svg>
+        </button>
+        <section id="luminance" hidden aria-label="Histogram of the selected image">
+          <header>
+            <strong title="Linear samples before exposure and tone mapping">Histogram</strong>
+            <select
+              id="histScale"
+              aria-label="Histogram scale"
+              title="Choose linear values or exposure stops. Values beyond the range count in the end bins."
+            >
+              <option value="linear" title="Values from zero to one">Linear</option>
+              <option value="ev" title="Four bins per exposure stop, with 0 EV at one">HDR (EV)</option>
+            </select>
+            <button id="closeHist" title="Collapse histogram (Escape)" aria-label="Close histogram">×</button>
+          </header>
+          <div id="histName"></div>
+          <div
+            id="plots"
+            tabindex="0"
+            role="slider"
+            aria-label="Histogram bin"
+            aria-valuemin="0"
+            aria-valuemax="127"
+            aria-valuenow="64"
+            title="Hover over a bin or use the arrow keys for counts. Bar height uses a logarithmic scale."
+          >
+            <strong title="Intensity (Rec. 709 luminance)">I</strong
+            ><canvas
+              id="hist"
+              width="256"
+              height="60"
+              title="Intensity (Rec. 709 luminance) distribution. Hover for bin counts."
+              aria-label="Intensity (Rec. 709 luminance)"
+            ></canvas
+            ><span></span> <strong title="Red">R</strong
+            ><canvas
+              width="256"
+              height="60"
+              title="Red distribution. Hover for bin counts."
+              aria-label="Red"
+            ></canvas
+            ><span></span> <strong title="Green">G</strong
+            ><canvas
+              width="256"
+              height="60"
+              title="Green distribution. Hover for bin counts."
+              aria-label="Green"
+            ></canvas
+            ><span></span> <strong title="Blue">B</strong
+            ><canvas
+              width="256"
+              height="60"
+              title="Blue distribution. Hover for bin counts."
+              aria-label="Blue"
+            ></canvas
+            ><span></span> <strong title="Alpha">A</strong
+            ><canvas
+              width="256"
+              height="60"
+              title="Alpha distribution. Hover for bin counts."
+              aria-label="Alpha"
+            ></canvas
+            ><span></span>
+          </div>
+          <div class="axis" title="Sample range for the selected bin">
+            <span id="histMin"></span><span id="binRange"></span><span id="histMax"></span>
+          </div>
+        </section>
       </div>
       <aside aria-label="Texture viewer controls">
         <div id="files" aria-label="Image files"></div>
@@ -70,6 +152,13 @@
               ><label title="Invert texel boundaries at 800% zoom and above"
                 ><input id="grid" title="Invert texel boundaries at 800% zoom or above." type="checkbox" />
                 Pixel grid</label
+              ><label
+                ><input
+                  id="histogram"
+                  type="checkbox"
+                  aria-controls="luminance"
+                  title="Show the intensity and RGBA histograms over the image."
+                />Histogram</label
               >
             </div>
             <div id="status" title="Viewing shortcuts, loading progress and errors." role="status">
@@ -81,7 +170,7 @@
             <h2>Texture</h2>
             <div id="details" title="Image dimensions, format and current subresource."></div>
             <label hidden
-              >Format<select
+              ><select
                 id="view"
                 title="Interpret this image with a compatible storage layout. Original restores the file format."
                 aria-label="Reinterpret image"
@@ -117,13 +206,6 @@
           <section id="display">
             <h2>
               Display<button
-                id="toggleHist"
-                title="Show or hide the pre-exposure luminance histogram."
-                aria-controls="luminance"
-                aria-expanded="false"
-              >
-                Histogram</button
-              ><button
                 id="reset"
                 title="Restore RGBA, automatic input, zero exposure, linear tone mapping and sRGB output."
               >
@@ -214,20 +296,7 @@
                 title="Output gamma from 0.1 to 4. Higher values brighten midtones without changing input decoding."
             /></label>
           </section>
-          <section id="luminance" hidden>
-            <h2>Luminance</h2>
 
-            <canvas
-              id="hist"
-              title="Luminance distribution of the selected image before exposure. Each horizontal step of 1 EV doubles luminance."
-              width="256"
-              height="76"
-              aria-label="Linear luminance histogram, log exposure scale"
-            ></canvas>
-            <div class="axis" title="Exposure stops relative to luminance 1">
-              <span>−16</span><span>0</span><span>+16 EV</span>
-            </div>
-          </section>
           <section id="comparison" hidden>
             <h2>
               Compare<button id="single" title="End comparison and return to the open image." hidden>

@@ -36,6 +36,7 @@ body {
   color: var(--vscode-errorForeground, #fa8072);
 }
 main,
+#viewport,
 #stage {
   display: flex;
   min-height: 0;
@@ -142,16 +143,11 @@ aside {
 }
 .bottom #imageControls {
   display: grid;
-  --hist-column: minmax(148px, 0.75fr);
-  grid-template-columns: minmax(190px, 0.9fr) minmax(192px, 1fr) minmax(232px, 1.12fr) var(--hist-column);
+  grid-template-columns: minmax(190px, 0.9fr) minmax(192px, 1fr) minmax(232px, 1.12fr);
 }
-.bottom #imageControls:has(#luminance[hidden]) {
-  --hist-column: 0px;
-}
+
 .bottom #files.dual + #imageControls {
-  grid-template-columns: minmax(190px, 0.9fr) minmax(192px, 1fr) minmax(232px, 1.12fr) var(
-      --hist-column
-    ) minmax(186px, 1fr);
+  grid-template-columns: minmax(190px, 0.9fr) minmax(192px, 1fr) minmax(232px, 1.12fr) minmax(186px, 1fr);
 }
 .bottom #comparison {
   grid-column: -2;
@@ -172,11 +168,81 @@ aside {
 #display h2 {
   gap: 4px;
 }
-#toggleHist {
-  margin-left: auto;
+#viewport {
+  position: relative;
+  overflow: hidden;
 }
-#toggleHist[aria-expanded='true'] {
-  border-color: var(--accent);
+#toggleHist,
+#luminance {
+  position: absolute;
+  z-index: 2;
+  bottom: 8px;
+  left: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 10px #0005;
+}
+#toggleHist {
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  color: var(--vscode-foreground, #eee);
+}
+#luminance {
+  width: min(314px, 100% - 16px);
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+#luminance header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#histScale {
+  margin-left: auto;
+  min-width: 0;
+}
+#closeHist {
+  font-size: 18px;
+  line-height: 18px;
+  padding: 1px 5px;
+}
+#histName {
+  margin: 4px 0 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--vscode-descriptionForeground, #bbb);
+}
+#plots {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) 10ch;
+  gap: 3px 6px;
+  align-items: center;
+  font: 11px var(--vscode-editor-font-family, monospace);
+}
+#plots canvas {
+  width: 100%;
+  height: clamp(16px, 4vh, 32px);
+  background: #12161c;
+  cursor: crosshair;
+}
+#plots span {
+  text-align: right;
+}
+#plots:focus-visible {
+  outline: 1px solid var(--accent);
+}
+#luminance .axis {
+  margin-top: 6px;
+}
+#luminance header {
+  position: sticky;
+  top: -8px;
+  background: var(--surface);
 }
 .bottom #imageControls section {
   border-bottom: 0;
@@ -191,8 +257,7 @@ aside {
 #imageControls h2 {
   color: var(--vscode-sideBarSectionHeader-foreground, inherit);
 }
-#display input[type='range'],
-#hist {
+#display input[type='range'] {
   display: block;
 }
 #tools .overlays {
@@ -208,11 +273,7 @@ aside {
 #tools .overlays label {
   gap: 4px;
 }
-#hist {
-  height: 58px;
-  background: var(--vscode-editor-background, #181818);
-  border-radius: 3px;
-}
+
 .axis {
   font-variant-numeric: tabular-nums;
 }
@@ -437,8 +498,7 @@ select {
 input[type='number'] {
   width: 74px;
 }
-input[type='range'],
-#hist {
+input[type='range'] {
   width: 100%;
   padding: 0;
   margin: 0;
