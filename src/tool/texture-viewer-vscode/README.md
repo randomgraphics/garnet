@@ -10,7 +10,7 @@ Pixel formats are named by storage order, starting at the least significant bit 
 
 For Remote SSH, connect to the Linux host and run **Extensions: Install from VSIX…** in that window. Check the extension under the SSH host in the Extensions view. Git history and LFS use Git and Git LFS installed on that host.
 
-Use **Garnet: Open Raw Texture…** to supply the format, width, height and optional byte offset for a tightly packed little-endian dump. Hover over a filename for the full path. The **View** menus reinterpret the same bytes without rewriting the file. Block dimensions and plane structure must match. Typeless color storage starts with unsigned components. Typeless BC starts with unsigned block words. Raster formats expose their decoded RGBA storage. Inspect the source row for integer values, including 64-bit components. Rendering and numeric diff use normalized display inputs and float precision, so very close wide integers may compare equal.
+Use **Garnet: Open Raw Texture…** to supply the format, width, height and optional byte offset for a tightly packed little-endian dump. Hover over a filename for the full path. The **Format** menu reinterprets the same bytes without rewriting the file. Block dimensions and plane structure must match. Typeless color storage starts with unsigned components. Typeless BC starts with unsigned block words. Raster formats expose their decoded RGBA storage. Inspect the source row for integer values, including 64-bit components. Rendering and numeric diff use normalized display inputs and float precision, so very close wide integers may compare equal.
 
 ## Open and navigate
 
@@ -73,5 +73,7 @@ npm run package
 The package script builds the locked release decoder, collects Rust licenses, runs regression tests and creates the VSIX. Use `npm run build` followed by `npm test` for development. Only runtime files and notices are included. See LICENSE and the packaged third-party.txt.
 
 Garnet CIT also invokes this suite when node_modules is present. Use python.exe env/bin/cit.py --texture-viewer from the repository root to require it explicitly. CI runs it as a separate job. The extension and its generated tests need no Garnet libraries or media.
+
+To measure Explorer preview switching without the texture decoder, run `node test/white-switch.js PATH_TO_VSCODE`. This optional test opens an isolated profile with a white-only editor and reports sampled dark intervals. VS Code can briefly hide the editor when switching files. For local BMP, PNG, JPEG, WebP, GIF and AVIF images up to 256 KiB, the viewer embeds a browser preview in the initial page while the decoder starts.
 
 The standalone Arm decoder in astc.wasm is bundled for reproducibility. To regenerate, extract Arm astc-encoder tag 5.3.0 (codeload tarball SHA-256 6bd248f460b90576f90a5499c0f6b8d785b3af3837bcab82607d9a3b5bba77e2) and run node build-astc.js PATH_TO_EXTRACTED_SOURCE with Zig 0.14.1. The script removes scheduler locks from an isolated copy for single-threaded WASI. The SDK inventory can be refreshed with python inventory.py SDK_SHARED_DIR VK_XML GL_XML OBJC2_METAL_PIXELFORMAT_RS.

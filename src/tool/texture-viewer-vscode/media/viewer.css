@@ -25,12 +25,12 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-bottom: 9px;
+  margin-bottom: 8px;
 }
 #status {
   font-size: 12px;
   line-height: 1.45;
-  color: var(--vscode-descriptionForeground, inherit);
+  color: var(--vscode-descriptionForeground, #b9b9b9);
 }
 #status.error {
   color: var(--vscode-errorForeground, #fa8072);
@@ -128,6 +128,9 @@ aside {
   border-bottom: 2px solid transparent;
   outline-offset: -2px;
 }
+#files button:hover {
+  background: var(--vscode-tab-hoverBackground, #7772);
+}
 #files button[aria-selected='true'] {
   color: var(--vscode-tab-activeForeground, inherit);
   background: var(--vscode-tab-activeBackground, #7772);
@@ -143,20 +146,68 @@ aside {
 .bottom #imageControls {
   display: grid;
   grid-template-columns: minmax(180px, 1fr) minmax(190px, 1fr) minmax(175px, 1fr) minmax(155px, 1fr);
-  align-items: start;
+  align-items: stretch;
 }
 .bottom #files.dual + #imageControls {
-  grid-template-columns: minmax(174px, 1fr) minmax(153px, 0.9fr) minmax(190px, 1fr) minmax(165px, 1fr) minmax(
-      148px,
-      0.9fr
-    );
+  grid-template-columns:
+    minmax(204px, 1fr) minmax(212px, 1.12fr) minmax(212px, 1.06fr) minmax(150px, 0.86fr)
+    minmax(194px, 1fr);
+}
+.bottom #imageControls section {
+  border-bottom: 0;
+  border-inline-end: 1px solid var(--line);
+}
+#imageControls {
+  font-size: 12px;
+}
+#imageControls section > label:last-child {
+  margin-bottom: 0;
+}
+#imageControls h2 {
+  color: var(--vscode-sideBarSectionHeader-foreground, inherit);
+}
+#display input[type='range'],
+#hist {
+  display: block;
+}
+#display .overlays {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 6px;
+}
+#display input[type='checkbox'],
+#mark input {
+  margin: 0;
+}
+#display .overlays label {
+  gap: 4px;
+}
+#hist {
+  height: 74px;
+  background: var(--vscode-editor-background, #181818);
+  border-radius: 3px;
+}
+.axis {
+  font-variant-numeric: tabular-nums;
+}
+#mode,
+#space {
+  min-width: 48%;
+}
+#mode {
+  width: 100%;
+}
+#details,
+#stats {
+  line-height: 1.35;
 }
 #texels {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   border-top: 1px solid var(--line);
-  padding: 4px 9px;
+  padding: 4px 12px;
 }
 .bottom #texels {
   grid-template-columns: auto minmax(0, 1fr);
@@ -173,7 +224,7 @@ aside {
   justify-self: end;
 }
 section {
-  padding: 9px;
+  padding: 8px 12px;
   min-width: 0;
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
@@ -182,7 +233,9 @@ h2 {
   font-size: 11px;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  margin: 0 0 10px;
+  margin: 0 0 6px;
+  min-height: 20px;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -204,11 +257,50 @@ h2 {
 }
 .bottom #files.dual ~ #texels #sample {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+}
+.bottom .reading + .reading {
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+}
+.side .reading + .reading {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
 }
 .reading {
   min-width: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.components {
+  width: 100%;
+  max-width: 310px;
+  border-collapse: collapse;
+  font: inherit;
+  line-height: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.components :is(th, td) {
+  padding: 0;
+  text-align: right;
+}
+.components :is(th, td):first-child {
+  width: 12%;
+  text-align: left;
+}
+.components :is(th, td):nth-child(2) {
+  width: 24%;
+}
+.components :is(th, td):nth-child(3) {
+  width: 26%;
+}
+.components th {
+  color: var(--vscode-descriptionForeground, #bbb);
+  font-weight: 500;
+}
+.components tbody tr:nth-child(odd) {
+  background: var(--vscode-list-hoverBackground, #ffffff08);
 }
 .sampleHead,
 .texelHeading {
@@ -219,8 +311,10 @@ h2 {
 }
 .sampleHead {
   margin-bottom: 3px;
+  color: var(--vscode-descriptionForeground, #bbb);
 }
 .sampleHead .filename {
+  color: var(--vscode-foreground, #eee);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -237,11 +331,7 @@ h2 {
   font-size: 11px;
   text-transform: none;
 }
-#unpin {
-  font-size: 11px;
-  padding: 2px 5px;
-  margin-left: auto;
-}
+
 #delta {
   font: 11px/1.35 var(--vscode-editor-font-family, monospace);
   white-space: pre-wrap;
@@ -256,6 +346,8 @@ h2 {
 }
 #zoom {
   padding: 0 5px;
+  margin-inline-start: auto;
+  text-align: right;
   min-width: 56px;
 }
 
@@ -266,7 +358,7 @@ label,
   justify-content: space-between;
   gap: 6px;
   flex-wrap: wrap;
-  margin: 8px 0;
+  margin: 5px 0;
 }
 label:has(input[type='checkbox']) {
   justify-content: flex-start;
@@ -285,11 +377,11 @@ select {
   background: var(--vscode-input-background, #383838);
   border: 1px solid var(--line);
   border-radius: 4px;
-  padding: 4px 7px;
+  padding: 3px 6px;
   max-width: 100%;
 }
 input[type='number'] {
-  width: 86px;
+  width: 74px;
 }
 input[type='range'],
 #hist {
@@ -349,8 +441,7 @@ input:focus-visible {
 #stage.divider {
   cursor: ew-resize;
 }
-#view0,
-#view1 {
+#view {
   width: 100%;
   padding-inline: 3px;
   font-size: 12px;
@@ -437,6 +528,9 @@ input:focus-visible {
 #commands #dock {
   border-top: 1px solid var(--line);
 }
-#single {
-  margin-bottom: 8px;
+#imageControls h2 button {
+  font-size: 11px;
+  padding: 2px 6px;
+  font-weight: 400;
+  letter-spacing: normal;
 }

@@ -235,7 +235,7 @@ $('fit').onclick = () => {
 };
 $('actual').onclick = () => zoom(1);
 stage.ondblclick = () => {
-  $('unpin').click();
+  releasePin();
   $('fit').click();
 };
 function local(e) {
@@ -303,7 +303,6 @@ stage.onpointerup = (e) => {
     if (insideImage(point)) {
       hover = point;
       pin = pin && pin[0] === col && pin[1] === row ? null : point;
-      $('unpin').hidden = !pin;
       drawPin();
       inspect(point);
     }
@@ -311,14 +310,15 @@ stage.onpointerup = (e) => {
   drag = null;
 };
 stage.onpointercancel = () => (drag = null);
-$('unpin').onclick = () => {
+function releasePin() {
   pin = null;
   drawPin();
-  $('unpin').hidden = true;
   inspect(hover);
-};
+}
 window.onkeydown = (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Escape' && pin) return releasePin();
+  if (/INPUT|SELECT/.test(e.target.tagName)) return;
   if (e.key === 't' && frames.length === 2) {
     $('mode').value = 'toggle';
     $('flip').click();
@@ -326,7 +326,6 @@ window.onkeydown = (e) => {
   }
   if (e.key === 'f') $('fit').click();
   if (e.key === '1') $('actual').click();
-  if (e.key === 'Escape') $('unpin').click();
   if (e.key === '+' || e.key === '=') zoom(scale * 1.25);
   if (e.key === '-') zoom(scale / 1.25);
 };
@@ -342,7 +341,10 @@ function choice(id, n, label) {
   } else el.max = n - 1;
   el.value = v;
 }
-for (const id of ['view0', 'view1']) $(id).onchange = () => update();
+$('view').onchange = () => {
+  perImage[active].view = $('view').value;
+  update();
+};
 function formatLabel(format) {
   // Raster decoder metadata describes channel precision before RGBA expansion.
   return format.replace(/\b(Rgba?|La?)(8|16|32F)$/, (_, channels, size) => {
@@ -404,6 +406,7 @@ function buildTabs() {
     tab.id = 'fileTab' + i;
     tab.textContent = meta.name;
     tab.title = paths[i] || meta.name;
+    if (meta.name === frames[1 - i].meta.name) tab.setAttribute('aria-label', tab.title);
     tab.onclick = () => selectTab(i);
     tab.onkeydown = (e) => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
@@ -429,26 +432,26 @@ function controls() {
     panel.removeAttribute('role');
     panel.removeAttribute('aria-labelledby');
   }
-  for (let i = 0; i < 2; i++) {
-    const el = $('view' + i),
-      meta = frames[i]?.meta;
-    el.parentElement.hidden = i !== active || !meta?.choices?.length;
-    if (!meta) continue;
+  const { meta, w: width, h: height, key } = frames[active];
+  const el = $('view');
+  el.parentElement.hidden = !meta.choices?.length;
+  if (meta.choices?.length) {
     el.setAttribute('aria-label', 'Reinterpret ' + meta.name);
     el.title =
       formatLabel(meta.format) +
       '\nInterpret this image with a compatible storage layout. Original restores the file format.';
-    if (el.dataset.key === meta.source) continue;
-    el.dataset.key = meta.source;
-    el.replaceChildren(new Option('Original · ' + meta.source, ''));
-    el.options[0].title = 'Restore the original pixel format · ' + meta.source;
-    for (const name of meta.choices) {
-      const option = new Option(name, name);
-      option.title = 'Interpret the same bytes as ' + name;
-      el.add(option);
+    if (el.dataset.key !== meta.source) {
+      el.dataset.key = meta.source;
+      el.replaceChildren(new Option('Original · ' + meta.source, ''));
+      el.options[0].title = 'Restore the original pixel format · ' + meta.source;
+      for (const name of meta.choices) {
+        const option = new Option(name, name);
+        option.title = 'Interpret the same bytes as ' + name;
+        el.add(option);
+      }
     }
+    el.value = perImage[active].view;
   }
-  const { meta, w: width, h: height, key } = frames[active];
   $('details').textContent =
     width +
     ' × ' +
@@ -504,7 +507,7 @@ function renderRequest(images, files) {
     files,
     decoder: files ? decoder : undefined,
     images,
-    views: files ? [] : [$('view0').value, $('view1').value],
+    views: images.map((img) => img.view),
     options: {
       channel: Array.from('rgba')
         .filter((c) => images.every((img) => img.display.channel.includes(c)))
@@ -597,26 +600,31 @@ function response({ data }) {
       if (rows.length) {
         const channels = rows.map((row) => row.key).join('');
         head.append(channels + (rows[0].decoded ? ' decoded' : ' source'));
-        sample.append(
-          'Ch   Int    Hex      Norm\n' +
-            rows
-              .map(({ key, bits, integer, value }) => {
-                const hex = (integer < 0 ? integer + 2 ** bits : integer)
-                  .toString(16)
-                  .toUpperCase()
-                  .padStart(Math.ceil(bits / 4), '0');
-                return (
-                  key +
-                  ' ' +
-                  String(integer).padStart(5) +
-                  ' ' +
-                  ('0x' + hex).padStart(6) +
-                  ' ' +
-                  value.toFixed(bits > 16 ? 10 : 6).padStart(9)
-                );
-              })
-              .join('\n'),
-        );
+        const table = document.createElement('table');
+        table.className = 'components';
+        const headings = table.createTHead().insertRow();
+        for (const title of ['Ch', 'Int', 'Hex', 'Norm']) {
+          const th = document.createElement('th');
+          th.scope = 'col';
+          th.textContent = title + ' ';
+          headings.append(th);
+        }
+        const body = table.createTBody();
+        for (const { key, bits, integer, value } of rows) {
+          const hex = (integer < 0 ? integer + 2 ** bits : integer)
+            .toString(16)
+            .toUpperCase()
+            .padStart(Math.ceil(bits / 4), '0');
+          const row = body.insertRow();
+          const channel = document.createElement('th');
+          channel.scope = 'row';
+          channel.textContent = key + ' ';
+          row.append(channel);
+          row.insertCell().textContent = integer + ' ';
+          row.insertCell().textContent = '0x' + hex + ' ';
+          row.insertCell().textContent = value.toFixed(bits > 16 ? 10 : 6);
+        }
+        sample.append(table);
       } else {
         head.append(v ? 'RGBA' : 'Outside image');
         if (v) sample.append(v.map((n) => Number(n.toPrecision(9))).join('  '));
@@ -674,7 +682,7 @@ function response({ data }) {
   layout();
   if (data.initialSample) response({ data: data.initialSample });
   else inspect(pin || hover || (frames.length === 2 ? [0, 0] : null));
-  status('Wheel to zoom · Drag to pan · Click to pin · Right-click for commands');
+  status('Right-click for commands');
   if (pending) {
     pending = false;
     update();
@@ -705,7 +713,7 @@ async function start() {
     const nextPaths = data.files.map((file) => file.path);
     const files = data.files.map(({ path, ...file }) => file);
     const defaults = perImage[0]?.display ?? currentDisplay();
-    const nextImages = files.map(() => ({ selection: [0, 0, 0, 0], display: { ...defaults } }));
+    const nextImages = files.map(() => ({ view: '', selection: [0, 0, 0, 0], display: { ...defaults } }));
     const git = data.git;
     function fail(message) {
       if (next !== loading) return;
@@ -740,9 +748,7 @@ async function start() {
       frames = [];
       active = 0;
       flipped = false;
-      $('view0').value = $('view1').value = '';
       pin = hover = drag = null;
-      $('unpin').hidden = true;
       $('sample').replaceChildren();
       $('delta').replaceChildren();
       $('coords').textContent = 'Click to pin';

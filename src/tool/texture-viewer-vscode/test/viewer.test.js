@@ -93,11 +93,11 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     await page.waitForFunction(() => document.querySelector('#sample').textContent.includes('0x'));
     assert.deepEqual(await bounds(), before);
     await page.mouse.click(cx, cy);
-    await page.waitForSelector('#unpin');
+    await page.waitForSelector('.pin:not([hidden])');
     await page.mouse.move(before[0].x + 4, before[0].y + 4);
     assert.deepEqual(await bounds(), before);
     await page.mouse.click(cx, cy);
-    await page.waitForSelector('#unpin', { state: 'hidden' });
+    await page.waitForSelector('.pin:not([hidden])', { state: 'hidden' });
     assert.deepEqual(await bounds(), before);
   }
 
@@ -213,7 +213,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     ];
     await send(['hdr-' + size + '.astc', hdr]);
     const name = 'ASTC ' + (z === 1 ? '4x4 HDR' : '3x3x3 HDR');
-    await page.selectOption('#view0', name);
+    await page.selectOption('#view', name);
     await page.waitForFunction((n) => document.querySelector('#details').textContent.includes(n), name);
     if (z === 3) {
       await page.fill('#slice', '2');
@@ -228,14 +228,14 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.waitForFunction(() =>
     /R\s+-128\s+0x80\s+-1\.000000/.test(document.querySelector('#sample').textContent),
   );
-  assert.equal(await page.textContent('#view0 option:checked'), 'Original · R8 G8 B8 A8 SNORM');
+  assert.equal(await page.textContent('#view option:checked'), 'Original · R8 G8 B8 A8 SNORM');
   assert.match(await page.textContent('#details'), /R8 G8 B8 A8 SNORM/);
   assert.equal(await page.getAttribute('#files .filename', 'title'), '/textures/0/signed.dds');
   const formatUI = await page
-    .locator('#details, #view0 option')
+    .locator('#details, #view option')
     .evaluateAll((els) => els.map((el) => el.textContent + ' ' + el.title).join('\n'));
   assert.doesNotMatch(formatUI, /DXGI|D3D9|Vulkan|Metal|\bGL\b/);
-  await page.selectOption('#view0', 'R8 G8 B8 A8 UINT');
+  await page.selectOption('#view', 'R8 G8 B8 A8 UINT');
   await page.waitForFunction(
     () =>
       document.querySelector('#sample').textContent.includes('128  129') &&
@@ -243,10 +243,10 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   );
   const typed = dds(1, 1, 1, 1, 1, 27, Buffer.from([0, 0, 128, 63]));
   await send(['typeless.dds', [...typed]]);
-  await page.selectOption('#view0', 'R32 FLOAT');
+  await page.selectOption('#view', 'R32 FLOAT');
   await page.waitForFunction(() => document.querySelector('#details').textContent.includes('R32 FLOAT'));
-  assert.equal(await page.locator('#view0 option[value="R16 UINT"]').count(), 0);
-  await page.selectOption('#view0', '');
+  assert.equal(await page.locator('#view option[value="R16 UINT"]').count(), 0);
+  await page.selectOption('#view', '');
   await page.waitForFunction(() => document.querySelector('#details').textContent.includes('TYPELESS'));
   const cube = makeCube();
   await send(['cube.dds', [...cube]]);
@@ -304,7 +304,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   assert.ok(Math.abs((await page.locator('#a').boundingBox()).x - after.x - 42) < 1);
   await page.mouse.dblclick(cx, cy);
   await page.mouse.click(cx, cy);
-  await page.waitForSelector('#unpin');
+  await page.waitForSelector('.pin:not([hidden])');
   const marker = page.locator('.pin').first();
   assert.ok(await marker.isVisible());
   const image = await page.locator('#a').boundingBox();
@@ -329,7 +329,8 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   );
   await page.click('#actual');
   assert.equal((await marker.boundingBox()).width, 11);
-  await page.click('#unpin');
+  await page.focus('#view');
+  await page.keyboard.press('Escape');
   assert.equal(await marker.isVisible(), false);
   await page.waitForFunction(() => document.querySelector('#sample').textContent.includes('RGBA'));
 
@@ -345,24 +346,43 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.click('#fileTab1');
   assert.notEqual(await histogram(), firstHistogram);
   assert.equal(await page.isVisible('#mip'), false);
-  assert.equal(await page.isVisible('#view0'), false);
-  assert.equal(await page.isVisible('#view1'), true);
+  assert.equal(await page.locator('[role=tabpanel] select[aria-label^=Reinterpret]').count(), 1);
+  assert.equal(await page.isVisible('#view'), true);
   assert.match(await page.textContent('#details'), /2 × 1/);
   await page.selectOption('#space', 'raw');
-  await page.selectOption('#view1', 'R8 G8 B8 A8 UINT');
+  await page.selectOption('#view', 'R8 G8 B8 A8 UINT');
   await page.waitForFunction(() => document.querySelector('#details').textContent.includes('UINT'));
   await page.locator('#fileTab1').press('ArrowLeft');
   assert.equal(await page.inputValue('#mip'), '2');
   assert.equal(await page.inputValue('#space'), 'auto');
-  assert.equal(await page.inputValue('#view0'), '');
+  assert.equal(await page.inputValue('#view'), '');
   await page.click('#fileTab1');
   assert.equal(await page.inputValue('#space'), 'raw');
-  assert.equal(await page.inputValue('#view1'), 'R8 G8 B8 A8 UINT');
+  assert.equal(await page.inputValue('#view'), 'R8 G8 B8 A8 UINT');
   await send(['same.ppm', pair], ['same.ppm', other]);
   assert.deepEqual(await page.locator('#files .filename').evaluateAll((nodes) => nodes.map((n) => n.title)), [
     '/textures/0/same.ppm',
     '/textures/1/same.ppm',
   ]);
+  // Two identical storage layouts share the same select element and option list.
+  // Change its value and immediately switch tabs while a render may still be pending.
+  const formatControl = await page.locator('#view').elementHandle();
+  await page.selectOption('#view', 'R8 G8 B8 A8 UINT');
+  await page.uncheck('#checker');
+  await page.click('#fileTab1');
+  assert.equal(await page.getAttribute('#imageControls', 'aria-labelledby'), 'fileTab1');
+  assert.equal(await page.getAttribute('#fileTab1', 'aria-selected'), 'true');
+  assert.equal(await page.inputValue('#view'), '');
+  assert.equal(await page.isChecked('#checker'), true);
+  await page.selectOption('#view', 'R32 FLOAT');
+  await page.waitForFunction(() => document.querySelector('#details').textContent.includes('R32 FLOAT'));
+  await page.locator('#fileTab1').press('Home');
+  assert.equal(await page.inputValue('#view'), 'R8 G8 B8 A8 UINT');
+  assert.equal(await page.isChecked('#checker'), false);
+  assert.equal(await formatControl.evaluate((el) => el === document.querySelector('#view')), true);
+  await page.check('#checker');
+  await page.locator('#fileTab0').press('End');
+  assert.equal(await page.inputValue('#view'), 'R32 FLOAT');
   await send(['a.ppm', pair], ['b.ppm', other]);
   assert.match(await page.textContent('#details'), /R8 G8 B8 UNORM/);
   assert.deepEqual(
@@ -490,7 +510,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.mouse.click(110, 100);
   await page.keyboard.up('Control');
   assert.equal(await page.isVisible('#commands'), true);
-  assert.equal(await page.isVisible('#unpin'), false);
+  assert.equal(await page.locator('#unpin').count(), 0);
   await page.click('#dock');
   assert.equal(await page.locator('body').getAttribute('class'), 'side');
   await page.setViewportSize({ width: 430, height: 640 });
