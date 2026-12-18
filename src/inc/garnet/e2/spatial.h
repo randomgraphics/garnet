@@ -194,7 +194,7 @@ using LocalVector4 = Vector4<LocalCoordinate>;
 /// is inherently floating-point on the input side; it rounds to the nearest whole unit, halves
 /// away from zero, and saturates to the int64 unit range on overflow (NaN maps to zero).
 struct PhysicalScale {
-    /// One world unit = 10^exponent meters. Must stay within ±19 so every conversion factor,
+    /// One world unit = 10^exponent meters. Must be in [-19, 19] so every conversion factor,
     /// including the two extra decimal digits of the centimeter variants, stays exact.
     int32_t exponent = 0;
 
