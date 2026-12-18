@@ -308,4 +308,67 @@ for (const [api, translate] of Object.entries({ Vulkan: vk, DXGI: dx, D3D9: d3d,
     ids[api][id] = format;
   }
 }
-module.exports = { catalog, ids, fields, block };
+// Use memory order, low bits first. Keep packing, color transfer and derived
+// channels distinct even if two formats happen to have the same byte count.
+function storageName(f) {
+  if (f.channels) {
+    const layout = f.channels.map((c) => c.key + c.bits).join('');
+    const types = [
+      ...new Set(
+        f.channels
+          .filter((c) => c.key !== 'X')
+          .map((c) => (c.type === 'SFLOAT' ? 'FLOAT' : c.type === 'SRGB' ? 'UNORM' : c.type)),
+      ),
+    ];
+    if (f.srgb) {
+      if (types[0] === 'UNORM') types[0] = 'SRGB';
+      else types.push('SRGB');
+    }
+    return layout + '_' + types.join('_') + (f.normal ? '_NORMAL_Z' : '');
+  }
+  if (f.video) return 'YUV_' + f.video.replace('-', 'PLANE_') + '_' + f.bits;
+  if (f.integerBlock) return 'BLOCK_' + f.bytes / 4 + 'xUINT32_4x4';
+  const transfer = f.srgb ? 'SRGB' : 'UNORM';
+  if (f.arm || (f.code >= 157 && f.code <= 184))
+    return 'ASTC_' + [f.x, f.y, ...(f.z > 1 ? [f.z] : [])].join('x') + '_' + (f.hdr ? 'HDR' : transfer);
+  if (f.fxt) return 'FXT1_' + (f.name.startsWith('COMPRESSED_RGB_') ? 'RGB' : 'RGBA');
+  if (f.explicit) return 'ATC_RGBA_EXPLICIT_ALPHA';
+  if (f.code === 201 || f.code === 202)
+    return (
+      'PVRTC1_' +
+      (/PVRTC_RGB_/.test(f.name) ? 'RGB' : 'RGBA') +
+      '_' +
+      (f.code === 201 ? 2 : 4) +
+      'BPP_' +
+      transfer
+    );
+  if (f.code >= 131 && f.code <= 156) {
+    // Some APIs specify the transfer curve separately from the codec.
+    return byVk(f.code)
+      .name.replace(/_BLOCK$/, '')
+      .replace(/_(UNORM|SRGB)$/, '_' + transfer);
+  }
+  const name = {
+    0: 'ETC1_RGB',
+    122: 'R11G11B10_UFLOAT',
+    123: 'R9G9B9E5_UFLOAT',
+    203: 'ATC_RGB',
+    204: 'ATC_RGBA_INTERPOLATED_ALPHA',
+    205: 'BC2_PREMULTIPLIED',
+    206: 'BC3_PREMULTIPLIED',
+    207: 'R10G10B10A2_XR_BIAS',
+    208: 'R8G8_B8G8',
+    209: 'G8R8_G8B8',
+  }[f.code];
+  if (!name) throw Error('Missing format name for ' + f.key);
+  return name + (f.srgb ? '_SRGB' : '');
+}
+const views = Object.create(null);
+for (const f of Object.values(catalog)) {
+  const key = storageName(f);
+  f.storage = key;
+  const view = (views[key] ??= { ...f, key, aliases: [] });
+  if (view.layout !== f.layout) throw Error('Incompatible storage for ' + key);
+  view.aliases.push(f.key);
+}
+module.exports = { catalog, ids, fields, block, views };

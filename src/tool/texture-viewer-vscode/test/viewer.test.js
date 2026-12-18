@@ -129,8 +129,8 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
       60,
     ];
     await send(['hdr-' + size + '.astc', hdr]);
-    const name = 'ASTC_' + (z === 1 ? '4x4_SFLOAT_BLOCK' : '3x3x3_SFLOAT_BLOCK_EXT');
-    await page.selectOption('#view0', 'Vulkan · ' + name);
+    const name = 'ASTC_' + (z === 1 ? '4x4_HDR' : '3x3x3_HDR');
+    await page.selectOption('#view0', name);
     await page.waitForFunction((n) => document.querySelector('#details').textContent.includes(n), name);
     if (z === 3) {
       await page.fill('#slice', '2');
@@ -145,7 +145,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.waitForFunction(() =>
     /R\s+-128\s+0x80\s+-1\.000000/.test(document.querySelector('#sample').textContent),
   );
-  await page.selectOption('#view0', 'DXGI · R8G8B8A8_UINT');
+  await page.selectOption('#view0', 'R8G8B8A8_UINT');
   await page.waitForFunction(
     () =>
       document.querySelector('#sample').textContent.includes('128  129') &&
@@ -153,9 +153,9 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   );
   const typed = dds(1, 1, 1, 1, 1, 27, Buffer.from([0, 0, 128, 63]));
   await send(['typeless.dds', [...typed]]);
-  await page.selectOption('#view0', 'DXGI · R32_FLOAT');
+  await page.selectOption('#view0', 'R32_FLOAT');
   await page.waitForFunction(() => document.querySelector('#details').textContent.includes('R32_FLOAT'));
-  assert.equal(await page.locator('#view0 option[value="Vulkan · R16_UINT"]').count(), 0);
+  assert.equal(await page.locator('#view0 option[value="R16_UINT"]').count(), 0);
   await page.selectOption('#view0', '');
   await page.waitForFunction(() => document.querySelector('#details').textContent.includes('TYPELESS'));
   const cube = makeCube();

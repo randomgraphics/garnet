@@ -5,7 +5,7 @@ import pixels from './pixels.js';
 
 import arm from './astc.wasm';
 pixels.initArm(arm);
-export const { parse, render, catalog } = containers;
+export const { parse, render, views } = containers;
 export async function basis(texture, bytes) {
   const [w, h, d, mips, layers, faces] = texture.shape;
   if (

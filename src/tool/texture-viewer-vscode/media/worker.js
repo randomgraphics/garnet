@@ -239,7 +239,10 @@ onmessage = async ({ data }) => {
         img.view = '';
         img.key = '0/0/0/0';
       }
-      img.meta.choices = Object.keys(gpu.catalog).filter((k) => gpu.catalog[k].layout === img.meta.layout);
+      img.meta.choices ??= Object.keys(gpu.views)
+        .filter((k) => gpu.views[k].layout === img.meta.layout)
+        .sort()
+        .map((k) => [k, gpu.views[k].aliases.join(', ')]);
     }
     const decoded = performance.now();
     const frames = images.map((i) => paint(i, data.options));

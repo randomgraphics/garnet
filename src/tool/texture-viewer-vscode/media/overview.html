@@ -11,7 +11,7 @@
   </head>
   <body>
     <main>
-      <div class="eyebrow">GARNET &nbsp; / &nbsp; TEXTURE VIEWER &nbsp; 1.1.1</div>
+      <div class="eyebrow">GARNET &nbsp; / &nbsp; TEXTURE VIEWER &nbsp; 1.2.0</div>
       <h1>Inspect every texel.</h1>
       <p>
         Open an image, explore a GPU surface or compare two builds. Decoding stays on your machine or remote
@@ -25,8 +25,14 @@
         </button>
       </nav>
       <h2>Make it your default</h2>
-      <label><input type="checkbox" id="defaultViewer" /> Open common pictures in Garnet</label>
-      <label><input type="checkbox" id="defaultDiff" /> Use Garnet for image diffs in VS Code</label>
+      <label
+        ><input type="checkbox" id="defaultViewer" title="Use Garnet to open common image files in VS Code" />
+        Open common pictures in Garnet</label
+      >
+      <label
+        ><input type="checkbox" id="defaultDiff" title="Use Garnet to compare image revisions in VS Code" />
+        Use Garnet for image diffs in VS Code</label
+      >
       <p class="note">
         These settings apply independently. Turn off another extension’s diff interception if it also handles
         image comparisons.
@@ -41,8 +47,9 @@
         <section>
           <b>02 / Inspect</b>
           <h2>See the stored values</h2>
-          Click to pin a texel. Select R, G, B or alpha. Use View A or B to reinterpret compatible storage.
-          Typeless data starts as unsigned integers.
+          Click to outline and pin a texel. Inspect normalized values in decimal, hex and floating point.
+          Combine channels with the R, G, B and A checkboxes. Use View A or B to reinterpret compatible
+          storage. Typeless data starts as unsigned integers.
         </section>
         <section>
           <b>03 / Light</b>

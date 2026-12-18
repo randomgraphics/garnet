@@ -235,8 +235,9 @@ async function activate(context, git, diagnostics) {
       const names = JSON.parse(
         new TextDecoder().decode(await workspace.fs.readFile(Uri.joinPath(root, 'views.json'))),
       );
-      const format = await window.showQuickPick(names, { title: 'Raw storage format', matchOnDetail: true });
-      if (!format) return;
+      const choice = await window.showQuickPick(names, { title: 'Raw storage format', matchOnDetail: true });
+      if (!choice) return;
+      const format = choice.label;
       const spec = await window.showInputBox({
         title: 'Width × height, optional byte offset',
         value: '512x512',

@@ -14,6 +14,23 @@ test('every advertised storage format decodes a bounded surface and rejects shor
     assert.throws(() => p.decode(wasm, f, data.subarray(1), 16, 16), /Truncated/, f.key);
   }
 });
+test('API-independent formats preserve every mapped layout and interpretation', () => {
+  const { views, catalog } = require('../formats');
+  assert.equal(Object.values(views).flatMap((v) => v.aliases).length, Object.keys(catalog).length);
+  for (const f of Object.values(catalog)) {
+    const v = views[f.storage];
+    assert.ok(v.aliases.includes(f.key), f.key);
+    assert.equal(v.layout, f.layout, f.key);
+    assert.equal(v.srgb, f.srgb, f.key);
+    assert.ok(!v.key.includes('·'));
+    const src = Uint8Array.from({ length: p.length(f, 8, 8) }, (_, i) => (i * 11 + 7) % 256);
+    const decode = (format) => p.decode(wasm, format, src, 8, 8).raw.slice();
+    assert.deepEqual(decode(v), decode(f), f.key);
+  }
+  for (const api of ['Vulkan', 'DXGI', 'D3D9', 'GL', 'Metal'])
+    assert.ok(views.R8G8B8A8_UNORM.aliases.some((s) => s.startsWith(api + ' · ')));
+  assert.notEqual(views.R8G8B8A8_UNORM, views.B8G8R8A8_UNORM);
+});
 test('typeless defaults, original bits, signed and packed channels', () => {
   const sample = (api, id, bytes) =>
     p.decode(wasm, p.ids[api][id], Uint8Array.from(bytes), 1, 1).inspect(0, 0);

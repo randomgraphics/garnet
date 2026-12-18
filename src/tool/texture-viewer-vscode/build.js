@@ -52,6 +52,10 @@ const gpu = require('esbuild').buildSync({
   minify: true,
 }).outputFiles[0].text;
 fs.writeFileSync('media/decoder.js', gpu + '\n' + fs.readFileSync('media/worker.js', 'utf8'));
-fs.writeFileSync('media/views.json', JSON.stringify(Object.keys(require('./formats').catalog).sort()));
+const { views } = require('./formats');
+const choices = Object.keys(views)
+  .sort()
+  .map((label) => ({ label, detail: views[label].aliases.join(', ') }));
+fs.writeFileSync('media/views.json', JSON.stringify(choices));
 
 require('./coverage');

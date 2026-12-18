@@ -1,3 +1,4 @@
+const { views } = require('./formats');
 const { catalog, ids, length, decode } = require('./pixels');
 const { decompress } = require('fzstd');
 const { unzlibSync } = require('fflate');
@@ -41,7 +42,7 @@ function parse(file, ext) {
     srgb;
   if (file.raw) {
     ({ w, h, start } = file.raw);
-    format = catalog[file.raw.format];
+    format = views[file.raw.format] ?? catalog[file.raw.format];
   } else if (ext === 'dds') {
     if (four(bytes, 0) !== 'DDS ' || u(4) !== 124) throw Error('Invalid DDS header');
     w = u(16);
@@ -270,7 +271,7 @@ function checkedOffset(span, i, size) {
 function render(img, m, l, f, z, view) {
   const { texture, wasm } = img;
   const { shape, format } = texture;
-  const chosen = view ? catalog[view] : format;
+  const chosen = view ? (views[view] ?? catalog[view]) : format;
   if (chosen?.layout !== format.layout) throw Error('Incompatible pixel or block layout');
   const w = Math.max(1, shape[0] >>> m),
     h = Math.max(1, shape[1] >>> m);
@@ -280,7 +281,8 @@ function render(img, m, l, f, z, view) {
     shape,
     name: img.name,
     float,
-    format: chosen.key,
+    format:
+      chosen.storage && chosen.storage !== chosen.key ? chosen.storage + ' · ' + chosen.key : chosen.key,
     srgb: view ? chosen.srgb : texture.srgb,
     labels,
     source: format.key,
@@ -288,4 +290,4 @@ function render(img, m, l, f, z, view) {
   };
   return { w, h, raw, meta, inspect, normalized };
 }
-module.exports = { parse, render, catalog };
+module.exports = { parse, render, catalog, views };

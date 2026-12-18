@@ -3,7 +3,7 @@
   "displayName": "Garnet Texture Viewer",
   "description": "Inspect DDS, KTX, KTX2, ASTC, OpenEXR, HDR and everyday images down to a single texel.",
   "publisher": "randomgraphics",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "license": "MIT",
   "repository": {
     "type": "git",

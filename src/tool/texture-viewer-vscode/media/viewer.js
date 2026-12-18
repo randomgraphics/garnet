@@ -247,7 +247,11 @@ function controls() {
     if (!meta || el.dataset.key === meta.source) continue;
     el.dataset.key = meta.source;
     el.replaceChildren(new Option('Original · ' + meta.source, ''));
-    for (const name of meta.choices) el.add(new Option(name, name));
+    for (const [name, aliases] of meta.choices) {
+      const option = new Option(name, name);
+      option.title = aliases;
+      el.add(option);
+    }
   }
   const [w, h] = frames[0].meta.shape;
   const [, , d, m, l, f] = frames[0].meta.shape.map((_, i) =>
