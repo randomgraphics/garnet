@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src @source 'wasm-unsafe-eval'; style-src @source; connect-src @source; worker-src blob:"
+    />
+    <link rel="stylesheet" href="@root/viewer.css" />
+    <title>Garnet Texture Viewer</title>
+  </head>
+  <body class="@dock" data-root="@root">
+    <header>
+      <button id="fit" title="Fit image (F)">Fit</button
+      ><button id="actual" title="Actual size (1)">1:1</button><output id="zoom">100%</output>
+      <select id="channel" aria-label="Channel">
+        <option value="rgba">RGBA</option>
+        <option value="rgb">RGB</option>
+        <option value="r">Red</option>
+        <option value="g">Green</option>
+        <option value="b">Blue</option>
+        <option value="a">Alpha</option>
+      </select>
+      <button id="reload">Reload</button><button id="dock">Panel</button>
+    </header>
+    <main>
+      <div id="stage" tabindex="0" aria-label="Texture. Wheel to zoom, drag to pan, click to pin a sample.">
+        <div class="pane"><canvas id="a"></canvas></div>
+        <div class="pane" hidden><canvas id="b"></canvas></div>
+      </div>
+      <aside>
+        <section>
+          <h2>Texture</h2>
+          <div id="details"></div>
+          <label hidden
+            >Mip
+            <select id="mip"></select
+          ></label>
+          <label hidden
+            >Face
+            <select id="face"></select
+          ></label>
+          <label hidden>Layer <input id="layer" type="number" min="0" value="0" /></label>
+          <label hidden>Slice <input id="slice" type="number" min="0" value="0" /></label>
+        </section>
+        <section>
+          <h2>Display</h2>
+          <label
+            >Input
+            <select id="space">
+              <option value="auto">Auto</option>
+              <option value="srgb">sRGB</option>
+              <option value="linear">Linear</option>
+              <option value="gamma">Gamma 2.2</option>
+              <option value="raw">Raw</option>
+            </select></label
+          >
+          <label>Exposure <output id="stops">0 EV</output></label>
+          <input aria-label="Exposure" id="ev" type="range" min="-16" max="16" step=".25" value="0" />
+          <label><input id="checker" type="checkbox" checked /> Checkerboard</label
+          ><button id="reset">Reset display</button>
+        </section>
+        <section>
+          <h2>Luminance · A</h2>
+          <canvas
+            id="hist"
+            width="256"
+            height="76"
+            aria-label="Linear luminance histogram, log exposure scale"
+          ></canvas>
+          <div class="axis"><span>−16</span><span>0</span><span>+16 EV</span></div>
+        </section>
+        <section>
+          <h2>Texel <span id="chip"></span></h2>
+          <div id="coords">Click to pin</div>
+          <div id="sample"></div>
+          <button hidden id="unpin">Unpin</button>
+        </section>
+      </aside>
+    </main>
+    <footer id="status" role="status">Loading…</footer>
+    <script src="@root/viewer.js"></script>
+  </body>
+</html>

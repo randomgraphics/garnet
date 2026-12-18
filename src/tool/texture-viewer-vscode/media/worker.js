@@ -1,0 +1,149 @@
+// One worker per document. Source samples stay here, independent of display settings.
+const kinds = {
+  dds: 1,
+  ktx: 2,
+  ktx2: 3,
+  astc: 4,
+  tga: 5,
+  exr: 6,
+  hdr: 7,
+  rgbe: 7,
+  png: 8,
+  tif: 8,
+  tiff: 8,
+  qoi: 8,
+  ppm: 8,
+  pgm: 8,
+  pbm: 8,
+  ico: 8,
+  bmp: 8,
+};
+let images = [],
+  modulePromise;
+async function open(file, url) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  let kind = kinds[ext];
+  const bytes = new Uint8Array(file.buffer);
+  if (new TextDecoder().decode(bytes.subarray(0, 43)).startsWith('version https://git-lfs.github.com'))
+    throw Error('Git LFS pointer. Fetch the image content first.');
+  // Preserve PNG16 precision, invisible RGB and palette transparency.
+  if (!kind) {
+    const bitmap = await createImageBitmap(new Blob([file.buffer]));
+    const { width: w, height: h } = bitmap;
+    if (w * h > 67108864 || w > 32768 || h > 32768) {
+      bitmap.close();
+      throw Error('Image exceeds the surface limit.');
+    }
+    const ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    return {
+      meta: { name: file.name, shape: [w, h, 1, 1, 1, 1], format: ext.toUpperCase(), srgb: true },
+      raw: ctx.getImageData(0, 0, w, h).data,
+      w,
+      h,
+    };
+  }
+  modulePromise ??= fetch(url)
+    .then((r) => r.arrayBuffer())
+    .then((b) => WebAssembly.compile(b));
+  const wasm = (await WebAssembly.instantiate(await modulePromise)).exports;
+  const ptr = wasm.reserve(bytes.length);
+  new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
+  return { wasm, kind, name: file.name };
+}
+function select(img, selection) {
+  if (!img.wasm) return;
+  const { wasm, kind, name } = img;
+  let [m, l, f, z] = selection;
+  if (img.meta) {
+    const [, , depth, levels, layers, faces] = img.meta.shape;
+    m = Math.min(m, levels - 1);
+    l = Math.min(l, layers - 1);
+    f = Math.min(f, faces - 1);
+    z = Math.min(z, Math.max(1, depth >>> m) - 1);
+  }
+  const key = [m, l, f, z].join('/');
+  if (key === img.key) return;
+  const len = wasm.read(kind, m, l, f, z);
+  const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, wasm.info(), len)));
+  if (meta.error) throw Error(name + ' · ' + meta.error);
+  const w = Math.max(1, meta.shape[0] >>> m),
+    h = Math.max(1, meta.shape[1] >>> m);
+  const raw = new (meta.float ? Float32Array : Uint8Array)(wasm.memory.buffer, wasm.pixels(), w * h * 4);
+  Object.assign(img, { raw, meta: { ...meta, name }, w, h, key, hist: null });
+}
+
+function linear(x, space) {
+  if (space === 'srgb') return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  if (space === 'gamma') return Math.max(0, x) ** 2.2;
+  return x;
+}
+function display(x) {
+  return x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055;
+}
+function paint(img, options) {
+  const { meta, w, h, raw } = img;
+  const space = options.space === 'auto' ? (meta.srgb ? 'srgb' : 'linear') : options.space;
+  const gain = 2 ** options.ev;
+  const scale = meta.float ? 1 : 1 / 255;
+  const pixels = new Uint8ClampedArray(w * h * 4);
+  const channel = 'rgba'.indexOf(options.channel);
+  const bins = img.space === space ? img.hist : null;
+  const hist = bins || new Uint32Array(128);
+  const convert = (x) => 255 * (space === 'raw' ? x * gain : display(x * gain));
+  const lut = meta.float ? null : Float32Array.from({ length: 256 }, (_, i) => linear(i / 255, space));
+  const encoded = lut?.map(convert);
+  for (let i = 0; i < raw.length; i += 4) {
+    const r = lut ? lut[raw[i]] : linear(raw[i], space),
+      g = lut ? lut[raw[i + 1]] : linear(raw[i + 1], space),
+      b = lut ? lut[raw[i + 2]] : linear(raw[i + 2], space);
+    if (!bins) {
+      const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      hist[y > 0 ? Math.max(0, Math.min(127, Math.floor(64 + 4 * Math.log2(y)))) : 0]++;
+    }
+    if (channel >= 0) {
+      pixels[i] =
+        pixels[i + 1] =
+        pixels[i + 2] =
+          channel === 3
+            ? raw[i + 3] * scale * 255
+            : encoded
+              ? encoded[raw[i + channel]]
+              : convert(channel === 0 ? r : channel === 1 ? g : b);
+    } else {
+      pixels[i] = encoded ? encoded[raw[i]] : convert(r);
+      pixels[i + 1] = encoded ? encoded[raw[i + 1]] : convert(g);
+      pixels[i + 2] = encoded ? encoded[raw[i + 2]] : convert(b);
+    }
+    pixels[i + 3] = options.channel === 'rgba' ? raw[i + 3] * scale * 255 : 255;
+  }
+  img.space = space;
+  img.hist = hist;
+  return { meta, w, h, hist, pixels, key: img.key };
+}
+function sample(img, x, y) {
+  if (x < 0 || y < 0 || x >= img.w || y >= img.h) return null;
+  const i = (y * img.w + x) * 4;
+  return Array.from(img.raw.subarray(i, i + 4));
+}
+onmessage = async ({ data }) => {
+  try {
+    if (data.point) {
+      postMessage({ point: data.point, samples: images.map((i) => sample(i, ...data.point)) });
+      return;
+    }
+    const start = performance.now();
+    if (data.files) images = await Promise.all(data.files.map((f) => open(f, data.url)));
+    if (!images.length) return;
+    for (const img of images) select(img, data.selection);
+    const decoded = performance.now();
+    const frames = images.map((i) => paint(i, data.options));
+    postMessage(
+      { frames, ms: decoded - start },
+      frames.map((f) => f.pixels.buffer),
+    );
+  } catch (e) {
+    postMessage({ error: e.message || String(e) });
+  }
+};

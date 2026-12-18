@@ -1,0 +1,97 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright-core');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+
+test('webview worker, zoom, pan, samples and panel', async (t) => {
+  const browser = await chromium.launch(
+    process.env.CHROMIUM_PATH
+      ? { executablePath: process.env.CHROMIUM_PATH }
+      : { channel: process.platform === 'win32' ? 'msedge' : 'chrome' },
+  );
+  t.after(() => browser.close());
+  const server = http.createServer((req, res) => {
+    const file = path.basename(req.url) || 'index.html';
+    if (!['index.html', 'viewer.js', 'viewer.css', 'worker.js', 'texture.wasm'].includes(file)) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    const data = fs.readFileSync('media/' + file);
+    res.setHeader(
+      'Content-Type',
+      { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', wasm: 'application/wasm' }[
+        file.split('.').pop()
+      ],
+    );
+    res.end(
+      file === 'index.html'
+        ? data.toString().replaceAll('@source', "'self'").replaceAll('@root', '').replace('@dock', 'side')
+        : data,
+    );
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => server.close());
+  const page = await browser.newPage();
+  page.on('pageerror', (e) => console.error(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') console.error(m.text());
+  });
+  await page.addInitScript(() => {
+    window.acquireVsCodeApi = () => ({
+      getState: () => JSON.parse(localStorage.getItem('state')),
+      setState: (s) => localStorage.setItem('state', JSON.stringify(s)),
+      postMessage: (m) => (window.ready = m.action),
+    });
+  });
+  await page.goto('http://127.0.0.1:' + server.address().port + '/index.html');
+  await page.waitForFunction(() => window.ready === 'ready', null, { timeout: 5000 });
+  async function send(...files) {
+    await page.evaluate(
+      (list) =>
+        window.postMessage(
+          { files: list.map(([name, bytes]) => ({ name, buffer: Uint8Array.from(bytes).buffer })) },
+          '*',
+        ),
+      files,
+    );
+    await page.waitForFunction(
+      (name) =>
+        document.querySelector('#details').textContent.includes(name) || document.querySelector('.error'),
+      files[0][0],
+      { timeout: 5000 },
+    );
+    assert.equal(await page.locator('.error').count(), 0, await page.locator('#status').textContent());
+  }
+  const cube = fs.readFileSync('../../../media/texture/cube1.dds');
+  await send(['cube.dds', [...cube]]);
+  assert.equal(await page.locator('#face option').count(), 6);
+  await page.selectOption('#face', '5');
+  await page.selectOption('#mip', '2');
+  await page.waitForFunction(() => document.querySelector('#a').width === 4);
+  await page.click('#actual');
+  assert.equal(await page.textContent('#zoom'), '100%');
+  const center = await page.locator('#a').boundingBox();
+  const cx = center.x + 2,
+    cy = center.y + 2;
+  await page.mouse.move(cx, cy);
+  await page.mouse.wheel(0, -400);
+  await page.waitForFunction(() => document.querySelector('#zoom').textContent !== '100%');
+  const after = await page.locator('#a').boundingBox();
+  assert.ok(Math.abs(after.x + after.width / 2 - cx) < 1);
+  await page.mouse.down();
+  await page.mouse.move(cx + 42, cy);
+  await page.mouse.up();
+  assert.ok(Math.abs((await page.locator('#a').boundingBox()).x - after.x - 42) < 1);
+  await page.mouse.dblclick(cx, cy);
+  await page.mouse.click(cx, cy);
+  await page.waitForSelector('#unpin');
+  await page.waitForFunction(() => document.querySelector('#sample').textContent.includes('RGBA'));
+  await page.click('#dock');
+  assert.equal(await page.locator('body').getAttribute('class'), 'bottom');
+  await page.setViewportSize({ width: 430, height: 640 });
+  await page.reload();
+  await page.waitForSelector('body.bottom');
+});

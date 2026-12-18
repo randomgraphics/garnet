@@ -1,0 +1,183 @@
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+:root {
+  --line: var(--vscode-panel-border, #7775);
+  --accent: var(--vscode-focusBorder, #489be8);
+  --surface: var(--vscode-sideBar-background, #222);
+}
+body {
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--vscode-editor-background, #181818);
+  color: var(--vscode-foreground, #eee);
+  font: 13px var(--vscode-font-family, system-ui);
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+}
+footer {
+  border: 0;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  overflow: auto;
+  max-height: 25vh;
+  overflow-wrap: anywhere;
+}
+main,
+#stage {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+}
+#stage {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+#stage:active {
+  cursor: grabbing;
+}
+.pane {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+.pane canvas {
+  position: absolute;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.check .pane canvas {
+  background: repeating-conic-gradient(#777 0 25%, #999 0 50%) 0 0/20px 20px;
+}
+aside {
+  width: min(260px, 46vw);
+  overflow: auto;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+}
+.bottom main {
+  flex-direction: column;
+}
+.bottom aside {
+  width: 100%;
+  max-height: 44vh;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+  border-top: 1px solid var(--line);
+}
+section {
+  padding: 13px;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#details,
+#sample,
+#coords,
+#zoom {
+  font: 12px/1.6 var(--vscode-editor-font-family, monospace);
+  white-space: pre-line;
+}
+#zoom {
+  padding: 0 5px;
+  min-width: 56px;
+}
+#dock {
+  margin-left: auto;
+}
+label,
+.axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+label:has(input[type='checkbox']) {
+  justify-content: flex-start;
+}
+.axis {
+  font-size: 11px;
+  margin: 0;
+  opacity: 0.8;
+}
+button,
+input,
+select {
+  font: inherit;
+  accent-color: var(--accent);
+  color: var(--vscode-input-foreground, #eee);
+  background: var(--vscode-input-background, #383838);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 4px 7px;
+  max-width: 100%;
+}
+input[type='number'] {
+  width: 86px;
+}
+input[type='range'],
+#hist {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+}
+button,
+select,
+input[type='range'] {
+  cursor: pointer;
+}
+button:hover,
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 1px solid var(--accent);
+}
+#chip {
+  width: 32px;
+  height: 16px;
+  border: 1px solid var(--line);
+}
+.error {
+  color: var(--vscode-errorForeground, #fa8072);
+}
+@media (max-width: 460px) {
+  section {
+    padding: 8px;
+  }
+  header {
+    padding: 5px;
+  }
+  button,
+  select {
+    padding: 3px;
+  }
+}

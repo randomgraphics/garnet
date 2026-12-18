@@ -1,0 +1,132 @@
+{
+  "name": "garnet-texture-viewer",
+  "displayName": "Garnet Texture Viewer",
+  "description": "Inspect DDS, KTX, KTX2, ASTC, OpenEXR, HDR and everyday images down to a single texel.",
+  "publisher": "randomgraphics",
+  "version": "1.0.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/randomgraphics/garnet.git",
+    "directory": "src/tool/texture-viewer-vscode"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "dds",
+    "ktx",
+    "exr",
+    "hdr",
+    "texture"
+  ],
+  "main": "./extension.js",
+  "browser": "./extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "garnet.texture",
+        "displayName": "Garnet Texture Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.dds"
+          },
+          {
+            "filenamePattern": "*.ktx"
+          },
+          {
+            "filenamePattern": "*.ktx2"
+          },
+          {
+            "filenamePattern": "*.astc"
+          },
+          {
+            "filenamePattern": "*.exr"
+          },
+          {
+            "filenamePattern": "*.hdr"
+          },
+          {
+            "filenamePattern": "*.rgbe"
+          },
+          {
+            "filenamePattern": "*.tga"
+          },
+          {
+            "filenamePattern": "*.tif"
+          },
+          {
+            "filenamePattern": "*.tiff"
+          },
+          {
+            "filenamePattern": "*.qoi"
+          },
+          {
+            "filenamePattern": "*.ppm"
+          },
+          {
+            "filenamePattern": "*.pgm"
+          },
+          {
+            "filenamePattern": "*.pbm"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "garnet.image",
+        "displayName": "Garnet Texture Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.png"
+          },
+          {
+            "filenamePattern": "*.jpg"
+          },
+          {
+            "filenamePattern": "*.jpeg"
+          },
+          {
+            "filenamePattern": "*.jfif"
+          },
+          {
+            "filenamePattern": "*.webp"
+          },
+          {
+            "filenamePattern": "*.avif"
+          },
+          {
+            "filenamePattern": "*.gif"
+          },
+          {
+            "filenamePattern": "*.bmp"
+          },
+          {
+            "filenamePattern": "*.ico"
+          }
+        ],
+        "priority": "option"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test test/*.test.js",
+    "package": "npm run build && npm test && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "4.1.1",
+    "playwright-core": "^1.55.0",
+    "prettier": "^3.6.0"
+  }
+}

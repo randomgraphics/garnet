@@ -1,0 +1,278 @@
+const api = acquireVsCodeApi();
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'),
+  canvases = [$('a'), $('b')],
+  panes = canvases.map((c) => c.parentElement);
+const root = document.body.dataset.root;
+const settings = ['channel', 'space', 'ev', 'checker'];
+const state = api.getState() || {};
+for (const k of settings) if (k in state) $(k)[k === 'checker' ? 'checked' : 'value'] = state[k];
+let worker,
+  frames = [],
+  busy = false,
+  pending = false,
+  fit = true,
+  scale = 1,
+  x = 0,
+  y = 0,
+  drag,
+  pin,
+  hover;
+function status(text, error = false) {
+  $('status').textContent = text;
+  $('status').classList.toggle('error', error);
+}
+function dock(bottom) {
+  document.body.className = bottom ? 'bottom' : 'side';
+  $('dock').textContent = bottom ? 'Panel right' : 'Panel below';
+}
+dock(state.bottom ?? document.body.classList.contains('bottom'));
+$('dock').onclick = () => {
+  state.bottom = !document.body.classList.contains('bottom');
+  dock(state.bottom);
+  api.setState(state);
+  api.postMessage({ action: 'dock', bottom: state.bottom });
+};
+$('reload').onclick = () => api.postMessage({ action: 'reload' });
+
+function resize() {
+  if (!frames.length) return;
+  const w = panes[0].clientWidth,
+    h = panes[0].clientHeight;
+  const width = Math.max(...frames.map((f) => f.w)),
+    height = Math.max(...frames.map((f) => f.h));
+  if (fit) {
+    scale = Math.max(0.0001, Math.min((w - 32) / width, (h - 32) / height));
+    x = (w - width * scale) / 2;
+    y = (h - height * scale) / 2;
+  }
+  for (const c of canvases) {
+    c.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
+    c.style.imageRendering = scale >= 1 ? 'pixelated' : 'auto';
+    c.style.backgroundSize = 18 / scale + 'px ' + 18 / scale + 'px';
+  }
+  $('zoom').textContent = Number((scale * 100).toFixed(2)) + '%';
+}
+new ResizeObserver(resize).observe(panes[0]);
+function zoom(next, cx = panes[0].clientWidth / 2, cy = panes[0].clientHeight / 2) {
+  fit = false;
+  next = Math.min(1024, Math.max(0.0001, next));
+  x = cx - ((cx - x) * next) / scale;
+  y = cy - ((cy - y) * next) / scale;
+  scale = next;
+  resize();
+}
+$('fit').onclick = () => {
+  fit = true;
+  resize();
+};
+$('actual').onclick = () => zoom(1);
+stage.ondblclick = () => {
+  $('unpin').click();
+  $('fit').click();
+};
+function local(e) {
+  const rect = (e.target.closest('.pane') || panes[0]).getBoundingClientRect();
+  return [e.clientX - rect.left, e.clientY - rect.top];
+}
+stage.onwheel = (e) => {
+  e.preventDefault();
+  zoom(
+    scale * Math.exp(-Math.sign(e.deltaY) * Math.min(0.5, Math.abs(e.deltaY) * (e.deltaMode ? 0.04 : 0.002))),
+    ...local(e),
+  );
+};
+function inspect(point) {
+  if (worker && frames.length && point) worker.postMessage({ point });
+}
+function locate(e) {
+  const [cx, cy] = local(e);
+  return [Math.floor((cx - x) / scale), Math.floor((cy - y) / scale)];
+}
+stage.onpointerdown = (e) => {
+  if (e.button !== 0) return;
+  drag = { cx: e.clientX, cy: e.clientY, x, y };
+  e.target.setPointerCapture(e.pointerId);
+};
+stage.onpointermove = (e) => {
+  if (drag) {
+    const dx = e.clientX - drag.cx,
+      dy = e.clientY - drag.cy;
+    if (Math.abs(dx) + Math.abs(dy) > 2 || drag.moved) {
+      drag.moved = true;
+      fit = false;
+      x = drag.x + dx;
+      y = drag.y + dy;
+      resize();
+    }
+  } else if (!pin) {
+    hover = locate(e);
+    inspect(hover);
+  }
+};
+stage.onpointerup = (e) => {
+  if (drag && !drag.moved) {
+    pin = pin ? null : locate(e);
+    $('unpin').hidden = !pin;
+    inspect(pin || locate(e));
+  }
+  drag = null;
+};
+stage.onpointercancel = () => (drag = null);
+$('unpin').onclick = () => {
+  pin = null;
+  $('unpin').hidden = true;
+  inspect(hover);
+};
+window.onkeydown = (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if (e.key === 'f') $('fit').click();
+  if (e.key === '1') $('actual').click();
+  if (e.key === 'Escape') $('unpin').click();
+  if (e.key === '+' || e.key === '=') zoom(scale * 1.25);
+  if (e.key === '-') zoom(scale / 1.25);
+};
+
+function choice(id, n, label) {
+  const el = $(id),
+    v = Math.min(n - 1, +el.value || 0);
+  el.parentElement.hidden = n <= 1;
+  if (el.tagName === 'SELECT') {
+    el.replaceChildren(...Array.from({ length: n }, (_, i) => new Option(label(i), String(i))));
+  } else el.max = n - 1;
+  el.value = v;
+}
+function controls() {
+  const [w, h, d, m, l, f] = frames[0].meta.shape;
+  choice('mip', m, (i) => i + ' · ' + Math.max(1, w >>> i) + ' × ' + Math.max(1, h >>> i));
+  choice('face', f, (i) => ['+X', '−X', '+Y', '−Y', '+Z', '−Z'][i]);
+  choice('slice', Math.max(1, d >>> +$('mip').value), (i) => i);
+  choice('layer', l, (i) => i);
+}
+function update(files) {
+  stage.classList.toggle('check', $('checker').checked);
+  $('stops').textContent = $('ev').value + ' EV';
+  for (const k of settings) state[k] = $(k)[k === 'checker' ? 'checked' : 'value'];
+  api.setState(state);
+  if (!worker || (!files && !frames.length)) return;
+  if (busy) {
+    pending = true;
+    return;
+  }
+  busy = true;
+  worker.postMessage(
+    {
+      files,
+      url: new URL(root + '/texture.wasm', location.href).href,
+      selection: ['mip', 'layer', 'face', 'slice'].map((k) => +$(k).value || 0),
+      options: state,
+    },
+    files?.map((f) => f.buffer) || [],
+  );
+}
+for (const k of settings) $(k).oninput = () => update();
+for (const k of ['mip', 'layer', 'face', 'slice'])
+  $(k).onchange = () => {
+    const el = $(k);
+    if (el.type === 'number') el.value = Math.max(0, Math.min(+el.max, Math.floor(+el.value)));
+    controls();
+    update();
+  };
+$('reset').onclick = () => {
+  $('ev').value = 0;
+  $('space').value = 'auto';
+  $('channel').value = 'rgba';
+  update();
+};
+function histogram(bins) {
+  const ctx = $('hist').getContext('2d'),
+    max = Math.log1p(Math.max(...bins));
+  ctx.clearRect(0, 0, 256, 76);
+  ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--vscode-charts-blue') || '#58aaf8';
+  bins.forEach((v, i) => ctx.fillRect(i * 2, 76, 2, (-75 * Math.log1p(v)) / max));
+}
+function response({ data }) {
+  if (data.samples) {
+    if (pin && String(pin) !== String(data.point)) return;
+    $('coords').textContent = (pin ? 'Pinned ' : '') + '(' + data.point.join(', ') + ')';
+    $('sample').textContent = data.samples
+      .map(
+        (v, i) =>
+          String.fromCharCode(65 + i) +
+          '  ' +
+          (v ? 'RGBA\n' + v.map((n) => Number(n.toPrecision(9))).join('  ') : 'Outside image'),
+      )
+      .join('\n');
+    const v = data.samples[0];
+    $('chip').style.background = v
+      ? 'rgb(' +
+        v
+          .slice(0, 3)
+          .map((n) => n * (frames[0].meta.float ? 255 : 1))
+          .join(',') +
+        ')'
+      : 'transparent';
+    return;
+  }
+  busy = false;
+  if (data.error) {
+    status(data.error, true);
+    return;
+  }
+  frames = data.frames;
+  controls();
+  $('details').textContent = frames
+    .map(
+      ({ meta, w, h }, i) =>
+        String.fromCharCode(65 + i) +
+        ' · ' +
+        meta.name +
+        '\n' +
+        w +
+        ' × ' +
+        h +
+        ' · ' +
+        meta.format +
+        '\n' +
+        (meta.srgb ? 'sRGB' : 'Linear'),
+    )
+    .join('\n');
+  frames.forEach(({ w, h, pixels }, i) => {
+    const c = canvases[i];
+    c.width = w;
+    c.height = h;
+    c.getContext('2d').putImageData(new ImageData(pixels, w, h), 0, 0);
+  });
+  histogram(frames[0].hist);
+  resize();
+  inspect(pin || hover);
+  status('Wheel to zoom  ·  Drag to pan  ·  Click to pin  ·  F to fit');
+  if (pending) {
+    pending = false;
+    update();
+  }
+}
+async function start() {
+  const res = await fetch(root + '/worker.js');
+  if (!res.ok) throw Error('Cannot load texture worker');
+  const blob = URL.createObjectURL(new Blob([await res.text()], { type: 'text/javascript' }));
+  window.addEventListener('message', ({ data }) => {
+    if (data.error) {
+      status(data.error, true);
+      return;
+    }
+    if (!data.files) return;
+    worker?.terminate();
+    busy = pending = false;
+    status('Decoding…');
+    worker = new Worker(blob);
+    worker.onmessage = response;
+    worker.onerror = (e) => {
+      busy = false;
+      status(e.message || 'Decoder failed. Try Reload.', true);
+    };
+    update(data.files);
+  });
+  api.postMessage({ action: 'ready' });
+}
+start().catch((e) => status(e.message, true));

@@ -1,7 +1,7 @@
 # Task: Ship Garnet Texture Viewer for VS Code
 
 ## Overview
-Branch wip/texture-viewer. Rust release build passed on Windows. Implementing the custom editor and comparison UI, then fixtures, documentation and packaging. Marketplace authentication pending.
+Branch wip/texture-viewer. Decoder and custom editor passed Windows smoke tests. Implementing Git history, LFS and comparison, then regression tests and packaging. Marketplace authentication pending.
 ---
 ## Goals
 1. Ship a single self-contained cross-platform read-only editor. Target desktop Windows, Linux and macOS on x64 and ARM64, VS Code web and remote/virtual files through workspace.fs. No Python, external image viewer or runtime installation.
@@ -15,16 +15,17 @@ Branch wip/texture-viewer. Rust release build passed on Windows. Implementing th
 9. Support automatic color interpretation, explicit sRGB, linear and gamma 2.2, with a raw data option. Use the sRGB piecewise transfer function and keep alpha independent.
 10. Deliver an installable universal VSIX, license notices, documented commands, limitations and repeatable locked build/test steps. Verify an isolated install.
 11. Register and publish on Visual Studio Marketplace under the user's authenticated publisher. Check ID and version availability, publish the tested artifact and confirm the listing. Never store credentials. Do not claim publication without evidence.
-12. Compare two files or Git HEAD using the installed JohnCole Pixel Diff README as reference. Provide linked horizontal and stacked views, swipe, flip, binary overlay and heatmap, threshold, changed counts, and paired inspection. Define mismatched sizes and surface availability. Avoid hijacking SCM editors or automatic LFS downloads.
+12. Compare two files or any Git revision using the installed JohnCole Pixel Diff README as reference. Provide linked horizontal and stacked views, swipe, flip, binary overlay and heatmap, threshold, changed counts, and paired inspection. Define mismatched sizes and surface availability. Avoid hijacking SCM editors or unprompted LFS downloads. Verify LFS content size and SHA-256 before display. Offer explicit fetch for missing objects.
 13. Reload rebuilt textures without closing the editor. Make errors recoverable. Keep file access on the host and restrict script execution and local resource access. Preserve unrelated changes.
 ---
 ## Design
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 1.1 release compilation
-Phase 1.1: cargo fmt --check and release build passed. Wasm decoded cube1.dds (16², 5 mips, 6 faces) and RF001.dds (512² BC1, 10 mips).
-In progress: 1.2
+Last completed: 1.2 webview
+Phase 1.1: cargo fmt --check and release build passed. Wasm decoded cube1.dds (16x16, 5 mips, 6 faces) and RF001.dds (512x512 BC1, 10 mips).
+Phase 1.2: Edge test passed for Wasm loading, cube face and mip navigation, anchored zoom, pan, fit, pinning and dock persistence.
+In progress: 1.2a
 --- END PROGRESS ---
 --- REFERENCE ---
 src/tool/texture-toolbox/README.md and installed JohnCole.image-diff-for-vscode README
@@ -58,6 +59,9 @@ Phase 1: Build and deliver
   Task 1.2: Integrate extension.js, manifest, worker, viewer and diff
     Verify: Syntax and browser checks against goals 1–9 and 12–13
     Commit: "feat(viewer): integrate inspection (Phase 1.2)"
+  Task 1.2a: Resolve historical blobs and LFS content by SHA-256, including pointers in the working tree
+    Verify: Compare distinct revisions, missing objects, wrong hashes and local remote recovery
+    Commit: "feat(viewer): read Git history and LFS (Phase 1.2a)"
   Task 1.2b: Verify comparison features as a separate checkpoint
     Verify: Pixel pairs, layouts and Git HEAD
     Commit: "feat(viewer): compare textures (Phase 1.2b)"
