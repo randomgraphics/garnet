@@ -5,17 +5,16 @@ body {
 }
 main {
   max-width: 820px;
-  margin: 6vh auto;
+  margin: 3vh auto;
   padding: 0 4vw 40px;
 }
-.eyebrow,
-b {
+.eyebrow {
   font-size: 11px;
   letter-spacing: 0.12em;
   color: var(--vscode-textLink-foreground);
 }
 h1 {
-  font-size: clamp(28px, 5vw, 54px);
+  font-size: clamp(28px, 5vw, 44px);
   letter-spacing: -0.045em;
   line-height: 1.1;
   margin: 18px 0;
@@ -30,7 +29,7 @@ h2 {
   gap: 12px;
   margin: 22px 0;
 }
-section {
+.grid section {
   padding: 20px;
   background: var(--vscode-textCodeBlock-background);
   border: 1px solid var(--vscode-panel-border);
@@ -68,4 +67,67 @@ button:hover {
 input {
   accent-color: var(--vscode-focusBorder);
   vertical-align: middle;
+}
+
+.examples {
+  border-bottom: 1px solid var(--vscode-panel-border);
+  margin-bottom: 16px;
+  gap: 0;
+}
+.examples button {
+  color: var(--vscode-descriptionForeground);
+  background: transparent;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+.examples button:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+.examples button[aria-pressed='true'] {
+  color: var(--vscode-foreground);
+  border-color: var(--vscode-focusBorder);
+}
+figure {
+  margin: 0 0 22px;
+}
+img {
+  display: block;
+  width: 100%;
+  border-radius: 5px;
+}
+figcaption {
+  color: var(--vscode-descriptionForeground);
+  margin-top: 8px;
+}
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+}
+dt {
+  font-weight: 600;
+}
+dd {
+  margin: 0;
+}
+summary {
+  cursor: pointer;
+  color: var(--vscode-textLink-foreground);
+}
+details {
+  margin-bottom: 24px;
+}
+main {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .examples button {
+    padding: 6px;
+  }
+  dl {
+    display: block;
+  }
+  dd {
+    margin-bottom: 6px;
+  }
 }

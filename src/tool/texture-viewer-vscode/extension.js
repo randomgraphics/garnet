@@ -45,11 +45,12 @@ async function activate(context, git, diagnostics, random = globalThis.crypto) {
     context.subscriptions.push(vscode.commands.registerCommand('garnet.' + id, cb));
   register('log', showLog);
   register('overview', async () => {
+    const shots = Uri.joinPath(context.extensionUri, 'screenshots');
     const panel = window.createWebviewPanel(
       'garnet.overview',
       'Garnet Texture Viewer',
       vscode.ViewColumn.Active,
-      { enableScripts: true, localResourceRoots: [root] },
+      { enableScripts: true, localResourceRoots: [root, shots] },
     );
     const view = panel.webview;
     const send = () => view.postMessage(Object.fromEntries(keys.map((k) => [k, config().get(k)])));
@@ -74,7 +75,9 @@ async function activate(context, git, diagnostics, random = globalThis.crypto) {
           await vscode.commands.executeCommand('vscode.openWith', file, editorFor(file) || 'garnet.image');
       }
     });
-    view.html = await html(view, 'overview.html');
+    view.html = (await html(view, 'overview.html')).replaceAll('@shots', () =>
+      view.asWebviewUri(shots).toString(),
+    );
   });
   const templates = new Map();
   function template(file) {

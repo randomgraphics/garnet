@@ -3,7 +3,7 @@
   "displayName": "Garnet Texture Viewer",
   "description": "GPU texture viewer, image viewer and image diff for VS Code. Inspect DDS, KTX2, cubemaps, mipmaps, 3D textures and HDR images. Compare pixels across Git revisions.",
   "publisher": "randomgraphics",
-  "version": "1.3.7",
+  "version": "1.3.8",
   "license": "MIT",
   "repository": {
     "type": "git",

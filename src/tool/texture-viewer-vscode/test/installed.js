@@ -95,6 +95,13 @@ async function check() {
               )
                 continue;
               assert.equal(await overview.locator('h1').innerText(), 'Inspect every texel.');
+              for (const name of ['texels', 'diff', 'textures']) {
+                await overview.locator('[aria-controls="' + name + '"]').click({ timeout: 4000 });
+                const image = overview.locator('#' + name + ' img');
+                assert.ok(await image.isVisible());
+                await image.evaluate((el) => el.decode());
+                assert.equal(await overview.locator('figure:visible').count(), 1);
+              }
               for (const id of ['defaultViewer', 'defaultDiff']) {
                 const control = overview.locator('#' + id);
                 assert.equal(await control.isChecked(), false);

@@ -602,3 +602,48 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   assert.equal(await page.locator('#a').evaluate((c) => c.width), 16);
   await checkBounds();
 });
+
+test('overview loads all three packaged examples offline and preserves viewer defaults', async (t) => {
+  const browser = await chromium.launch(
+    process.env.CHROMIUM_PATH
+      ? { executablePath: process.env.CHROMIUM_PATH }
+      : { channel: process.platform === 'win32' ? 'msedge' : 'chrome' },
+  );
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  const html = fs
+    .readFileSync('media/overview.html', 'utf8')
+    .replaceAll('@source', "'self'")
+    .replaceAll('@root', '/media')
+    .replaceAll('@shots', '/screenshots');
+  await page.addInitScript(() => {
+    window.messages = [];
+    window.acquireVsCodeApi = () => ({ postMessage: (m) => window.messages.push(m) });
+  });
+  await page.route('**/*', (route) => {
+    const { origin, pathname } = new URL(route.request().url());
+    if (origin !== 'https://overview.invalid') return route.abort();
+    if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: html });
+    if (!/^\/(media\/overview\.(css|js)|screenshots\/[a-z]+\.png)$/.test(pathname)) return route.abort();
+    return route.fulfill({ path: pathname.slice(1) });
+  });
+  await page.goto('https://overview.invalid/');
+  await page.check('#defaultViewer');
+  for (const width of [960, 320]) {
+    await page.setViewportSize({ width, height: 720 });
+    for (const name of ['textures', 'diff', 'texels']) {
+      const button = page.locator('[aria-controls="' + name + '"]');
+      await button.click();
+      assert.equal(await button.getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('figure:visible').count(), 1);
+      await page.locator('#' + name + ' img').evaluate((img) => img.decode());
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+  }
+  assert.ok(await page.isChecked('#defaultViewer'));
+  assert.deepEqual(await page.evaluate(() => window.messages), [
+    { action: 'ready' },
+    { action: 'defaultViewer', value: true },
+  ]);
+});
