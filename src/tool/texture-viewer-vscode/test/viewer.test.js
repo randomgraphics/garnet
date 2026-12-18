@@ -214,6 +214,21 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.mouse.dblclick(cx, cy);
   await page.mouse.click(cx, cy);
   await page.waitForSelector('#unpin');
+  const marker = page.locator('.pin').first();
+  assert.ok(await marker.isVisible());
+  const beforePin = await marker.boundingBox();
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 15, cy + 10);
+  await page.mouse.up();
+  await page.waitForFunction(
+    (left) => Math.abs(document.querySelector('.pin').getBoundingClientRect().left - left - 15) < 1,
+    beforePin.x,
+  );
+  await page.click('#actual');
+  assert.equal((await marker.boundingBox()).width, 11);
+  await page.click('#unpin');
+  assert.equal(await marker.isVisible(), false);
   await page.waitForFunction(() => document.querySelector('#sample').textContent.includes('RGBA'));
 
   const pair = [...Buffer.from('P6\n2 1\n255\n'), 255, 0, 0, 0, 0, 0];
@@ -226,6 +241,11 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
       .evaluateAll((els) => els.filter((el) => !el.title).map((el) => el.id)),
     [],
   );
+  await page.click('#fit');
+  const pos = await page.locator('#a').boundingBox();
+  await page.mouse.click(pos.x + pos.width / 4, pos.y + pos.height / 2);
+  await page.waitForFunction(() => document.querySelectorAll('.pin:not([hidden])').length === 2);
+  await page.click('#unpin');
   await page.uncheck('#channels input[value=b]');
   await page.waitForFunction(() => document.querySelector('#stats').textContent.startsWith('0 / 2'));
   assert.equal(await page.inputValue('#channel'), 'custom');

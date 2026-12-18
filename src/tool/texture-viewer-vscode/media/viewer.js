@@ -64,6 +64,25 @@ $('dock').onclick = () => {
 };
 $('reload').onclick = () => api.postMessage({ action: 'reload' });
 
+const markers = panes.map((pane) => {
+  const marker = document.createElement('div');
+  marker.className = 'pin';
+  marker.hidden = true;
+  marker.setAttribute('aria-hidden', 'true');
+  pane.append(marker);
+  return marker;
+});
+function drawPin() {
+  markers.forEach((marker, i) => {
+    const frame = frames[i];
+    marker.hidden = !pin || !frame || pin[0] < 0 || pin[1] < 0 || pin[0] >= frame.w || pin[1] >= frame.h;
+    if (marker.hidden) return;
+    const size = Math.max(11, scale);
+    marker.style.width = marker.style.height = size + 'px';
+    marker.style.left = x + (pin[0] + 0.5) * scale - size / 2 + 'px';
+    marker.style.top = y + (pin[1] + 0.5) * scale - size / 2 + 'px';
+  });
+}
 const gridPaths = panes.map((p) => p.querySelector('.grid path'));
 $('grid').checked = state.grid ?? document.body.dataset.grid !== 'off';
 $('grid').onchange = () => {
@@ -114,6 +133,7 @@ function resize() {
     c.style.backgroundSize = 18 / scale + 'px ' + 18 / scale + 'px';
   }
   drawGrid();
+  drawPin();
   $('zoom').textContent = Number((scale * 100).toFixed(2)) + '%';
 }
 const observer = new ResizeObserver(resize);
@@ -183,6 +203,7 @@ stage.onpointerup = (e) => {
   if (drag && !drag.moved) {
     pin = pin ? null : locate(e);
     $('unpin').hidden = !pin;
+    drawPin();
     inspect(pin || locate(e));
   }
   drag = null;
@@ -190,6 +211,7 @@ stage.onpointerup = (e) => {
 stage.onpointercancel = () => (drag = null);
 $('unpin').onclick = () => {
   pin = null;
+  drawPin();
   $('unpin').hidden = true;
   inspect(hover);
 };
@@ -476,6 +498,7 @@ async function start() {
     if (!data.files) return;
     $('view0').value = $('view1').value = '';
     pin = hover = null;
+    drawPin();
     $('unpin').hidden = true;
     $('sample').textContent = '';
     $('coords').textContent = 'Click to pin';

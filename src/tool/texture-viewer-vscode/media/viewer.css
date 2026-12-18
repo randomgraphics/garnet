@@ -270,6 +270,14 @@ input:focus-visible {
   shape-rendering: crispEdges;
   mix-blend-mode: difference;
 }
+.pane .pin {
+  position: absolute;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1px #111,
+    0 0 0 3px #ffcf33,
+    0 0 0 4px #111;
+}
 
 #channels,
 #channels label {
