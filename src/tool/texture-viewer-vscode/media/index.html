@@ -117,6 +117,13 @@
           <section id="display">
             <h2>
               Display<button
+                id="toggleHist"
+                title="Show or hide the pre-exposure luminance histogram."
+                aria-controls="luminance"
+                aria-expanded="false"
+              >
+                Histogram</button
+              ><button
                 id="reset"
                 title="Restore RGBA, automatic input, zero exposure, linear tone mapping and sRGB output."
               >
@@ -207,7 +214,7 @@
                 title="Output gamma from 0.1 to 4. Higher values brighten midtones without changing input decoding."
             /></label>
           </section>
-          <section id="luminance">
+          <section id="luminance" hidden>
             <h2>Luminance</h2>
 
             <canvas

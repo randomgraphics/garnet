@@ -578,7 +578,19 @@ $('reset').onclick = () => {
   setChannels('rgba');
   update();
 };
+function showHistogram(visible) {
+  $('luminance').hidden = !visible;
+  $('toggleHist').setAttribute('aria-expanded', String(visible));
+  if (visible && frames[active]) histogram(frames[active].hist);
+}
+showHistogram(!!state.showHistogram);
+$('toggleHist').onclick = () => {
+  state.showHistogram = $('luminance').hidden;
+  showHistogram(state.showHistogram);
+  api.setState(state);
+};
 function histogram(bins) {
+  if ($('luminance').hidden) return;
   const ctx = $('hist').getContext('2d'),
     max = Math.log1p(Math.max(...bins));
   ctx.clearRect(0, 0, 256, 76);

@@ -25,7 +25,7 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-bottom: 8px;
+  margin-bottom: 5px;
 }
 #status {
   font-size: 12px;
@@ -111,7 +111,7 @@ aside {
   font-size: 13px;
   flex: 1;
   min-width: 0;
-  padding: 8px 12px;
+  padding: 6px 10px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -142,13 +142,41 @@ aside {
 }
 .bottom #imageControls {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(190px, 1fr) minmax(175px, 1fr) minmax(155px, 1fr);
-  align-items: stretch;
+  --hist-column: minmax(148px, 0.75fr);
+  grid-template-columns: minmax(190px, 0.9fr) minmax(192px, 1fr) minmax(232px, 1.12fr) var(--hist-column);
+}
+.bottom #imageControls:has(#luminance[hidden]) {
+  --hist-column: 0px;
 }
 .bottom #files.dual + #imageControls {
-  grid-template-columns:
-    minmax(204px, 1fr) minmax(212px, 1.12fr) minmax(212px, 1.06fr) minmax(150px, 0.86fr)
-    minmax(194px, 1fr);
+  grid-template-columns: minmax(190px, 0.9fr) minmax(192px, 1fr) minmax(232px, 1.12fr) var(
+      --hist-column
+    ) minmax(186px, 1fr);
+}
+.bottom #comparison {
+  grid-column: -2;
+}
+#imageControls section {
+  padding: 6px 9px;
+}
+#imageControls label {
+  margin: 3px 0;
+}
+#imageControls h2 {
+  margin-bottom: 4px;
+}
+#imageControls select,
+#imageControls input[type='number'] {
+  padding-block: 1px;
+}
+#display h2 {
+  gap: 4px;
+}
+#toggleHist {
+  margin-left: auto;
+}
+#toggleHist[aria-expanded='true'] {
+  border-color: var(--accent);
 }
 .bottom #imageControls section {
   border-bottom: 0;
@@ -181,7 +209,7 @@ aside {
   gap: 4px;
 }
 #hist {
-  height: 74px;
+  height: 58px;
   background: var(--vscode-editor-background, #181818);
   border-radius: 3px;
 }
@@ -197,7 +225,7 @@ aside {
 #display label select {
   min-width: 0;
   flex: 1;
-  max-width: 60%;
+  max-width: 62%;
 }
 #display label:has(#tone) {
   white-space: nowrap;

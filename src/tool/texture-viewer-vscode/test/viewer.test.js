@@ -342,9 +342,14 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.selectOption('#mip', '2');
   await page.waitForFunction(() => document.querySelector('#a').width === 4);
   const histogram = () => page.locator('#hist').evaluate((el) => el.toDataURL());
+  assert.equal(await page.isVisible('#luminance'), false);
+  await page.click('#toggleHist');
+  assert.equal(await page.isVisible('#luminance'), true);
   const firstHistogram = await histogram();
   await page.click('#fileTab1');
   assert.notEqual(await histogram(), firstHistogram);
+  await page.click('#toggleHist');
+  assert.equal(await page.isVisible('#luminance'), false);
   assert.equal(await page.isVisible('#mip'), false);
   assert.equal(await page.locator('[role=tabpanel] select[aria-label^=Reinterpret]').count(), 1);
   assert.equal(await page.isVisible('#view'), true);
@@ -566,7 +571,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     controls.style.alignItems = 'start';
     const tallest = Array.from(controls.children).sort((a, b) => b.offsetHeight - a.offsetHeight)[0];
     const excess = controls.clientHeight - tallest.offsetHeight;
-    tallest.style.paddingBottom = '80px';
+    tallest.style.paddingBottom = parseFloat(getComputedStyle(tallest).paddingBottom) + 72 + 'px';
     const growth = panel.offsetHeight - before;
     tallest.style.removeProperty('padding-bottom');
     controls.style.removeProperty('align-items');
@@ -593,6 +598,9 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   assert.ok(await page.locator('aside').evaluate((el) => el.scrollWidth <= el.clientWidth));
   assert.equal((await page.locator('#stage').boundingBox()).height, 640);
   await checkSharedInspector();
+  await page.click('#toggleHist');
+  assert.equal(await page.isVisible('#luminance'), true);
+  await page.click('#toggleHist');
   const stacked = await readings.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
   assert.equal(stacked[0].x, stacked[1].x);
   assert.ok(stacked[1].y > stacked[0].y);
