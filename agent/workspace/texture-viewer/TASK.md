@@ -1,0 +1,71 @@
+# Task: Ship Garnet Texture Viewer for VS Code
+
+## Overview
+Branch wip/texture-viewer. Rust release build passed on Windows. Implementing the custom editor and comparison UI, then fixtures, documentation and packaging. Marketplace authentication pending.
+---
+## Goals
+1. Ship a single self-contained cross-platform read-only editor. Target desktop Windows, Linux and macOS on x64 and ARM64, VS Code web and remote/virtual files through workspace.fs. No Python, external image viewer or runtime installation.
+2. Prioritize fast decoding. Use host-native browser codecs for standard images and optimized Rust compiled to portable WebAssembly for texture and high precision formats. Keep decoding off the UI thread, transfer binary buffers, index only the requested mip/face/slice, retain decoded data across display changes and avoid redecoding during navigation.
+3. Open PNG, JPEG, BMP, WebP, GIF, AVIF, ICO, TGA, TIFF, QOI and PNM plus OpenEXR, Radiance HDR, DDS (legacy and DX10, BC1–7 and common raw formats), KTX1/2 (raw, BC, ETC and ASTC) and 2D ASTC. Explain unsupported compression, malformed files and size limits. First frame for animations.
+4. Inspect the complete stored mip chain, six labeled cube faces, array layers and volume slices. Show current resolution and constrain depth by mip. Preserve view for comparable surfaces.
+5. Report integer texel coordinates, sampled RGBA, float HDR values and swatch before display transforms. Pin an individual pixel and compare paired samples.
+6. Provide mouse wheel zoom around the cursor, drag pan, double click fit, 1:1, keyboard equivalents and pixelated magnification.
+7. Make the inspection and settings panel switch between right and bottom, persist the choice and keep controls reachable when resized.
+8. Offer RGBA, RGB, single R/G/B/A, transparency checker, exposure in stops and an HDR log luminance histogram including outliers. Exposure scales linear RGB by 2^EV without changing alpha or samples.
+9. Support automatic color interpretation, explicit sRGB, linear and gamma 2.2, with a raw data option. Use the sRGB piecewise transfer function and keep alpha independent.
+10. Deliver an installable universal VSIX, license notices, documented commands, limitations and repeatable locked build/test steps. Verify an isolated install.
+11. Register and publish on Visual Studio Marketplace under the user's authenticated publisher. Check ID and version availability, publish the tested artifact and confirm the listing. Never store credentials. Do not claim publication without evidence.
+12. Compare two files or Git HEAD using the installed JohnCole Pixel Diff README as reference. Provide linked horizontal and stacked views, swipe, flip, binary overlay and heatmap, threshold, changed counts, and paired inspection. Define mismatched sizes and surface availability. Avoid hijacking SCM editors or automatic LFS downloads.
+13. Reload rebuilt textures without closing the editor. Make errors recoverable. Keep file access on the host and restrict script execution and local resource access. Preserve unrelated changes.
+---
+## Design
+Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
+---
+--- PROGRESS (resume from "Last completed" / "In progress") ---
+Last completed: 1.1 release compilation
+Phase 1.1: cargo fmt --check and release build passed. Wasm decoded cube1.dds (16², 5 mips, 6 faces) and RF001.dds (512² BC1, 10 mips).
+In progress: 1.2
+--- END PROGRESS ---
+--- REFERENCE ---
+src/tool/texture-toolbox/README.md and installed JohnCole.image-diff-for-vscode README
+--- BUILD / CI ---
+Work in src/tool/texture-viewer-vscode. Use npm ci, npm run build, npm test, npm run package. No engine build changes.
+--- WORKFLOW / CONVENTIONS ---
+Track observed results separately from the plan. A platform target is not proof of a run. Fix failures and repeat affected checks before packaging. Use atomic verified local commits with task status. No push. Keep active until sign-off.
+
+## Feature verification plan
+| Goal | Test procedure and pass condition |
+| --- | --- |
+| 1 | Load the same VSIX in isolated desktop instances on each OS/architecture and a browser host. Open local and virtual resources. Verify no native module imports or shell requirements. Exercise actual extension activation and URI reads on available hosts. Record unavailable targets. |
+| 2 | Time cold and warm representative decodes, record dimensions and machine context. Trace wheel and pan actions to confirm no decode calls. Confirm worker messaging does not stall controls and repeated adjustments coalesce. Use measurements rather than assuming a speed guarantee. |
+| 3 | Feed deterministic byte fixtures and repository textures through production decoders. Check dimensions and expected components for raw, block and float cases. Test corrupt/truncated headers, supercompression, invalid selections and oversized inputs. Reopen valid data after failures. |
+| 4 | Use distinct colors per mip, face, layer and depth. Read first and last indices, change levels and verify halved dimensions, clamped slice and correct offsets. Check a real cube file. |
+| 5 | Hover corners and outside edges, pin then move away. Compare known RGB, alpha, negative and above-one values before and after exposure. Verify both A/B readings. |
+| 6 | Use real mouse events. Check that the texel under wheel anchor stays fixed, drag changes offset, double-click restores fit and 1 selects 100%. Check linked motion in two panes. |
+| 7 | Switch layout, resize wide/narrow, reload, confirm persistence and scroll access. Check controls by keyboard and confirm readable theme colors. |
+| 8 | Use red, half-alpha, black and HDR fixtures. Verify grayscale channel isolation, alpha, transparent background, histogram population and a doubling for +1 EV before clipping. |
+| 9 | Compare black, transfer breakpoints, mid-gray and white to independent reference numbers. Verify linear 0.5 maps to about 188 in sRGB, raw 0.5 to 128 and alpha is unchanged. |
+| 10 | Audit packaged files for required entrypoints, worker, Wasm, licenses and absence of credentials, source trees and node_modules. Install via code --install-extension in temporary directories and check ID/version. |
+| 11 | Check vsce ls-publishers and publisher identity, then publish --packagePath and verify Marketplace version if credentials exist. Otherwise report exact outstanding action. |
+| 12 | Use identical and one-pixel-different fixtures, alpha-only changes, mismatched sizes and a temporary Git repository. Verify counts, tolerance boundaries, binary and heatmap colors, linked transforms, wipe position, toggle and HEAD retrieval. |
+| 13 | Simulate file change, deletion and recreation. Check watcher disposal, stale response rejection, error presentation and CSP. Review final git status for unrelated edits. |
+
+--- TASK BREAKDOWN ---
+Phase 1: Build and deliver
+  Task 1.1: Compile portable surface readers in src/*.rs
+    Verify: Cargo release build, then goals 2–4 fixtures in 1.3
+    Commit: "feat(viewer): add codecs (Phase 1.1)"
+  Task 1.2: Integrate extension.js, manifest, worker, viewer and diff
+    Verify: Syntax and browser checks against goals 1–9 and 12–13
+    Commit: "feat(viewer): integrate inspection (Phase 1.2)"
+  Task 1.2b: Verify comparison features as a separate checkpoint
+    Verify: Pixel pairs, layouts and Git HEAD
+    Commit: "feat(viewer): compare textures (Phase 1.2b)"
+  Task 1.3: Add regression tests, notices, README and package
+    Verify: Execute verification matrix, inspect and install VSIX
+    Commit: "test(viewer): verify release (Phase 1.3)"
+  Task 1.4: Publish verified package with authenticated publisher
+    Verify: Marketplace listing matches installed ID and version
+    Commit: "docs(viewer): record publication (Phase 1.4)"
+--- SUMMARY OF FILES TO TOUCH ---
+src/tool/texture-viewer-vscode and agent/workspace/texture-viewer

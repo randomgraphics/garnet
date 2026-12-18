@@ -1,0 +1,19 @@
+[package]
+name = "texture"
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+dds = { version = "0.2", default-features = false }
+image = { version = "0.25", default-features = false, features = ["exr","hdr","tga","tiff","png","qoi","pnm","ico","bmp"] }
+texture2ddecoder = "0.1.2"
+serde_json = "1"
+
+[profile.release]
+lto = true
+panic = "abort"
+strip = true
