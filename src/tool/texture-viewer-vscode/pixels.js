@@ -97,7 +97,7 @@ function unpack(f, source, w, h) {
   if (f.video) return yuv(f, view, w, h);
   const data = f.channels.filter((c) => c.key !== 'X').map((c) => ({ ...c, get: component(c, view) }));
   const tmp = new DataView(new ArrayBuffer(4));
-  return (x, y) => {
+  return (x, y, normalized) => {
     const pos = Math.ceil(f.bytes * w) * y + x * f.bytes;
     const rgba = [0, 0, 0, 1],
       values = [];
@@ -143,6 +143,9 @@ function unpack(f, source, w, h) {
           display = (n + 2 ** (bits - 1)) / max;
           break;
       }
+      // SNORM maps two distinct codes to -1. Keep the original bits on inspection only.
+      if (normalized && (type === 'SNORM' || type === 'UNORM' || type === 'SRGB'))
+        normalized.push({ key, bits, integer: n, value });
       values.push(typeof value === 'bigint' ? value.toString() : value);
       const p = display ?? Number(value);
       if (key === 'I') rgba.fill(p);
@@ -221,6 +224,11 @@ function decode(wasm, format, src, w, h, slice = 0) {
     return { raw, float: info.float };
   }
   const read = unpack(f, src, w, h);
+  const normalized = (x, y) => {
+    const entries = [];
+    read(x, y, entries);
+    return entries;
+  };
   const labels = f.video
     ? 'YUVA'
     : f.channels
@@ -232,10 +240,16 @@ function decode(wasm, format, src, w, h, slice = 0) {
     labels === 'RGBA' &&
     f.channels.every((c) => c.bits === 8 && ['SRGB', 'UNORM', 'UINT'].includes(c.type))
   ) {
-    return { raw: src.subarray(0, w * h * 4), float: false, labels, inspect: (x, y) => read(x, y).values };
+    return {
+      raw: src.subarray(0, w * h * 4),
+      float: false,
+      labels,
+      normalized,
+      inspect: (x, y) => read(x, y).values,
+    };
   }
   const raw = new Float32Array(w * h * 4);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) raw.set(read(x, y).rgba, 4 * (y * w + x));
-  return { raw, labels, float: true, inspect: (x, y) => read(x, y).values };
+  return { raw, labels, float: true, normalized, inspect: (x, y) => read(x, y).values };
 }
 module.exports = { initArm, length, decode, catalog, ids };

@@ -140,6 +140,17 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
     await page.waitForFunction(() => /2\s+1\s+0\.5\s+1/.test(document.getElementById('sample').textContent));
   }
+  await send(['signed.dds', [...dds(1, 1, 1, 1, 1, 31, Buffer.from([128, 129, 0, 127]))]]);
+  await page.locator('.pane').first().click();
+  await page.waitForFunction(() =>
+    /R\s+-128\s+0x80\s+-1\.000000/.test(document.querySelector('#sample').textContent),
+  );
+  await page.selectOption('#view0', 'DXGI · R8G8B8A8_UINT');
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#sample').textContent.includes('128  129') &&
+      !document.querySelector('#sample').textContent.includes('0x80'),
+  );
   const typed = dds(1, 1, 1, 1, 1, 27, Buffer.from([0, 0, 128, 63]));
   await send(['typeless.dds', [...typed]]);
   await page.selectOption('#view0', 'DXGI · R32_FLOAT');
@@ -209,6 +220,12 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   const other = pair.slice();
   other[other.length - 1] = 255;
   await send(['a.ppm', pair], ['b.ppm', other]);
+  const pairBox = await page.locator('#a').boundingBox();
+  await page.mouse.move(pairBox.x + pairBox.width / 4, pairBox.y + pairBox.height / 2);
+  await page.waitForFunction(() =>
+    document.querySelector('#sample').textContent.includes('B · RGBA decoded'),
+  );
+  assert.match(await page.textContent('#sample'), /R\s+255\s+0xFF\s+1\.000000/);
   assert.match(await page.textContent('#stats'), /1 \/ 2 changed/);
   await page.selectOption('#mode', 'stack');
   await page.waitForFunction(

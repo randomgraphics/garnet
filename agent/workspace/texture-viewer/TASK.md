@@ -5,6 +5,8 @@ Branch wip/texture-viewer. Version 1.1.1 installed in regular Windows x64 VS Cod
 ---
 ## Goals
 17. Draw an XOR pixel grid when zoomed in, add a persistent disable control, and dock below by default without overriding saved positions.
+18. Show normalized components as decimal integer, hexadecimal bits and normalized float.
+19. Explain controls with tooltips and allow independent channel selection.
 16. Log errors and slow operations to OS temp on desktop with two 512 KiB files. Avoid source names and contents.
 15. JPEG XL, current profile installation, separate default picture and diff options, feature overview, independent fixtures and library CIT integration.
 1. Ship a single self-contained cross-platform read-only editor. Target desktop Windows, Linux and macOS on x64 and ARM64, VS Code web and remote/virtual files through workspace.fs. No Python, external image viewer or runtime installation.
@@ -26,7 +28,7 @@ Branch wip/texture-viewer. Version 1.1.1 installed in regular Windows x64 VS Cod
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 3.1 XOR grid and default panel position
+Last completed: 4.1 normalized component inspection. 14 targeted tests passed including paired Edge inspection, SNORM endpoints, mixed formats and JPEG XL 16-bit.
 Phase 1.1: cargo fmt --check and release build passed. Wasm decoded cube1.dds (16x16, 5 mips, 6 faces) and RF001.dds (512x512 BC1, 10 mips).
 Phase 1.2: Edge test passed for Wasm loading, cube face and mip navigation, anchored zoom, pan, fit, pinning and dock persistence.
 Phase 1.2a: Git LFS 3.7.1 test passed on Windows with two commits, ordinary blob, local object, declined and approved missing-object fetch, wrong SHA-256 and unchanged working copy.
@@ -42,7 +44,7 @@ Phase 2.3a: ARM ASTC 5.3.0 decoder compiled with Zig 0.14.1, tested 2D/3D HDR sa
 Phase 2.3: 1.1.0 VSIX integrity and installation passed. Isolated VS Code on second launch opened cube mip 3, LFS HEAD diff 0/256 and overview settings. Regular profile lists 1.1.0. Defaults left off. cit.py -l passed after formatting and cit.py --texture-viewer passed 18 tests, including Edge worker 2D/3D HDR and Wasm import/memory assertions.
 Remaining: See formats.md for unsupported PVRTC2, D24FS8, MULTI2, generic compressed GL, opaque resources and non-image tokens. Palette inspection is index-only. No full GPU conformance, Basis fixture, hosted CircleCI or other OS validation.
 Phase 3.1: All 18 viewer CIT tests passed. Edge screenshot confirmed RGB inversion at grid edges and intersections, unchanged interiors, disabled grid at 1:1, paired views and saved panel/visibility. VS Code lists 1.1.1 in current profile.
-In progress: 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
+In progress: 4.2 channel selection and tooltips. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
 Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.1.1.vsix (generated locally, ignored by Git)
 SHA-256: 96EED1D0ADFB63EAD85797A0962B26C9CE35F35689B5B377E6C8802BFADA7B2F
@@ -112,5 +114,12 @@ Phase 3: Zoom inspection
   Task 3.1: Draw screen-space inversion lines at 8 CSS pixels per texel and default the panel below
     Verify: Browser screenshots of inverted edges and untouched interiors, 1:1 visibility, persistence, paired panes, Cit and installation.
     Commit: "feat(viewer): show optional XOR grid and dock below by default"
+Phase 4: Channel inspection and help
+  Task 4.1: Show integer, hex and normalized values per normalized component
+    Verify: Check signed endpoints, packed fields, depth/stencil, sRGB and 16-bit images. Inspect paired images in Edge and ensure changing view clears stale values.
+    Commit: "feat(viewer): inspect normalized channels as integer, hex and float"
+  Task 4.2: Explain viewer controls and support channel combinations
+    Verify: Exercise channel masking, reset, transparency and tooltip coverage in the webview. Run viewer CIT and verify the installed VSIX version.
+    Commit: "feat(viewer): add channel checkboxes and contextual help"
 --- SUMMARY OF FILES TO TOUCH ---
 src/tool/texture-viewer-vscode and agent/workspace/texture-viewer

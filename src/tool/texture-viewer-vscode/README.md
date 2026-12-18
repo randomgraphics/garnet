@@ -22,7 +22,7 @@ Use **Extensions → … → Install from VSIX…**, then open a DDS, KTX, KTX2,
 | Move inspector | Panel below (default) or Panel right. Your preference is saved. |
 | Navigate surfaces | Select stored mip, face, layer and Z slice where present |
 
-The inspector uses top-left coordinates, zero-based indices and decoded RGBA. Byte samples are 0–255. Higher-precision normalized values and floating-point images are shown as floats, including negative and HDR values. Compression, browser color conversion and format expansion can affect decoded samples. Display settings do not change the measurements.
+The inspector uses top-left coordinates, zero-based indices and decoded RGBA. For normalized channels the inspector shows decimal codes, zero-padded hexadecimal bits and normalized floats before color conversion. Signed codes use two’s complement. Decoded rows describe expanded RGBA samples, which can include synthesized channels. Byte samples are 0–255. Higher-precision normalized values and floating-point images are shown as floats, including negative and HDR values. Compression, browser color conversion and format expansion can affect decoded samples. Display settings do not change the measurements.
 
 ## Display
 

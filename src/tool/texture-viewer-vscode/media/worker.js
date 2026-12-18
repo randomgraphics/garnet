@@ -61,7 +61,7 @@ async function open(file, decoder) {
 function select(img, selection, view = '') {
   if (!img.wasm && !img.texture) return;
   if (img.original && !view) {
-    if (img.view) Object.assign(img, img.original, { view: '', inspect: null, hist: null });
+    if (img.view) Object.assign(img, img.original, { view: '', inspect: null, normalized: null, hist: null });
     return;
   }
   const { wasm, kind, name } = img;
@@ -143,6 +143,20 @@ function sample(img, x, y) {
   const i = (y * img.w + x) * 4;
   return Array.from(img.raw.subarray(i, i + 4));
 }
+function normalizedComponents(img, point, samples) {
+  if (!samples) return [];
+  if (img.normalized) return img.normalized(...point);
+  if (img.inspect) return [];
+  // Raster and block decoders expose expanded RGBA. Recover 16-bit raster codes
+  // only when the decoder reports that precision explicitly.
+  const bits = img.meta.float ? (/\b(?:Rgb|Rgba|L|La)16$/.test(img.meta.format) ? 16 : 0) : 8;
+  if (!bits) return [];
+  const max = 2 ** bits - 1;
+  return samples.map((n, i) => {
+    const integer = bits === 16 ? Math.round(n * max) : n;
+    return { key: 'RGBA'[i], bits, integer, value: integer / max, decoded: true };
+  });
+}
 // Compare original components, never the display transform or checkerboard.
 function compare([a, b], frames, options) {
   if (!b) return;
@@ -192,10 +206,12 @@ function compare([a, b], frames, options) {
 onmessage = async ({ data }) => {
   try {
     if (data.point) {
+      const samples = images.map((i) => sample(i, ...data.point));
       postMessage({
         point: data.point,
-        samples: images.map((i) => sample(i, ...data.point)),
-        native: images.map((i) => sample(i, ...data.point) && i.inspect?.(...data.point)),
+        samples,
+        normalized: images.map((img, i) => normalizedComponents(img, data.point, samples[i])),
+        native: images.map((img, i) => samples[i] && img.inspect?.(...data.point)),
       });
       return;
     }

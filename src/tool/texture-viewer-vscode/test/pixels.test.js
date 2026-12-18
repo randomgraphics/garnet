@@ -29,6 +29,31 @@ test('typeless defaults, original bits, signed and packed channels', () => {
   assert.deepEqual([...p.decode(wasm, p.ids.Vulkan[4], Uint8Array.of(0, 248), 1, 1).raw], [1, 0, 0, 1]);
 });
 
+test('normalized inspection keeps signed endpoints, packed widths and mixed types', () => {
+  const rows = (id, ...bytes) =>
+    p.decode(wasm, p.ids.DXGI[id], Uint8Array.from(bytes), 1, 1).normalized(0, 0);
+  assert.deepEqual(
+    rows(31, 128, 129, 0, 127).map((r) => [r.integer, r.value]),
+    [
+      [-128, -1],
+      [-127, -1],
+      [0, 0],
+      [127, 1],
+    ],
+  );
+  assert.deepEqual(
+    rows(24, 255, 3, 0, 128).map((r) => [r.bits, r.integer, r.value]),
+    [
+      [10, 1023, 1],
+      [10, 0, 0],
+      [10, 0, 0],
+      [2, 2, 2 / 3],
+    ],
+  );
+  assert.deepEqual(rows(45, 255, 255, 255, 31), [{ key: 'D', bits: 24, integer: 16777215, value: 1 }]);
+  assert.equal(rows(29, 128, 1, 2, 3)[0].value, 128 / 255);
+  assert.deepEqual(rows(30, 128, 1, 2, 3), []);
+});
 test('ASTC HDR 2D and 3D slabs preserve float values, including Z > 0', () => {
   const block = Uint8Array.of(252, 255, 255, 255, 255, 255, 255, 255, 0, 64, 0, 60, 0, 56, 0, 60);
   for (const key of [

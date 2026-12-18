@@ -194,6 +194,10 @@ test('libjxl distance zero preserves hidden RGB, alpha and 16-bit samples', () =
     ),
   );
   assert.deepEqual(
+    Array.from(ctx.normalizedComponents(b, [0, 0], Array.from(b.raw.slice(0, 4))), (row) => row.integer),
+    [513, 1027, 1541, 65535],
+  );
+  assert.deepEqual(
     [...b.raw].map((x) => Math.round(x * 65535)),
     [513, 1027, 1541, 65535, 2055, 2569, 3083, 65535],
   );

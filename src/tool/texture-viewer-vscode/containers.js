@@ -275,7 +275,7 @@ function render(img, m, l, f, z, view) {
   const w = Math.max(1, shape[0] >>> m),
     h = Math.max(1, shape[1] >>> m);
   const src = texture.surface(m, l, f, z);
-  const { raw, float, inspect, labels } = decode(wasm, chosen, src, w, h, z);
+  const { raw, float, inspect, normalized, labels } = decode(wasm, chosen, src, w, h, z);
   const meta = {
     shape,
     name: img.name,
@@ -286,6 +286,6 @@ function render(img, m, l, f, z, view) {
     source: format.key,
     layout: format.layout,
   };
-  return { w, h, raw, meta, inspect };
+  return { w, h, raw, meta, inspect, normalized };
 }
 module.exports = { parse, render, catalog };

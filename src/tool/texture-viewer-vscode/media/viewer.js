@@ -313,12 +313,41 @@ function response({ data }) {
     if (pin && String(pin) !== String(data.point)) return;
     $('coords').textContent = (pin ? 'Pinned ' : '') + '(' + data.point.join(', ') + ')';
     $('sample').textContent = data.samples
-      .map(
-        (v, i) =>
-          String.fromCharCode(65 + i) +
-          '  ' +
-          (v ? 'RGBA\n' + v.map((n) => Number(n.toPrecision(9))).join('  ') : 'Outside image'),
-      )
+      .map((v, i) => {
+        const rows = data.normalized[i];
+        const name = String.fromCharCode(65 + i);
+        if (rows.length) {
+          const channels = rows.map((row) => row.key).join('');
+          return (
+            name +
+            ' · ' +
+            channels +
+            (rows[0].decoded ? ' decoded' : ' source') +
+            '\n' +
+            'Ch   Int    Hex      Norm\n' +
+            rows
+              .map(({ key, bits, integer, value }) => {
+                const hex = (integer < 0 ? integer + 2 ** bits : integer)
+                  .toString(16)
+                  .toUpperCase()
+                  .padStart(Math.ceil(bits / 4), '0');
+                return (
+                  key +
+                  ' ' +
+                  String(integer).padStart(5) +
+                  ' ' +
+                  ('0x' + hex).padStart(6) +
+                  ' ' +
+                  value.toFixed(bits > 16 ? 10 : 6).padStart(9)
+                );
+              })
+              .join('\n')
+          );
+        }
+        return (
+          name + '  ' + (v ? 'RGBA\n' + v.map((n) => Number(n.toPrecision(9))).join('  ') : 'Outside image')
+        );
+      })
       .join('\n');
     if (data.samples.length === 2 && data.samples.every(Boolean)) {
       const [a, b] = data.samples;
@@ -333,7 +362,7 @@ function response({ data }) {
           .join('  ');
     }
     data.native?.forEach((values, i) => {
-      if (values)
+      if (values && values.length !== data.normalized[i].length)
         $('sample').textContent +=
           '\n' + (i ? 'B' : 'A') + ' · ' + frames[i].meta.labels + ' source\n' + values.join('  ');
     });
