@@ -1,0 +1,2 @@
+# The Marketplace fetches these PNGs directly from the repository.
+*.png -filter -diff -merge -text
