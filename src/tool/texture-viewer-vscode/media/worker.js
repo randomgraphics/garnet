@@ -108,7 +108,7 @@ function paint(img, options) {
   const [red, green, blue, alpha] = Array.from('rgba', (c) => options.channel.includes(c));
   const bins = img.space === space ? img.hist : null;
   const hist = bins || new Uint32Array(128);
-  const convert = (x) => 255 * (space === 'raw' ? x * gain : display(x * gain));
+  const convert = (x) => 255 * display(x * gain);
   const lut = meta.float ? null : Float32Array.from({ length: 256 }, (_, i) => linear(i / 255, space));
   const encoded = lut?.map(convert);
   for (let i = 0; i < raw.length; i += 4) {

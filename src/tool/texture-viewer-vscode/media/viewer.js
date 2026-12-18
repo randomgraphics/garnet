@@ -8,6 +8,9 @@ const settings = ['space', 'ev', 'checker'];
 const state = api.getState() || {};
 for (const k of settings) if (k in state) $(k)[k === 'checker' ? 'checked' : 'value'] = state[k];
 
+// Older webviews could persist the retired Raw input mode.
+if (!$('space').value) $('space').value = 'auto';
+
 const checks = [...document.querySelectorAll('#channels input')];
 function setChannels(mask) {
   state.channel = mask;

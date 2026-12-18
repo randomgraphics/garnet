@@ -31,7 +31,7 @@ The inspector uses top-left coordinates, zero-based indices and decoded RGBA. Fo
 
 ## Display
 
-Use the R, G, B and A checkboxes to combine channels for display and comparison. A single channel appears in grayscale. With multiple channels, A controls transparency. At least one channel stays selected. Hover over controls for help. Auto treats ordinary images and recognized sRGB texture formats as sRGB, and other textures, OpenEXR and Radiance as linear. Override the input for untagged files. **Raw** bypasses transfer curves for data maps. The sRGB and gamma 2.2 modes decode into linear RGB. Exposure multiplies RGB by two per stop before clipping and sRGB display encoding. Alpha stays linear.
+Use the R, G, B and A checkboxes to combine channels for display and comparison. A single channel appears in grayscale. With multiple channels, A controls transparency. At least one channel stays selected. Hover over controls for help. Auto treats ordinary images and recognized sRGB texture formats as sRGB, and other textures, OpenEXR and Radiance as linear. Override the input for untagged files. The sRGB and gamma 2.2 modes decode into linear RGB. Exposure multiplies RGB by two per stop before clipping and sRGB display encoding. Alpha stays linear.
 
 The histogram measures the selected image before exposure using Rec. 709 luminance coefficients, four bins per stop and logarithmic count heights. The middle is luminance 1. End bins include underflow, black and overflow. This viewer does not apply arbitrary ICC profiles or HDR monitor output transforms.
 

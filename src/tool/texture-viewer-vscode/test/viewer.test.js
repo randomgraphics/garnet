@@ -349,7 +349,16 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   assert.equal(await page.locator('[role=tabpanel] select[aria-label^=Reinterpret]').count(), 1);
   assert.equal(await page.isVisible('#view'), true);
   assert.match(await page.textContent('#details'), /2 × 1/);
-  await page.selectOption('#space', 'raw');
+  assert.deepEqual(
+    await page.locator('#space option').evaluateAll((options) => options.map((o) => [o.label, o.title])),
+    [
+      ['Auto', 'Use the color encoding inferred from the file.'],
+      ['sRGB', 'Treat input pixels as encoded in sRGB.'],
+      ['Linear', 'Treat input pixels as encoded in linear RGB.'],
+      ['Gamma 2.2', 'Treat input pixels as encoded in RGB with a gamma of 2.2.'],
+    ],
+  );
+  await page.selectOption('#space', 'gamma');
   await page.selectOption('#view', 'R8 G8 B8 A8 UINT');
   await page.waitForFunction(() => document.querySelector('#details').textContent.includes('UINT'));
   await page.locator('#fileTab1').press('ArrowLeft');
@@ -357,7 +366,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   assert.equal(await page.inputValue('#space'), 'auto');
   assert.equal(await page.inputValue('#view'), '');
   await page.click('#fileTab1');
-  assert.equal(await page.inputValue('#space'), 'raw');
+  assert.equal(await page.inputValue('#space'), 'gamma');
   assert.equal(await page.inputValue('#view'), 'R8 G8 B8 A8 UINT');
   await send(['same.ppm', pair], ['same.ppm', other]);
   assert.deepEqual(await page.locator('#files .filename').evaluateAll((nodes) => nodes.map((n) => n.title)), [

@@ -116,18 +116,12 @@
             </h2>
             <label
               >Input
-              <select
-                id="space"
-                title="Auto follows the file format. Linear converts to sRGB for display. Raw skips transfer curves. At 0 EV, 0.5 displays as 188 in Linear and 128 in Raw."
-              >
+              <select id="space" title="Choose how to interpret the color encoding of input pixels.">
                 <option value="auto" title="Use the color encoding inferred from the file.">Auto</option>
-                <option value="srgb" title="Decode sRGB to linear light before exposure.">sRGB</option>
-                <option value="linear" title="Treat input as linear light and encode for an sRGB display.">
-                  Linear
-                </option>
-                <option value="gamma" title="Decode input using a power of 2.2.">Gamma 2.2</option>
-                <option value="raw" title="Apply exposure without input or output transfer curves.">
-                  Raw
+                <option value="srgb" title="Treat input pixels as encoded in sRGB.">sRGB</option>
+                <option value="linear" title="Treat input pixels as encoded in linear RGB.">Linear</option>
+                <option value="gamma" title="Treat input pixels as encoded in RGB with a gamma of 2.2.">
+                  Gamma 2.2
                 </option>
               </select></label
             >

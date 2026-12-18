@@ -120,7 +120,7 @@ test('HDR values, negative floats, channels, source transfer and histogram', () 
     ...ctx.paint(img, { space, channel, ev }).pixels,
   ];
   assert.deepEqual(render(), [188, 0, 255, 64]);
-  assert.deepEqual(render('rgba', 'raw'), [128, 0, 255, 64]);
+  assert.deepEqual(render('rgba', 'gamma'), [128, 0, 255, 64]);
   assert.deepEqual(render('ra'), [188, 0, 0, 64]);
   assert.deepEqual(render('rb'), [188, 0, 255, 255]);
   assert.deepEqual(render('a'), [64, 64, 64, 255]);

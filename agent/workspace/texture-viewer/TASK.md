@@ -65,7 +65,7 @@ Phase 2.3: 1.1.0 VSIX integrity and installation passed. Isolated VS Code on sec
 Remaining: See formats.md for unsupported PVRTC2, D24FS8, MULTI2, generic compressed GL, opaque resources and non-image tokens. Palette inspection is index-only. No full GPU conformance, Basis fixture, hosted CircleCI or other OS validation.
 Phase 3.1: All 18 viewer CIT tests passed. Edge screenshot confirmed RGB inversion at grid edges and intersections, unchanged interiors, disabled grid at 1:1, paired views and saved panel/visibility. VS Code lists 1.1.1 in current profile.
 Phase 4.18: White-only control in disposable Windows VS Code flashed on all five switches between the six cube BMPs, about 51–67 ms (white 255 to 19 to 255). Repeatable script also passed with empty BMP files. The editor releases the previous webview before resolving the next one.
-In progress: 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
+In progress: 4.21 input encoding choices. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
 Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.3.4.vsix (generated locally, ignored by Git)
 SHA-256: B56F12F0D3B44A8C6EE4ABF75E482DED2FD7F993ACD7B9B7708406799F6E9CAD
@@ -196,5 +196,8 @@ Phase 4: Channel inspection and help
   Task 4.20: Pack the panel around its controls and clarify the shared RGBA difference
     Verify: Measure natural height, growth and clipping in Edge. Check hover and pinned differences and both docks. Run viewer CIT and install.
     Commit: "fix(viewer): size the panel to its packed controls and label differences"
+  Task 4.21: Remove Raw from Input and clarify encoding tooltips
+    Verify: Check four options and tooltips, tab persistence and rendered RGB values in viewer CIT. Package and install.
+    Commit: "fix(viewer): simplify input color encoding choices"
 --- SUMMARY OF FILES TO TOUCH ---
 src/tool/texture-viewer-vscode and agent/workspace/texture-viewer
