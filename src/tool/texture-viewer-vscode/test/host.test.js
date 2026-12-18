@@ -113,6 +113,7 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
   resolve(Buffer.from([1]));
   await pending;
   assert.equal(posted.length, 1);
+  assert.equal(posted[0].files[0].path, 'dir/test.dds');
   assert.equal(new Uint8Array(posted[0].files[0].buffer)[0], 2);
   source = null;
   handlers.Delete(file);

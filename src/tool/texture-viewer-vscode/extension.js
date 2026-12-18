@@ -205,6 +205,7 @@ async function activate(context, git, diagnostics) {
     if (bytes.byteLength > limit) throw Error('File exceeds 256 MiB.');
     return {
       name: (ref ? ref + ' · ' : '') + uri.path.split('/').pop(),
+      path: uri.scheme === 'file' ? uri.fsPath : uri.path,
       buffer: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
     };
   }

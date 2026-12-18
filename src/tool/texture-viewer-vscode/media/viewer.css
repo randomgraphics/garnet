@@ -232,29 +232,19 @@ input:focus-visible {
   font: 12px/1.5 var(--vscode-editor-font-family, monospace);
 }
 
-.pair .pane::after {
-  content: attr(data-label);
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  max-width: 80%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 11px;
-  padding: 4px 8px;
-  color: white;
-  background: #151515ce;
-  border-radius: 3px;
-  pointer-events: none;
+.filename {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
-.pair.wipe .pane:nth-child(2)::after {
-  left: auto;
-  right: 8px;
+#flip {
+  overflow-wrap: anywhere;
 }
-.pair.binary .pane::after,
-.pair.heat .pane::after {
-  content: 'A + changes';
+#histName {
+  margin-bottom: 6px;
+}
+#histName:empty {
+  display: none;
 }
 
 /* White difference equals RGB XOR 0xff on the composited image. One path

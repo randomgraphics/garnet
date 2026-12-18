@@ -39,7 +39,7 @@
       <button id="compare" title="Choose an image to compare with this one.">Compare…</button
       ><button id="history" title="Compare with an earlier Git revision, including Git LFS content." hidden>
         Git…</button
-      ><button id="single" title="Return to image A." hidden>End diff</button
+      ><button id="single" title="End comparison and return to the open image." hidden>End diff</button
       ><button id="reload" title="Read the image files again from disk.">Reload</button
       ><button id="overview" title="Open the feature guide and shortcuts.">Overview</button
       ><button id="dock" title="Move the controls between the right and bottom edges.">Panel</button>
@@ -52,17 +52,17 @@
         aria-label="Texture. Wheel to zoom, drag to pan, click to pin or move a sample. Click the pinned texel to release it."
       >
         <div class="pane">
-          <canvas id="a" title="Image A or the selected difference overlay."></canvas
+          <canvas id="a" title="Original image or the selected difference overlay."></canvas
           ><svg class="grid" aria-hidden="true"><path /></svg>
         </div>
         <div class="pane" hidden>
-          <canvas id="b" title="Comparison image B."></canvas
+          <canvas id="b" title="Comparison image."></canvas
           ><svg class="grid" aria-hidden="true"><path /></svg>
         </div>
         <input
           type="range"
           id="wipe"
-          title="Drag to reveal more of A or B."
+          title="Drag to reveal more of either image."
           aria-label="Wipe divider"
           hidden
           value="50"
@@ -76,14 +76,16 @@
             id="mode"
             title="Compare both views, drag a divider, switch images or overlay differences."
           >
-            <option value="side" title="Place A and B alongside each other.">Side by side</option>
-            <option value="stack" title="Place A above B.">Stacked</option>
+            <option value="side" title="Place the images alongside each other.">Side by side</option>
+            <option value="stack" title="Arrange the images vertically.">Stacked</option>
             <option value="wipe" title="Drag the divider to reveal the other image.">Wipe</option>
             <option value="toggle" title="Press T to alternate between images.">Toggle</option>
-            <option value="binary" title="Mark changed pixels in pink over A.">Binary overlay</option>
+            <option value="binary" title="Mark changed pixels in pink over the first image.">
+              Binary overlay
+            </option>
             <option value="heat" title="Color changes by magnitude from green to red.">Heatmap</option>
           </select>
-          <button id="flip" title="Switch between A and B (T)." hidden>Show B (T)</button>
+          <button id="flip" title="Switch images (T)." hidden>Switch image (T)</button>
           <label id="mark"
             ><input
               id="highlight"
@@ -110,17 +112,19 @@
           <h2>Texture</h2>
           <div id="details" title="Image dimensions, format and current subresource."></div>
           <label hidden
-            >View A<select
+            ><span id="viewLabel0">View</span
+            ><select
               id="view0"
-              title="Interpret A with a compatible storage layout. Original restores the file format."
-              aria-label="Reinterpret A"
+              title="Interpret this image with a compatible storage layout. Original restores the file format."
+              aria-label="Reinterpret image"
             ></select
           ></label>
           <label hidden
-            >View B<select
+            ><span id="viewLabel1">View</span
+            ><select
               id="view1"
-              title="Interpret B with a compatible storage layout. Original restores the file format."
-              aria-label="Reinterpret B"
+              title="Interpret this image with a compatible storage layout. Original restores the file format."
+              aria-label="Reinterpret image"
             ></select
           ></label>
           <label hidden
@@ -194,10 +198,11 @@
           ><button id="reset" title="Restore RGBA, automatic input and zero exposure.">Reset display</button>
         </section>
         <section>
-          <h2>Luminance · A</h2>
+          <h2>Luminance</h2>
+          <div id="histName"></div>
           <canvas
             id="hist"
-            title="Luminance distribution of A before exposure. Each horizontal step of 1 EV doubles luminance."
+            title="Luminance distribution of the first image before exposure. Each horizontal step of 1 EV doubles luminance."
             width="256"
             height="76"
             aria-label="Linear luminance histogram, log exposure scale"
@@ -207,7 +212,10 @@
           </div>
         </section>
         <section>
-          <h2>Texel <span id="chip" title="Preview the sampled RGB from A before exposure."></span></h2>
+          <h2>
+            Texel
+            <span id="chip" title="Preview the sampled RGB from the first image before exposure."></span>
+          </h2>
           <div id="coords" title="Texel coordinates from the top left, starting at zero.">Click to pin</div>
           <div
             id="sample"

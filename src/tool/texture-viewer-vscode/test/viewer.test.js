@@ -58,7 +58,13 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     await page.evaluate(
       (list) =>
         window.postMessage(
-          { files: list.map(([name, bytes]) => ({ name, buffer: Uint8Array.from(bytes).buffer })) },
+          {
+            files: list.map(([name, bytes], i) => ({
+              name,
+              path: '/textures/' + i + '/' + name,
+              buffer: Uint8Array.from(bytes).buffer,
+            })),
+          },
           '*',
         ),
       files,
@@ -146,7 +152,8 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     /R\s+-128\s+0x80\s+-1\.000000/.test(document.querySelector('#sample').textContent),
   );
   assert.equal(await page.textContent('#view0 option:checked'), 'Original · R8 G8 B8 A8 SNORM');
-  assert.match(await page.textContent('#details'), /R8 G8 B8 A8 SNORM/);
+  assert.match(await page.textContent('#details'), /^signed\.dds\n.*R8 G8 B8 A8 SNORM/);
+  assert.equal(await page.getAttribute('#details .filename', 'title'), '/textures/0/signed.dds');
   const formatUI = await page
     .locator('#details, #view0 option')
     .evaluateAll((els) => els.map((el) => el.textContent + ' ' + el.title).join('\n'));
@@ -251,6 +258,11 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   const pair = [...Buffer.from('P6\n2 1\n255\n'), 255, 0, 0, 0, 0, 0];
   const other = pair.slice();
   other[other.length - 1] = 255;
+  await send(['same.ppm', pair], ['same.ppm', other]);
+  assert.deepEqual(
+    await page.locator('#details .filename').evaluateAll((nodes) => nodes.map((n) => n.title)),
+    ['/textures/0/same.ppm', '/textures/1/same.ppm'],
+  );
   await send(['a.ppm', pair], ['b.ppm', other]);
   assert.match(await page.textContent('#details'), /R8 G8 B8 UNORM/);
   assert.deepEqual(
@@ -281,7 +293,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   const pairBox = await page.locator('#a').boundingBox();
   await page.mouse.move(pairBox.x + pairBox.width / 4, pairBox.y + pairBox.height / 2);
   await page.waitForFunction(() =>
-    document.querySelector('#sample').textContent.includes('B · RGBA decoded'),
+    document.querySelector('#sample').textContent.includes('b.ppm · RGBA decoded'),
   );
   assert.match(await page.textContent('#sample'), /R\s+255\s+0xFF\s+1\.000000/);
   assert.match(await page.textContent('#stats'), /1 \/ 2 changed/);

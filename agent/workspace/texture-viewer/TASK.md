@@ -30,7 +30,8 @@ Branch wip/texture-viewer. Version 1.2.3 installed and verified in Windows x64 V
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 4.7 removed API names from format displays. All 20 viewer CIT tests passed. Verified 397 installed labels without API names and version 1.2.3 in both local profiles. Awaiting sign-off.
+Last completed: 4.8 filename labels and full path tooltips. Host and Edge tests passed, including duplicate filenames.
+Phase 4.7 removed API names from format displays. All 20 viewer CIT tests passed. Verified 397 installed labels without API names and version 1.2.3 in both local profiles. Awaiting sign-off.
 Phase 4.6 spaced low-to-high labels. All 20 viewer CIT tests passed. Verified raster labels in Edge, 397 installed format labels and version 1.2.2 in both local profiles. Awaiting sign-off.
 Phase 4.5 direct pin movement. All 20 viewer CIT tests passed including single and paired pin changes. Verified 1.2.1 in both local profiles. Awaiting sign-off.
 Phase 4.4 grouped 1014 API aliases into 397 storage interpretations. All 20 viewer CIT tests passed. Installed VSIX files matched the build. Remote Linux instructions documented, remote session untested. Awaiting sign-off.
@@ -52,7 +53,7 @@ Phase 2.3a: ARM ASTC 5.3.0 decoder compiled with Zig 0.14.1, tested 2D/3D HDR sa
 Phase 2.3: 1.1.0 VSIX integrity and installation passed. Isolated VS Code on second launch opened cube mip 3, LFS HEAD diff 0/256 and overview settings. Regular profile lists 1.1.0. Defaults left off. cit.py -l passed after formatting and cit.py --texture-viewer passed 18 tests, including Edge worker 2D/3D HDR and Wasm import/memory assertions.
 Remaining: See formats.md for unsupported PVRTC2, D24FS8, MULTI2, generic compressed GL, opaque resources and non-image tokens. Palette inspection is index-only. No full GPU conformance, Basis fixture, hosted CircleCI or other OS validation.
 Phase 3.1: All 18 viewer CIT tests passed. Edge screenshot confirmed RGB inversion at grid edges and intersections, unchanged interiors, disabled grid at 1:1, paired views and saved panel/visibility. VS Code lists 1.1.1 in current profile.
-In progress: 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
+In progress: 4.9 panel layout. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
 Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.2.3.vsix (generated locally, ignored by Git)
 SHA-256: 86735327F7153C8F461334DA57BDBE1B6C120B9E197320C1A46F15E99B027F3D
@@ -144,5 +145,11 @@ Phase 4: Channel inspection and help
   Task 4.7: Show only API-independent pixel format names in menus, tooltips, raw picker and decode errors
     Verify: Check generated names against all storage views and inspect webview options and tooltips. Run viewer CIT, package and verify installation.
     Commit: "fix(viewer): remove API aliases from pixel format displays"
+  Task 4.8: Identify images by filename with full path tooltips instead of letter prefixes
+    Verify: Check name and path handling in the host and webview, including duplicate basenames, diff controls and single-image samples.
+    Commit: "fix(viewer): identify images by filename and show full paths on hover"
+  Task 4.9: Consolidate all viewer controls and status in the dockable panel
+    Verify: Check both docks, narrow windows, wipe interaction and all viewer CIT tests. Package and install.
+    Commit: "feat(viewer): move controls and status into the dockable panel"
 --- SUMMARY OF FILES TO TOUCH ---
 src/tool/texture-viewer-vscode and agent/workspace/texture-viewer

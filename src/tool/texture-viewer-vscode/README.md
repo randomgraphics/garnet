@@ -10,7 +10,7 @@ Pixel formats are named by storage order, starting at the least significant bit 
 
 For Remote SSH, connect to the Linux host and run **Extensions: Install from VSIX…** in that window. Check the extension under the SSH host in the Extensions view. Git history and LFS use Git and Git LFS installed on that host.
 
-Use **Garnet: Open Raw Texture…** to supply the format, width, height and optional byte offset for a tightly packed little-endian dump. The **View A** and **View B** menus reinterpret the same bytes without rewriting the file. Block dimensions and plane structure must match. Typeless color storage starts with unsigned components. Typeless BC starts with unsigned block words. Raster formats expose their decoded RGBA storage. Inspect the source row for integer values, including 64-bit components. Rendering and numeric diff use normalized display inputs and float precision, so very close wide integers may compare equal.
+Use **Garnet: Open Raw Texture…** to supply the format, width, height and optional byte offset for a tightly packed little-endian dump. Hover over a filename for the full path. The **View** menus reinterpret the same bytes without rewriting the file. Block dimensions and plane structure must match. Typeless color storage starts with unsigned components. Typeless BC starts with unsigned block words. Raster formats expose their decoded RGBA storage. Inspect the source row for integer values, including 64-bit components. Rendering and numeric diff use normalized display inputs and float precision, so very close wide integers may compare equal.
 
 ## Open and navigate
 
@@ -32,7 +32,7 @@ The inspector uses top-left coordinates, zero-based indices and decoded RGBA. Fo
 
 Use the R, G, B and A checkboxes to combine channels for display and comparison. A single channel appears in grayscale. With multiple channels, A controls transparency. At least one channel stays selected. Hover over controls for help. Auto treats ordinary images and recognized sRGB texture formats as sRGB, and other textures, OpenEXR and Radiance as linear. Override the input for untagged files. **Raw** bypasses transfer curves for data maps. The sRGB and gamma 2.2 modes decode into linear RGB. Exposure multiplies RGB by two per stop before clipping and sRGB display encoding. Alpha stays linear.
 
-The histogram measures A before exposure using Rec. 709 luminance coefficients, four bins per stop and logarithmic count heights. The middle is luminance 1. End bins include underflow, black and overflow. This viewer does not apply arbitrary ICC profiles or HDR monitor output transforms.
+The histogram measures the first image before exposure using Rec. 709 luminance coefficients, four bins per stop and logarithmic count heights. The middle is luminance 1. End bins include underflow, black and overflow. This viewer does not apply arbitrary ICC profiles or HDR monitor output transforms.
 
 ## Compare
 
@@ -40,7 +40,7 @@ Choose **Compare…**, select two files in Explorer and use **Garnet: Compare Im
 
 - Side by side and stacked views share pan and zoom. Enable **Highlight changes** to mark changed pixels in both.
 - Drag the vertical wipe divider or press T to toggle between the images.
-- Binary overlay marks differences in pink. Heatmap runs from green for small changes to red for differences of one or more, on top of A.
+- Binary overlay marks differences in pink. Heatmap runs from green for small changes to red for differences of one or more, on top of the first image.
 - A pixel changes when the largest absolute difference across selected components exceeds tolerance. Bytes are divided by 255. Floats retain their original scale. A tolerance of 0.01 ignores about two byte steps. RGBA includes transparent pixels and alpha. RGB ignores alpha.
 - Different sizes use a common top-left origin. Pixel overlays require equal dimensions. Corresponding mip, layer, face and slice selections clamp to the last available index per image. Check each displayed selection when the layouts differ.
 

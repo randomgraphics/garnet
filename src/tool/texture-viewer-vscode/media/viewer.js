@@ -254,12 +254,25 @@ function formatLabel(format) {
     );
   });
 }
+let paths = [];
+function filename(i) {
+  const span = document.createElement('span');
+  span.className = 'filename';
+  span.textContent = frames[i].meta.name;
+  span.title = paths[i] || span.textContent;
+  return span;
+}
 function controls() {
   for (let i = 0; i < 2; i++) {
     const el = $('view' + i),
       meta = frames[i]?.meta;
     el.parentElement.hidden = !meta?.choices?.length;
-    if (!meta || el.dataset.key === meta.source) continue;
+    if (!meta) continue;
+    const label = $('viewLabel' + i);
+    label.replaceChildren('View');
+    if (frames.length === 2) label.append(' · ', filename(i));
+    el.setAttribute('aria-label', 'Reinterpret ' + meta.name);
+    if (el.dataset.key === meta.source) continue;
     el.dataset.key = meta.source;
     el.replaceChildren(new Option('Original · ' + meta.source, ''));
     el.options[0].title = 'Restore the original pixel format';
@@ -288,14 +301,14 @@ function layout() {
   const mode = dual ? $('mode').value : '';
   stage.className = mode;
   stage.classList.toggle('pair', dual);
-  for (const [i, pane] of panes.entries())
-    pane.dataset.label = (i ? 'B' : 'A') + ' · ' + (frames[i]?.meta.name || '');
+  $('histName').replaceChildren();
+  if (dual) $('histName').append(filename(0));
   stage.classList.toggle('check', $('checker').checked);
   $('comparison').hidden = !dual;
   $('mark').hidden = !same || !['side', 'stack'].includes(mode);
   $('wipe').hidden = mode !== 'wipe';
   $('flip').hidden = mode !== 'toggle';
-  $('flip').textContent = flipped ? 'Show A (T)' : 'Show B (T)';
+  if (dual) $('flip').replaceChildren('Show ', filename(flipped ? 0 : 1), ' (T)');
   panes[0].hidden = mode === 'toggle' && flipped;
   panes[1].hidden = !dual || ['binary', 'heat'].includes(mode) || (mode === 'toggle' && !flipped);
   resize();
@@ -382,16 +395,16 @@ function response({ data }) {
   if (data.samples) {
     if (pin && String(pin) !== String(data.point)) return;
     $('coords').textContent = (pin ? 'Pinned ' : '') + '(' + data.point.join(', ') + ')';
-    $('sample').textContent = data.samples
-      .map((v, i) => {
-        const rows = data.normalized[i];
-        const name = String.fromCharCode(65 + i);
-        if (rows.length) {
-          const channels = rows.map((row) => row.key).join('');
-          return (
-            name +
-            ' · ' +
-            channels +
+    const sample = $('sample');
+    sample.replaceChildren();
+    data.samples.forEach((v, i) => {
+      if (i) sample.append('\n');
+      if (data.samples.length > 1) sample.append(filename(i), ' · ');
+      const rows = data.normalized[i];
+      if (rows.length) {
+        const channels = rows.map((row) => row.key).join('');
+        sample.append(
+          channels +
             (rows[0].decoded ? ' decoded' : ' source') +
             '\n' +
             'Ch   Int    Hex      Norm\n' +
@@ -411,31 +424,31 @@ function response({ data }) {
                   value.toFixed(bits > 16 ? 10 : 6).padStart(9)
                 );
               })
-              .join('\n')
-          );
-        }
-        return (
-          name + '  ' + (v ? 'RGBA\n' + v.map((n) => Number(n.toPrecision(9))).join('  ') : 'Outside image')
+              .join('\n'),
         );
-      })
-      .join('\n');
+      } else
+        sample.append(v ? 'RGBA\n' + v.map((n) => Number(n.toPrecision(9))).join('  ') : 'Outside image');
+      const values = data.native?.[i];
+      if (values && values.length !== rows.length)
+        sample.append('\n' + frames[i].meta.labels + ' source\n' + values.join('  '));
+    });
     if (data.samples.length === 2 && data.samples.every(Boolean)) {
       const [a, b] = data.samples;
-      $('sample').textContent +=
-        '\nΔ B − A (normalized)\n' +
+      sample.append(
+        '\nΔ ',
+        filename(1),
+        ' − ',
+        filename(0),
+        ' (normalized)\n',
         a
           .map((v, i) =>
             Number(
               (b[i] / (frames[1].meta.float ? 1 : 255) - v / (frames[0].meta.float ? 1 : 255)).toPrecision(6),
             ),
           )
-          .join('  ');
+          .join('  '),
+      );
     }
-    data.native?.forEach((values, i) => {
-      if (values && values.length !== data.normalized[i].length)
-        $('sample').textContent +=
-          '\n' + (i ? 'B' : 'A') + ' · ' + frames[i].meta.labels + ' source\n' + values.join('  ');
-    });
     const v = data.samples[0];
     $('chip').style.background = v
       ? 'rgb(' +
@@ -461,13 +474,13 @@ function response({ data }) {
   $('stats').textContent = data.stats || '';
   layout();
   controls();
-  $('details').textContent = frames
-    .map(
-      ({ meta, w, h, key }, i) =>
-        String.fromCharCode(65 + i) +
-        ' · ' +
-        meta.name +
-        '\n' +
+  const details = $('details');
+  details.replaceChildren();
+  frames.forEach(({ meta, w, h, key }, i) => {
+    if (i) details.append('\n');
+    details.append(
+      filename(i),
+      '\n' +
         w +
         ' × ' +
         h +
@@ -477,8 +490,8 @@ function response({ data }) {
         (meta.srgb ? 'sRGB' : 'Linear') +
         (meta.float ? ' · float' : ' · 8-bit') +
         (frames.length > 1 && key ? '\nMip/layer/face/Z ' + key : ''),
-    )
-    .join('\n');
+    );
+  });
   frames.forEach(({ w, h, pixels }, i) => {
     const c = canvases[i];
     c.width = w;
@@ -536,7 +549,8 @@ async function start() {
       busy = false;
       status(e.message || 'Decoder failed. Try Reload.', true);
     };
-    update(data.files);
+    paths = data.files.map((file) => file.path);
+    update(data.files.map(({ path, ...file }) => file));
   });
   api.postMessage({ action: 'ready' });
 }
