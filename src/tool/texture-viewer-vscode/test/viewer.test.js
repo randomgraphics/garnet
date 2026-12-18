@@ -35,6 +35,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   t.after(() => server.close());
   const page = await browser.newPage();
+  page.setDefaultTimeout(6000);
   page.on('pageerror', (e) => console.error(e.message));
   page.on('console', (m) => {
     if (m.type() === 'error') console.error(m.text());
@@ -89,6 +90,41 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.mouse.click(cx, cy);
   await page.waitForSelector('#unpin');
   await page.waitForFunction(() => document.querySelector('#sample').textContent.includes('RGBA'));
+
+  const pair = [...Buffer.from('P6\n2 1\n255\n'), 255, 0, 0, 0, 0, 0];
+  const other = pair.slice();
+  other[other.length - 1] = 255;
+  await send(['a.ppm', pair], ['b.ppm', other]);
+  assert.match(await page.textContent('#stats'), /1 \/ 2 changed/);
+  await page.selectOption('#mode', 'stack');
+  await page.waitForFunction(
+    () =>
+      document.getElementById('b').getBoundingClientRect().y >
+      document.getElementById('a').getBoundingClientRect().y,
+  );
+  await page.selectOption('#mode', 'binary');
+  const pixel = () => Array.from(document.getElementById('a').getContext('2d').getImageData(1, 0, 1, 1).data);
+  await page.waitForFunction(
+    () => document.getElementById('a').getContext('2d').getImageData(1, 0, 1, 1).data[1] === 35,
+  );
+  assert.deepEqual(await page.evaluate(pixel), [255, 35, 85, 255]);
+  await page.selectOption('#mode', 'heat');
+  await page.waitForFunction(
+    () => document.getElementById('a').getContext('2d').getImageData(1, 0, 1, 1).data[1] === 0,
+  );
+  assert.deepEqual(await page.evaluate(pixel), [255, 0, 0, 255]);
+  await page.fill('#threshold', '1');
+  await page.waitForFunction(() => document.getElementById('stats').textContent.startsWith('0 / 2'));
+  await page.selectOption('#mode', 'wipe');
+  await page.locator('#wipe').evaluate((el) => {
+    el.value = '25';
+    el.dispatchEvent(new Event('input'));
+  });
+  assert.match(await page.locator('#b').evaluate((el) => getComputedStyle(el.parentNode).clipPath), /25%/);
+  await page.selectOption('#mode', 'toggle');
+  await page.click('#flip');
+  assert.equal(await page.isVisible('#a'), false);
+  assert.equal(await page.isVisible('#b'), true);
   await page.click('#dock');
   assert.equal(await page.locator('body').getAttribute('class'), 'bottom');
   await page.setViewportSize({ width: 430, height: 640 });

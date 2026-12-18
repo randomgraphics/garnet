@@ -37,8 +37,8 @@ $('reload').onclick = () => api.postMessage({ action: 'reload' });
 
 function resize() {
   if (!frames.length) return;
-  const w = panes[0].clientWidth,
-    h = panes[0].clientHeight;
+  const w = (panes[0].hidden ? panes[1] : panes[0]).clientWidth,
+    h = (panes[0].hidden ? panes[1] : panes[0]).clientHeight;
   const width = Math.max(...frames.map((f) => f.w)),
     height = Math.max(...frames.map((f) => f.h));
   if (fit) {
@@ -54,7 +54,11 @@ function resize() {
   $('zoom').textContent = Number((scale * 100).toFixed(2)) + '%';
 }
 new ResizeObserver(resize).observe(panes[0]);
-function zoom(next, cx = panes[0].clientWidth / 2, cy = panes[0].clientHeight / 2) {
+function zoom(
+  next,
+  cx = (panes[0].hidden ? panes[1] : panes[0]).clientWidth / 2,
+  cy = (panes[0].hidden ? panes[1] : panes[0]).clientHeight / 2,
+) {
   fit = false;
   next = Math.min(1024, Math.max(0.0001, next));
   x = cx - ((cx - x) * next) / scale;
@@ -90,6 +94,7 @@ function locate(e) {
   return [Math.floor((cx - x) / scale), Math.floor((cy - y) / scale)];
 }
 stage.onpointerdown = (e) => {
+  if (e.target === $('wipe')) return;
   if (e.button !== 0) return;
   drag = { cx: e.clientX, cy: e.clientY, x, y };
   e.target.setPointerCapture(e.pointerId);
@@ -126,6 +131,11 @@ $('unpin').onclick = () => {
 };
 window.onkeydown = (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if (e.key === 't' && frames.length === 2) {
+    $('mode').value = 'toggle';
+    $('flip').click();
+    update();
+  }
   if (e.key === 'f') $('fit').click();
   if (e.key === '1') $('actual').click();
   if (e.key === 'Escape') $('unpin').click();
@@ -149,6 +159,37 @@ function controls() {
   choice('slice', Math.max(1, d >>> +$('mip').value), (i) => i);
   choice('layer', l, (i) => i);
 }
+
+let flipped = false;
+function layout() {
+  const dual = frames.length === 2;
+  const same = dual && frames[0].w === frames[1].w && frames[0].h === frames[1].h;
+  for (const o of $('mode').options) o.disabled = !same && ['heat', 'binary'].includes(o.value);
+  if ($('mode').selectedOptions[0]?.disabled) $('mode').value = 'side';
+  const mode = dual ? $('mode').value : '';
+  stage.className = mode;
+  stage.classList.toggle('check', $('checker').checked);
+  $('comparison').hidden = !dual;
+  $('mark').hidden = !same || !['side', 'stack'].includes(mode);
+  $('wipe').hidden = mode !== 'wipe';
+  $('flip').hidden = mode !== 'toggle';
+  $('flip').textContent = flipped ? 'Show A (T)' : 'Show B (T)';
+  panes[0].hidden = mode === 'toggle' && flipped;
+  panes[1].hidden = !dual || ['binary', 'heat'].includes(mode) || (mode === 'toggle' && !flipped);
+  resize();
+}
+for (const action of ['history', 'compare', 'single']) $(action).onclick = () => api.postMessage({ action });
+$('wipe').oninput = () => stage.style.setProperty('--split', $('wipe').value + '%');
+$('flip').onclick = () => {
+  flipped = !flipped;
+  layout();
+};
+$('mode').onchange = () => {
+  fit = true;
+  layout();
+  update();
+};
+$('threshold').oninput = $('highlight').oninput = () => update();
 function update(files) {
   stage.classList.toggle('check', $('checker').checked);
   $('stops').textContent = $('ev').value + ' EV';
@@ -165,7 +206,12 @@ function update(files) {
       files,
       url: new URL(root + '/texture.wasm', location.href).href,
       selection: ['mip', 'layer', 'face', 'slice'].map((k) => +$(k).value || 0),
-      options: state,
+      options: {
+        ...state,
+        mode: $('mode').value,
+        threshold: $('threshold').value,
+        highlight: $('highlight').checked && ['side', 'stack'].includes($('mode').value),
+      },
     },
     files?.map((f) => f.buffer) || [],
   );
@@ -203,6 +249,18 @@ function response({ data }) {
           (v ? 'RGBA\n' + v.map((n) => Number(n.toPrecision(9))).join('  ') : 'Outside image'),
       )
       .join('\n');
+    if (data.samples.length === 2 && data.samples.every(Boolean)) {
+      const [a, b] = data.samples;
+      $('sample').textContent +=
+        '\nΔ B − A (normalized)\n' +
+        a
+          .map((v, i) =>
+            Number(
+              (b[i] / (frames[1].meta.float ? 1 : 255) - v / (frames[0].meta.float ? 1 : 255)).toPrecision(6),
+            ),
+          )
+          .join('  ');
+    }
     const v = data.samples[0];
     $('chip').style.background = v
       ? 'rgb(' +
@@ -220,6 +278,8 @@ function response({ data }) {
     return;
   }
   frames = data.frames;
+  $('stats').textContent = data.stats || '';
+  layout();
   controls();
   $('details').textContent = frames
     .map(
@@ -262,6 +322,9 @@ async function start() {
       return;
     }
     if (!data.files) return;
+    $('history').hidden = !data.git;
+    $('single').hidden = data.files.length < 2;
+    for (const id of ['mip', 'layer', 'face', 'slice']) $(id).value = 0;
     worker?.terminate();
     busy = pending = false;
     status('Decoding…');

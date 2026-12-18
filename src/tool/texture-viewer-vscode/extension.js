@@ -2,18 +2,67 @@ const vscode = require('vscode');
 const { workspace, window, Uri } = vscode;
 const limit = 256 * 1024 * 1024;
 
-async function read(uri) {
-  if ((await workspace.fs.stat(uri)).size > limit) throw Error('File exceeds 256 MiB.');
-  const bytes = await workspace.fs.readFile(uri);
-  if (bytes.byteLength > limit) throw Error('File exceeds 256 MiB.');
-  return {
-    name: uri.path.split('/').pop(),
-    buffer: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-  };
-}
-
-function activate(context) {
+async function activate(context, git) {
   const root = Uri.joinPath(context.extensionUri, 'media');
+  const pick = async (title) =>
+    (await window.showOpenDialog({ title, canSelectMany: false, canSelectFolders: false }))?.[0];
+  const revision = () =>
+    window.showInputBox({
+      title: 'Compare working file with Git revision',
+      prompt: 'Branch, tag, commit or relative ref',
+      value: 'HEAD',
+      ignoreFocusOut: true,
+    });
+  const ask = async (oid, size) =>
+    (await window.showWarningMessage(
+      'Download missing LFS object ' +
+        oid.slice(0, 12) +
+        ' (' +
+        size.toLocaleString() +
+        ' bytes) from the configured remote?',
+      { modal: true },
+      'Download',
+    )) === 'Download';
+  function available(uri) {
+    return git && workspace.isTrusted && uri.scheme === 'file';
+  }
+  async function read(uri, ref) {
+    let bytes;
+    if (ref) {
+      if (!available(uri))
+        throw Error('Git history requires a trusted desktop or remote filesystem workspace.');
+      bytes = await git.history(uri.fsPath, ref, ask);
+    } else {
+      if ((await workspace.fs.stat(uri)).size > limit) throw Error('File exceeds 256 MiB.');
+      bytes = await workspace.fs.readFile(uri);
+      if (bytes.length <= 1024 && available(uri)) bytes = await git.resolvePointer(uri.fsPath, bytes, ask);
+    }
+    if (bytes.byteLength > limit) throw Error('File exceeds 256 MiB.');
+    return {
+      name: (ref ? ref + ' · ' : '') + uri.path.split('/').pop(),
+      buffer: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+    };
+  }
+  for (const name of ['compare', 'history']) {
+    context.subscriptions.push(
+      vscode.commands.registerCommand('garnet.' + name, async (uri, selected) => {
+        uri ??= await pick('Choose first image');
+        if (!uri) return;
+        const other =
+          name === 'history'
+            ? await revision()
+            : selected?.find((f) => f.toString() !== uri.toString()) || (await pick('Choose second image'));
+        if (!other) return;
+        const panel = window.createWebviewPanel(
+          'garnet.diff',
+          'Compare · ' + uri.path.split('/').pop(),
+          vscode.ViewColumn.Active,
+          {},
+        );
+        await createView(panel, uri, other);
+      }),
+    );
+  }
   const provider = {
     openCustomDocument(uri) {
       return { uri, dispose() {} };
@@ -28,7 +77,7 @@ function activate(context) {
     );
   }
 
-  async function createView(panel, uri) {
+  async function createView(panel, uri, other) {
     const view = panel.webview;
     view.options = { enableScripts: true, localResourceRoots: [root] };
     const disposables = [];
@@ -43,8 +92,14 @@ function activate(context) {
     async function reload() {
       const ticket = ++revision;
       try {
-        const files = await Promise.all([uri].map(read));
-        if (!disposed && ticket === revision) await view.postMessage({ files });
+        const pair =
+          typeof other === 'string'
+            ? [read(uri, other), read(uri)]
+            : other
+              ? [read(uri), read(other)]
+              : [read(uri)];
+        const files = await Promise.all(pair);
+        if (!disposed && ticket === revision) await view.postMessage({ files, git: !!available(uri) });
       } catch (e) {
         if (!disposed && ticket === revision) await view.postMessage({ error: e.message });
       }
@@ -59,17 +114,31 @@ function activate(context) {
           timer = setTimeout(reload, 180);
         }
       };
-      disposables.push(
-        watcher,
-        watcher.onDidChange(change),
-        watcher.onDidCreate(change),
-        watcher.onDidDelete(change),
-      );
+      return [watcher, watcher.onDidChange(change), watcher.onDidCreate(change), watcher.onDidDelete(change)];
     }
-    watch(uri);
+    disposables.push(...watch(uri));
+    let secondary = [];
+    function watchOther() {
+      secondary.forEach((d) => d.dispose());
+      secondary = other && typeof other !== 'string' ? watch(other) : [];
+    }
+    watchOther();
+    disposables.push({ dispose: () => secondary.forEach((d) => d.dispose()) });
     disposables.push(
       view.onDidReceiveMessage(async (m) => {
         if (m?.action === 'ready' || m?.action === 'reload') await reload();
+        if (['compare', 'history', 'single'].includes(m?.action)) {
+          const choice =
+            m.action === 'compare'
+              ? await pick('Choose image to compare')
+              : m.action === 'history'
+                ? await revision()
+                : null;
+          if (disposed || (!choice && m.action !== 'single')) return;
+          other = choice;
+          watchOther();
+          await reload();
+        }
         if (m?.action === 'dock') await context.globalState.update('bottom', m.bottom === true);
       }),
     );

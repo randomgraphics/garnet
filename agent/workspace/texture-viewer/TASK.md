@@ -1,7 +1,7 @@
 # Task: Ship Garnet Texture Viewer for VS Code
 
 ## Overview
-Branch wip/texture-viewer. Decoder and custom editor passed Windows smoke tests. Git LFS passed fixture checks. Integrating comparison, then regression tests and packaging. Marketplace authentication pending.
+Branch wip/texture-viewer. Decoder and custom editor passed Windows smoke tests. Git LFS passed fixture checks. Diff integrated. Expanding regression tests and building VSIX. Marketplace authentication pending.
 ---
 ## Goals
 1. Ship a single self-contained cross-platform read-only editor. Target desktop Windows, Linux and macOS on x64 and ARM64, VS Code web and remote/virtual files through workspace.fs. No Python, external image viewer or runtime installation.
@@ -22,11 +22,12 @@ Branch wip/texture-viewer. Decoder and custom editor passed Windows smoke tests.
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 1.2a Git history
+Last completed: 1.2b comparison
 Phase 1.1: cargo fmt --check and release build passed. Wasm decoded cube1.dds (16x16, 5 mips, 6 faces) and RF001.dds (512x512 BC1, 10 mips).
 Phase 1.2: Edge test passed for Wasm loading, cube face and mip navigation, anchored zoom, pan, fit, pinning and dock persistence.
 Phase 1.2a: Git LFS 3.7.1 test passed on Windows with two commits, ordinary blob, local object, declined and approved missing-object fetch, wrong SHA-256 and unchanged working copy.
-In progress: 1.2b
+Phase 1.2b: Edge passed linked layout, binary and heatmap color, threshold, wipe and toggle. One changed blue pixel exposed and fixed a channel-selection bug.
+In progress: 1.3
 --- END PROGRESS ---
 --- REFERENCE ---
 src/tool/texture-toolbox/README.md and installed JohnCole.image-diff-for-vscode README

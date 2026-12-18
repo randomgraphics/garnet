@@ -24,7 +24,7 @@
     "hdr",
     "texture"
   ],
-  "main": "./extension.js",
+  "main": "./desktop.js",
   "browser": "./extension.js",
   "capabilities": {
     "untrustedWorkspaces": {
@@ -117,7 +117,31 @@
         ],
         "priority": "option"
       }
-    ]
+    ],
+    "commands": [
+      {
+        "command": "garnet.compare",
+        "title": "Garnet: Compare Images…"
+      },
+      {
+        "command": "garnet.history",
+        "title": "Garnet: Compare with Git Revision…"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "garnet.compare",
+          "when": "resourceExtname =~ /[.](dds|ktx|ktx2|astc|exr|hdr|rgbe|tga|tif|tiff|qoi|ppm|pgm|pbm|png|jpg|jpeg|jfif|webp|avif|gif|bmp|ico)$/i",
+          "group": "garnet@0"
+        },
+        {
+          "command": "garnet.history",
+          "when": "resourceExtname =~ /[.](dds|ktx|ktx2|astc|exr|hdr|rgbe|tga|tif|tiff|qoi|ppm|pgm|pbm|png|jpg|jpeg|jfif|webp|avif|gif|bmp|ico)$/i && isWorkspaceTrusted && resourceScheme == file",
+          "group": "garnet@1"
+        }
+      ]
+    }
   },
   "scripts": {
     "build": "node build.js",

@@ -21,14 +21,32 @@
         <option value="b">Blue</option>
         <option value="a">Alpha</option>
       </select>
-      <button id="reload">Reload</button><button id="dock">Panel</button>
+      <button id="compare">Compare…</button><button id="history" hidden>Git…</button
+      ><button id="single" hidden>End diff</button><button id="reload">Reload</button
+      ><button id="dock">Panel</button>
     </header>
     <main>
       <div id="stage" tabindex="0" aria-label="Texture. Wheel to zoom, drag to pan, click to pin a sample.">
         <div class="pane"><canvas id="a"></canvas></div>
         <div class="pane" hidden><canvas id="b"></canvas></div>
+        <input type="range" id="wipe" aria-label="Wipe divider" hidden value="50" />
       </div>
       <aside>
+        <section id="comparison" hidden>
+          <h2>Compare</h2>
+          <select aria-label="Comparison layout" id="mode">
+            <option value="side">Side by side</option>
+            <option value="stack">Stacked</option>
+            <option value="wipe">Wipe</option>
+            <option value="toggle">Toggle</option>
+            <option value="binary">Binary overlay</option>
+            <option value="heat">Heatmap</option>
+          </select>
+          <button id="flip" hidden>Show B (T)</button>
+          <label id="mark"><input id="highlight" type="checkbox" />Highlight changes</label>
+          <label>Tolerance <input type="number" id="threshold" min="0" step="0.001" value="0" /></label>
+          <output id="stats"></output>
+        </section>
         <section>
           <h2>Texture</h2>
           <div id="details"></div>

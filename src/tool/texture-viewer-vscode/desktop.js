@@ -1,0 +1,2 @@
+const viewer = require('./extension');
+exports.activate = (context) => viewer.activate(context, require('./history'));

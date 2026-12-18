@@ -1,2 +1,2 @@
 # Viewer
-Implement TASK.md goals 1-13. Git history tests passed with local LFS remote. Next integrate comparison UI. Marketplace login pending.
+Implement TASK.md goals 1-13. Comparison UI tests passed. Next run full regression matrix and package. Marketplace login pending.

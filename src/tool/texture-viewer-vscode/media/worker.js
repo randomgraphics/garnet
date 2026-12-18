@@ -88,7 +88,7 @@ function paint(img, options) {
   const gain = 2 ** options.ev;
   const scale = meta.float ? 1 : 1 / 255;
   const pixels = new Uint8ClampedArray(w * h * 4);
-  const channel = 'rgba'.indexOf(options.channel);
+  const channel = ['r', 'g', 'b', 'a'].indexOf(options.channel);
   const bins = img.space === space ? img.hist : null;
   const hist = bins || new Uint32Array(128);
   const convert = (x) => 255 * (space === 'raw' ? x * gain : display(x * gain));
@@ -127,6 +127,48 @@ function sample(img, x, y) {
   const i = (y * img.w + x) * 4;
   return Array.from(img.raw.subarray(i, i + 4));
 }
+// Compare original components, never the display transform or checkerboard.
+function compare([a, b], frames, options) {
+  if (!b) return;
+  if (a.w !== b.w || a.h !== b.h) return 'Different dimensions · pixel diff unavailable';
+  const threshold = Math.max(0, Number(options.threshold) || 0);
+  const ca = a.meta.float ? 1 : 1 / 255,
+    cb = b.meta.float ? 1 : 1 / 255;
+  const single = ['r', 'g', 'b', 'a'].indexOf(options.channel);
+  const first = Math.max(single, 0),
+    last = single >= 0 ? single + 1 : options.channel === 'rgb' ? 3 : 4;
+  let changed = 0,
+    peak = 0;
+  for (let i = 0; i < a.raw.length; i += 4) {
+    let delta = 0;
+    for (let c = first; c < last; c++) {
+      const x = a.raw[i + c] * ca,
+        y = b.raw[i + c] * cb;
+      if (x !== y && !Object.is(x, y)) delta = Math.max(delta, Math.abs(x - y) || Infinity);
+    }
+    peak = Math.max(peak, delta);
+    if (delta <= threshold) continue;
+    changed++;
+    if (options.mode === 'heat') {
+      const t = Math.min(1, Math.sqrt(delta));
+      frames[0].pixels.set([255 * Math.min(1, t * 2), 255 * (1 - t), 0, 255], i);
+    } else if (options.mode === 'binary' || options.highlight) {
+      for (const f of frames) {
+        f.pixels[i] = 255;
+        f.pixels[i + 1] = 35;
+        f.pixels[i + 2] = 85;
+        f.pixels[i + 3] = 255;
+      }
+    }
+  }
+  return (
+    changed.toLocaleString() +
+    ' / ' +
+    (a.w * a.h).toLocaleString() +
+    ' changed · peak Δ ' +
+    Number(peak.toPrecision(5))
+  );
+}
 onmessage = async ({ data }) => {
   try {
     if (data.point) {
@@ -140,7 +182,7 @@ onmessage = async ({ data }) => {
     const decoded = performance.now();
     const frames = images.map((i) => paint(i, data.options));
     postMessage(
-      { frames, ms: decoded - start },
+      { frames, stats: compare(images, frames, data.options), ms: decoded - start },
       frames.map((f) => f.pixels.buffer),
     );
   } catch (e) {
