@@ -1,0 +1,55 @@
+# Garnet Texture Viewer
+
+Open a GPU texture in VS Code, inspect its original samples and compare the result of a rebuild against a file or Git revision. The universal VSIX includes its decoders. No image conversion service or system image library is required.
+
+## Open and navigate
+
+Use **Extensions → … → Install from VSIX…**, then open a DDS, KTX, KTX2, ASTC, EXR, HDR, RGBE, TGA, TIFF, QOI, PPM, PGM or PBM file. For PNG, JPEG, JFIF, BMP, GIF, WebP, AVIF and ICO use **Reopen Editor With… → Garnet Texture Viewer**. The editor is read-only and refreshes on file changes when the file provider supports watches.
+
+| Action | Control |
+| --- | --- |
+| Zoom around a texel | Wheel, or + and − around center |
+| Pan | Drag the picture |
+| Fit / actual size | Double-click or F / 1 |
+| Inspect / pin | Hover / click, then click again or Escape |
+| Move inspector | Panel below or Panel right |
+| Navigate surfaces | Select stored mip, face, layer and Z slice where present |
+
+The inspector uses top-left coordinates, zero-based indices and decoded RGBA. Byte samples are 0–255. Higher-precision normalized values and floating-point images are shown as floats, including negative and HDR values. Compression, browser color conversion and format expansion can affect decoded samples. Display settings do not change the measurements.
+
+## Display
+
+Choose RGBA over transparency, opaque RGB or a single grayscale component. Auto treats ordinary images and recognized sRGB texture formats as sRGB, and other textures, OpenEXR and Radiance as linear. Override the input for untagged files. **Raw** bypasses transfer curves for data maps. The sRGB and gamma 2.2 modes decode into linear RGB. Exposure multiplies RGB by two per stop before clipping and sRGB display encoding. Alpha stays linear.
+
+The histogram measures A before exposure using Rec. 709 luminance coefficients, four bins per stop and logarithmic count heights. The middle is luminance 1. End bins include underflow, black and overflow. This viewer does not apply arbitrary ICC profiles or HDR monitor output transforms.
+
+## Compare
+
+Choose **Compare…**, select two files in Explorer and use **Garnet: Compare Images…**, or run the command from the palette. **Git…** compares a revision (default HEAD, also tags, hashes or HEAD~1) on the left with the working file on the right. Git comparisons use the same path in the selected revision and require a trusted filesystem workspace, desktop or remote Node extension host and Git on PATH.
+
+- Side by side and stacked views share pan and zoom. Enable **Highlight changes** to mark changed pixels in both.
+- Drag the vertical wipe divider or press T to toggle between the images.
+- Binary overlay marks differences in pink. Heatmap runs from green for small changes to red for differences of one or more, on top of A.
+- A pixel changes when the largest absolute difference across selected components exceeds tolerance. Bytes are divided by 255. Floats retain their original scale. A tolerance of 0.01 ignores about two byte steps. RGBA includes transparent pixels and alpha. RGB ignores alpha.
+- Different sizes use a common top-left origin. Pixel overlays require equal dimensions. Corresponding mip, layer, face and slice selections clamp to the last available index per image. Check each displayed selection when the layouts differ.
+
+Git LFS pointers require Git LFS. The extension checks the local media directory first. If content is missing, an explicit Download prompt allows Git LFS to retrieve that object. Both its length and SHA-256 must match. Declining the download leaves the file unchanged. You can also run `git lfs fetch origin <revision>` and reload. History comparisons never check out another revision. Browser-only hosts support file comparison, without local Git commands.
+
+## Format boundaries
+
+- DDS supports legacy and DX10 headers, BC1–7, common uncompressed and floating-point formats, cube maps, arrays and volumes.
+- Little-endian KTX and nonsupercompressed KTX2 support selected common R/RG/RGB/RGBA, BC, ETC and ASTC layouts. Standalone ASTC supports 2D LDR blocks. Basis Universal, supercompression, arbitrary swizzles and orientation metadata are unsupported.
+- Standard browser codecs decode JPEG, GIF, WebP and AVIF subject to host support. Animated and multipage inputs show one image. EXR uses the first supported color image. There is no arbitrary EXR channel or part selector.
+- Files are limited to 256 MiB each. Decoded surfaces are limited to 64 megapixels and 32,768 pixels per axis. Host canvas and memory limits may be lower, especially with two large HDR images.
+
+## Build and verify
+
+From this directory in a Garnet checkout with Git LFS assets, use Node 24 or newer, npm, stable Rust, Git and Git LFS. The browser test uses Edge on Windows or Chrome elsewhere. Set CHROMIUM_PATH for a specific Chromium executable.
+
+```sh
+rustup target add wasm32-unknown-unknown
+npm ci
+npm run package
+```
+
+The package script builds the locked release decoder, collects Rust licenses, runs regression tests and creates the VSIX. Use `npm run build` followed by `npm test` for development. Only runtime files and notices are included. See LICENSE and the packaged third-party.txt.

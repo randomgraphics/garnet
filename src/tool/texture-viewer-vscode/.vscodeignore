@@ -1,0 +1,13 @@
+**
+!package.json
+!extension.js
+!desktop.js
+!history.js
+!media/index.html
+!media/worker.js
+!media/viewer.js
+!media/viewer.css
+!media/texture.wasm
+!LICENSE
+!README.md
+!third-party.txt

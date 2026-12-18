@@ -1,7 +1,7 @@
 # Task: Ship Garnet Texture Viewer for VS Code
 
 ## Overview
-Branch wip/texture-viewer. Decoder and custom editor passed Windows smoke tests. Git LFS passed fixture checks. Diff integrated. Regression suite passed. Installed-editor tests passed after resource loading and Git prompt fixes. Recording package contents. Marketplace authentication pending.
+Branch wip/texture-viewer. Decoder and custom editor passed Windows smoke tests. Git LFS passed fixture checks. Diff integrated. Regression suite passed. Installed-editor tests passed after resource loading and Git prompt fixes. Universal VSIX built and installed in an isolated Windows x64 profile. Awaiting authenticated publisher ID and manual sign-off. Linux, macOS, ARM64, remote and actual browser-host VS Code runs are outstanding.
 ---
 ## Goals
 1. Ship a single self-contained cross-platform read-only editor. Target desktop Windows, Linux and macOS on x64 and ARM64, VS Code web and remote/virtual files through workspace.fs. No Python, external image viewer or runtime installation.
@@ -22,14 +22,19 @@ Branch wip/texture-viewer. Decoder and custom editor passed Windows smoke tests.
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 1.3 regression suite
+Last completed: 1.3 packaging and Windows audit
 Phase 1.1: cargo fmt --check and release build passed. Wasm decoded cube1.dds (16x16, 5 mips, 6 faces) and RF001.dds (512x512 BC1, 10 mips).
 Phase 1.2: Edge test passed for Wasm loading, cube face and mip navigation, anchored zoom, pan, fit, pinning and dock persistence.
 Phase 1.2a: Git LFS 3.7.1 test passed on Windows with two commits, ordinary blob, local object, declined and approved missing-object fetch, wrong SHA-256 and unchanged working copy.
 Phase 1.2b: Edge passed linked layout, binary and heatmap color, threshold, wipe and toggle. One changed blue pixel exposed and fixed a channel-selection bug.
 Phase 1.3: npm test passed all 9 tests on Windows. Edge exercised PNG, BMP, JPEG, TGA, cube DDS, PPM, invalid-file recovery and diff. Wasm covered DDS array/volume/BC1-7, KTX1/2, ETC, ASTC, EXR and HDR. Host mock covered watcher lifecycle and stale reads. Node measured 0.93-1.56 ms for six 512x512 BC1 instantiations including copy and decode, excluding file IO and display.
 Phase 1.3a: Installed extension test exposed a stalled blob worker fetch and shadowed Git revision prompt. Moved resource fetch into the document, kept decode in the worker and named the picker distinctly. Verified in VS Code 1.151.0 on Windows x64 with six faces, mip 3 and LFS HEAD reporting 0 of 256 pixels changed. npm run package passed 9 tests.
-In progress: 1.3 final audit
+Phase 1.3b: 14-entry VSIX archive passed ZIP integrity and isolated installation. Runtime assets and license notices present. No development dependencies shipped.
+In progress: 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
+Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
+Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.0.0.vsix (generated locally, ignored by Git)
+SHA-256: 830D8C485CEFEB10C4DBC832EBA740061E5E7DA658A4420DFEAC347C4372DA36
+Resume: Confirm the authorized publisher, change package.json if needed, rerun npm run package and isolated installation, then publish the tested VSIX and verify the listing. Keep task active pending sign-off.
 --- END PROGRESS ---
 --- REFERENCE ---
 src/tool/texture-toolbox/README.md and installed JohnCole.image-diff-for-vscode README
