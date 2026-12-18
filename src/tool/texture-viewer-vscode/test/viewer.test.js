@@ -80,6 +80,29 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     assert.equal(await page.locator('.error').count(), 0, await page.locator('#status').textContent());
   }
 
+  async function checkBounds() {
+    await page.click('#fit');
+    await page.mouse.move(2, 2);
+    const bounds = () =>
+      page.evaluate(() =>
+        ['aside', '#stage', '#a'].map((s) => document.querySelector(s).getBoundingClientRect().toJSON()),
+      );
+    const before = await bounds();
+    const { x, y, width, height } = before[2];
+    const cx = x + width / 2,
+      cy = y + height / 2;
+    await page.mouse.move(cx, cy);
+    await page.waitForFunction(() => document.querySelector('#sample').textContent.includes('0x'));
+    assert.deepEqual(await bounds(), before);
+    await page.mouse.click(cx, cy);
+    await page.waitForSelector('#unpin');
+    await page.mouse.move(before[0].x + 4, before[0].y + 4);
+    assert.deepEqual(await bounds(), before);
+    await page.mouse.click(cx, cy);
+    await page.waitForSelector('#unpin', { state: 'hidden' });
+    assert.deepEqual(await bounds(), before);
+  }
+
   for (const ext of ['png', 'jpeg', 'webp']) {
     const bytes = await page.evaluate(
       async (type) =>
@@ -173,6 +196,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.waitForFunction(() => document.querySelector('#details').textContent.includes('TYPELESS'));
   const cube = makeCube();
   await send(['cube.dds', [...cube]]);
+  await checkBounds();
   assert.equal(await page.locator('#face option').count(), 6);
   await page.selectOption('#face', '5');
   await page.selectOption('#mip', '2');
@@ -361,4 +385,5 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.waitForFunction(() => window.ready === 'reload');
   await send(['recovered.dds', [...cube]]);
   assert.equal(await page.locator('#a').evaluate((c) => c.width), 16);
+  await checkBounds();
 });

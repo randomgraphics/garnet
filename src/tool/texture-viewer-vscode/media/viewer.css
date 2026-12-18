@@ -66,6 +66,9 @@ main,
   background: repeating-conic-gradient(#777 0 25%, #999 0 50%) 0 0/20px 20px;
 }
 aside {
+  /* Keep the fitted image stationary when inspection rows appear or wrap. */
+  flex: none;
+  scrollbar-gutter: stable;
   width: min(260px, 46vw);
   overflow: auto;
   background: var(--surface);
@@ -76,7 +79,7 @@ aside {
 }
 .bottom aside {
   width: 100%;
-  max-height: 44vh;
+  height: 44vh;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   border-top: 1px solid var(--line);
