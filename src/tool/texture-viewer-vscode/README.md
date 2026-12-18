@@ -1,74 +1,82 @@
 # Garnet Texture Viewer
 
-Inspect **GPU textures and everyday images** directly in VS Code. Open a DDS cubemap, step through the depth slices of a 3D texture, or compare a compressed texture with its source PNG. Zoom in to read individual texels without converting the file first.
+**Inspect GPU textures, open everyday images, and compare revisions pixel by pixel in VS Code.**
+
+Which mip level lost the detail in a normal map? Did a new export change the alpha channel? How far did a UI element move since the last commit? Open the texture, render, or screenshot in your editor and check the pixels directly.
+
+![DDS cubemap with the +X face at mip 0, channel controls, luminance histogram, and a pinned texel in the right panel](screenshots/cubemap.png)
+
+*The pinned texel on the sun has a green channel value of 228. The inspector shows the same value as `0xE4` and `0.894118` before any display adjustments.*
 
 ## Explore a GPU texture
 
-| What you want to check | What to do |
+Open a **DDS, KTX, or KTX2** file from Explorer. The panel shows the surfaces stored in the file, so you can investigate an asset without exporting individual images.
+
+| If you're checking… | Try this |
 | --- | --- |
-| **Mipmaps** | Start at mip 0 for full resolution. Step through the stored levels to see where fine details disappear. |
-| **Cubemaps** | Select a face to inspect each direction. Switch mip levels to check how reflections change at lower resolutions. |
-| **3D textures** | Move through Z slices to inspect a volume one cross-section at a time. |
-| **Texture arrays** | Switch layers to check individual images in the same texture. |
-| **Channels** | Isolate alpha to check a cutout, or view a single color channel in grayscale to inspect a packed mask. |
-
-The texture panel shows the controls available for the open file. Click a texel to pin it, then change the exposure or channel selection while keeping its values in view.
-
-## Open an image
-
-Open a texture from Explorer. If another editor opens, use **Reopen Editor With… → Garnet Texture Viewer**. To choose Garnet as your default image viewer or image comparison tool, run **Garnet Texture Viewer: Overview** from the Command Palette. You can enable either option independently.
-
-| File type | Formats |
-| --- | --- |
-| GPU textures | DDS, KTX, KTX2, ASTC, PVR v3, PKM |
-| HDR images | OpenEXR, Radiance HDR, RGBE |
-| Everyday images | PNG, JPEG, JFIF, JPEG XL, WebP, AVIF, GIF, BMP, TIFF, ICO |
-| Other images | TGA, QOI, PPM, PGM, PBM |
-
-For a texture without a header, run **Garnet: Open Raw Texture…** and enter the pixel format, width, height and optional byte offset. The viewer expects tightly packed, little-endian data.
+| A blurry material | Step down the **mipmap chain** from full resolution to find where detail disappears. |
+| A seam in a reflection | Switch between **cubemap faces** at the same mip level and inspect the edges. |
+| A volume or 3D lookup table | Move through **Z slices** to examine one cross-section at a time. |
+| A texture array | Select a **layer** to check which image occupies each index. |
+| A packed material map | Isolate **R, G, B, or A** in grayscale to inspect a mask, or combine channels to see how they interact. |
 
 ## Inspect a texel
 
-Hover to see the coordinates and channel values. Click to pin a texel, click elsewhere to move the pin, or click the same texel again to release it. In a comparison, both images’ values stay visible together.
+Zoom with the wheel and drag to pan. At **800%** and above, the optional pixel grid marks texel boundaries. Hover to read a value, click to pin it, then click another texel to move the pin. Click the pin again or press **Escape** to release it.
 
-- **Read exact codes.** For normalized integer channels, the inspector shows decimal, hexadecimal and normalized values. For example, an 8-bit value of `128` appears as `0x80` and approximately `0.502`.
-- **Check the interpretation.** Use **Format** to view the same data with a compatible pixel layout. Format names such as `R8 G8 B8 A8 UNORM` list channels from low bits to high bits. Typeless data starts with an unsigned integer interpretation.
-- **Distinguish source from decoded values.** A source row shows stored components. A decoded row shows the result of decoding, which can include expanded channels. Changing the display does not rewrite the file.
+**Read the same bytes in a different GPU format.** The viewer offers **397 pixel format choices** across Direct3D, Vulkan, OpenGL, and Metal. The **Format** menu narrows that list to compatible interpretations of the current image.
 
-## Check color and HDR detail
+![Expanded Format selector beside the pixel grid, showing 32-bit float, integer, normalized, and sRGB interpretations](screenshots/formats.png)
 
-Choose **Auto** to infer the input encoding from the file, or select **sRGB**, **Linear** or **Gamma 2.2**. Adjust **Exposure** to reveal shadow detail or bring bright highlights into view. Each additional stop doubles the displayed linear RGB values before clipping and sRGB encoding.
+For example, a four-byte texel can represent four normalized channels (`R8 G8 B8 A8 UNORM`), two half floats (`R16 G16 FLOAT`), or one float (`R32 FLOAT`). Switch between them to diagnose a missing or incorrect format tag. Choose **Original** to return to the file's interpretation. The bytes on disk stay unchanged.
 
-The histogram shows luminance before exposure. Its center marks a luminance of 1. The inspector preserves negative and above-white floating-point values even when the preview clips them.
+- **Source** rows show stored components. **Decoded** rows show the result of decompression or expansion. Normalized integer channels include decimal, hexadecimal, and floating-point readings.
+- **Typeless** color data starts as unsigned integers. Channel names run from low bits to high bits. Compatible views must also match the block layout and plane structure.
+- **Raw texture dumps** open with **Garnet: Open Raw Texture…**. Supply the format, dimensions, and optional byte offset for tightly packed little-endian data.
 
-## Compare images and Git revisions
+## Compare two images or a Git revision
 
-Right-click the image and choose **Compare…** to open a second file, or choose **Git…** to compare the working file with a revision such as `HEAD` or `HEAD~1`. Git comparisons use the same file path in the selected revision. Git comparisons require a trusted desktop or remote workspace with Git available. For Git LFS files, the viewer needs access to the original LFS objects.
+Right-click an image and choose **Compare…** to open a second file. Choose **Git…** to compare the working file with `HEAD`, a tag, or an earlier commit. Git LFS comparisons use the actual image data when the objects are available.
 
-- **Side-by-side and stacked views** keep pan and zoom synchronized. Click an image or its filename tab to adjust its controls.
-- **Wipe** reveals the other image as you drag the divider. Press **T** to toggle between images.
-- **Heatmap and binary overlay** help locate changes. Adjust the tolerance to ignore small differences. The comparison uses channels enabled in both tabs.
-- **Difference (RGBA)** shows the second texel minus the first, channel by channel.
+![Side-by-side image diff showing changed pixels in pink around the sun and its reflection, with both RGBA readings below](screenshots/compare.png)
 
-## Navigation
+*The sun moved 36 pixels to the right. Highlight changes marks both edges of the sun and the shift in its reflection. The sky and mountains are unchanged. Pin a pixel to see both readings and the difference, calculated as the second image minus the first.*
+
+| Comparison mode | Best for |
+| --- | --- |
+| **Side by side or stacked** | Pan and zoom both images together. Click either image to adjust its settings while keeping both texel readings visible. |
+| **Wipe or toggle** | Drag the divider across a render to check alignment, or press **T** to flip between versions. |
+| **Binary overlay** | See exactly which pixels exceed the tolerance. Disable channels to leave them out of the comparison. |
+| **Heatmap** | Separate subtle color shifts from large errors. Check the changed-pixel count and peak difference in the panel. |
+
+Git comparisons use the same file path in a trusted desktop or remote workspace. Git and, for LFS assets, Git LFS must be available on that host.
+
+## View everyday images and HDR renders
+
+Open a screenshot, photo, or render with **Reopen Editor With… → Garnet Texture Viewer**. Run **Garnet Texture Viewer: Overview** to make Garnet the default for opening images, comparing them, or both.
+
+| Files | Supported formats |
+| --- | --- |
+| Images and screenshots | PNG, JPEG, JFIF, JPEG XL, WebP, AVIF, GIF, BMP, TIFF, ICO, TGA, QOI, PPM, PGM, PBM |
+| HDR renders | OpenEXR, Radiance HDR, RGBE |
+| GPU textures | DDS, KTX, KTX2, ASTC, PVR v3, PKM, and raw surfaces |
+| GPU compression | BC1–BC7, ETC, EAC, and ASTC, including HDR and 3D blocks |
+
+Use **Input** to infer the color encoding automatically or choose **sRGB**, **Linear**, or **Gamma 2.2**. Lower **Exposure** to recover detail in a bright preview. The histogram measures luminance before exposure. The inspector shows the original floating-point values, even below zero or above white.
+
+## Quick controls
 
 | Action | Control |
 | --- | --- |
-| Zoom around the pointer | Scroll the mouse wheel |
-| Pan | Drag the image |
-| Fit or view at actual size | Press **F** or **1** |
-| Release a pin | Press **Escape** |
-| Show texel boundaries | Enable **Pixel grid** and zoom to 800% or more |
+| Zoom around the pointer or pan | Scroll or drag |
+| Fit the image or switch to actual size | **F** or **1** |
+| Pin, move, or release a texel | Click a texel, click another, or press **Escape** |
 | Move the panel below the image or to the right | Right-click the viewer, Control-click on macOS, or press **Shift+F10** and choose the panel position |
 
-Open **Garnet Texture Viewer: Overview → Format coverage** to check support for a specific texture layout. Some container variants, compression modes and pixel layouts are unsupported. The viewer is read-only.
+## Format support and limits
 
-## Before opening large or unusual files
+Open **Garnet Texture Viewer: Overview → Format coverage** to check a specific layout. Support varies by container and compression variant. Animated and multipage files show one image. OpenEXR opens the first supported color image. JPEG, GIF, WebP, and AVIF support depends on the host.
 
-- DDS supports BC1–BC7, cubemaps, arrays and volumes. KTX and KTX2 support selected uncompressed and compressed layouts. Use **Format coverage** for specific variants.
-- JPEG, GIF, WebP and AVIF support depends on the host. Animated and multipage files show one image. OpenEXR opens the first supported color image.
-- Each file can be up to 256 MiB. A decoded surface can contain up to 64 megapixels, with a maximum of 32,768 pixels per axis. Available memory may lower these limits. Close unused viewer tabs to release their images.
+The viewer is read-only. Each file can be up to 256 MiB, with a maximum of 64 megapixels per decoded surface and 32,768 pixels per axis. Available memory can lower these limits. Close unused tabs to release their images.
 
-## Troubleshooting
-
-If a file fails to open, run **Garnet: Show Diagnostics** to see errors and slow operations. Diagnostics stay local and exclude image contents, source paths and credentials.
+If a file fails to open, run **Garnet: Show Diagnostics**. Local diagnostics exclude image contents, source paths, and credentials.
