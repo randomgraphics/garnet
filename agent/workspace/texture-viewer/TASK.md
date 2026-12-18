@@ -1,7 +1,7 @@
 # Task: Ship Garnet Texture Viewer for VS Code
 
 ## Overview
-Branch wip/texture-viewer. Version 1.3.5 installed and verified in Windows x64 VS Code Default and Agents profiles. Version 1.1.0 also checked in a disposable profile. CIT viewer suite and lint passed. Coverage is partial (1014/1037 catalog entries). Remaining gaps in formats.md, broader engine failures below, Linux/macOS/ARM64 and browser-host runs outstanding. Waiting for publisher login and user sign-off.
+Branch wip/texture-viewer. Version 1.3.6 installed and verified in Windows x64 VS Code Default and Agents profiles. Version 1.1.0 also checked in a disposable profile. CIT viewer suite and lint passed. Coverage is partial (1014/1037 catalog entries). Remaining gaps in formats.md, broader engine failures below, Linux/macOS/ARM64 and browser-host runs outstanding. Waiting for publisher login and user sign-off.
 ---
 ## Goals
 17. Draw an XOR pixel grid when zoomed in, add a persistent disable control, and dock below by default without overriding saved positions.
@@ -30,7 +30,8 @@ Branch wip/texture-viewer. Version 1.3.5 installed and verified in Windows x64 V
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 4.21–4.22 input encoding tooltips and checkbox-only channels. Verified four choices, tab persistence, rendered pixel and diff changes. All 20 viewer tests passed. Default and Agents list 1.3.5. Awaiting sign-off.
+Last completed: 4.23 user-facing Details and Overview. Verified VSIX readme and exclusion of contributor guide. All 20 viewer tests passed. Default and Agents list 1.3.6. Publication outstanding.
+Phase 4.21–4.22 input encoding tooltips and checkbox-only channels. Verified four choices, tab persistence, rendered pixel and diff changes. All 20 viewer tests passed. Default and Agents list 1.3.5. Awaiting sign-off.
 Phase 4.20 packed panel sizing and explicit RGBA difference. Verified control growth and shrinkage, both docks, hover and pinned values in Edge. All 20 viewer tests passed. Default and Agents list 1.3.4. Awaiting sign-off.
 Phase 4.19 image click selects its controls. Verified side, stack, wipe, toggle, margin clicks, pan and 318 px bottom cap. All 20 viewer CIT tests passed. Both local profiles list 1.3.3. Awaiting sign-off.
 Phase 4.17 active tab uses one control set. Removed Unpin, aligned inspector columns and verified both docks. All 20 viewer CIT tests passed. Installed editor test passed on retry after a fresh profile did not open the fixture. Default and Agents profiles verified at 1.3.2. Awaiting sign-off.
@@ -66,10 +67,10 @@ Phase 2.3: 1.1.0 VSIX integrity and installation passed. Isolated VS Code on sec
 Remaining: See formats.md for unsupported PVRTC2, D24FS8, MULTI2, generic compressed GL, opaque resources and non-image tokens. Palette inspection is index-only. No full GPU conformance, Basis fixture, hosted CircleCI or other OS validation.
 Phase 3.1: All 18 viewer CIT tests passed. Edge screenshot confirmed RGB inversion at grid edges and intersections, unchanged interiors, disabled grid at 1:1, paired views and saved panel/visibility. VS Code lists 1.1.1 in current profile.
 Phase 4.18: White-only control in disposable Windows VS Code flashed on all five switches between the six cube BMPs, about 51–67 ms (white 255 to 19 to 255). Repeatable script also passed with empty BMP files. The editor releases the previous webview before resolving the next one.
-In progress: 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
+In progress: 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. VSCE stopped at certificate validation for marketplace.visualstudio.com (myrouter.io). No upload.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
-Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.3.5.vsix (generated locally, ignored by Git)
-SHA-256: 00D019C7DB9B300CB6C674A9A18D1BF2671CD92FAC3A9BF95DD0969E965DEDEF
+Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.3.6.vsix (generated locally, ignored by Git)
+SHA-256: 57DE5B9FFAEB25841AE233E3F80AEF3517971304E82D74EB1D934BF4B3C46BB9
 Resume: Confirm the authorized publisher, change package.json if needed, rerun npm run package and isolated installation, then publish the tested VSIX and verify the listing. Keep task active pending sign-off.
 --- END PROGRESS ---
 --- REFERENCE ---
@@ -203,5 +204,8 @@ Phase 4: Channel inspection and help
   Task 4.22: Remove the duplicate channel preset dropdown
     Verify: Check the channel mask, displayed pixels and diff statistics in the browser. Run viewer CIT and install.
     Commit: "fix(viewer): use checkboxes as the only channel controls"
+  Task 4.23: Lead Marketplace details with GPU inspection, keep contributor instructions out of the package
+    Verify: Inspect packaged README, manifest and overview. Run viewer CIT, install and verify the release.
+    Commit: "docs(viewer): focus Marketplace details on texture inspection"
 --- SUMMARY OF FILES TO TOUCH ---
 src/tool/texture-viewer-vscode and agent/workspace/texture-viewer

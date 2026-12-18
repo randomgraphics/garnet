@@ -11,11 +11,11 @@
   </head>
   <body>
     <main>
-      <div class="eyebrow">GARNET &nbsp; / &nbsp; TEXTURE VIEWER &nbsp; 1.3.5</div>
+      <div class="eyebrow">GARNET &nbsp; / &nbsp; TEXTURE VIEWER &nbsp; 1.3.6</div>
       <h1>Inspect every texel.</h1>
       <p>
-        Open an image, explore a GPU surface or compare two builds. Decoding stays on your machine or remote
-        extension host.
+        Explore cubemap faces, 3D texture slices, mip levels and array layers. Inspect a single texel or
+        compare a GPU texture with its source image.
       </p>
       <nav>
         <button id="open" title="Choose an image or texture to inspect.">Open image</button
@@ -40,7 +40,7 @@
       <div class="grid">
         <section>
           <b>01 / Explore</b>
-          <h2>Navigate a texture</h2>
+          <h2>Explore GPU textures</h2>
           Pick a mip, cube face, array layer or depth slice. Zoom with the wheel and drag to pan. Press
           <kbd>F</kbd> to fit or <kbd>1</kbd> for actual size.
         </section>
@@ -67,8 +67,9 @@
       </div>
       <h2>Formats</h2>
       <p>
-        DDS, KTX, KTX2, PVR v3, PKM, ASTC, EXR, Radiance HDR, JPEG XL and everyday image formats. Raw surfaces
-        use named Vulkan, DXGI, D3D9, OpenGL and Metal layouts.
+        Open DDS, KTX, KTX2, PVR v3, PKM and ASTC textures alongside OpenEXR, Radiance HDR, PNG, JPEG, JPEG
+        XL, WebP, AVIF, GIF, TIFF and BMP images. For raw textures, choose a pixel format and enter the
+        dimensions.
       </p>
       <nav>
         <button id="coverage" title="See supported storage formats and known limitations.">
