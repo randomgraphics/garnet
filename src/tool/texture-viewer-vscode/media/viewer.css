@@ -250,3 +250,17 @@ input:focus-visible {
 .pair.heat .pane::after {
   content: 'A + changes';
 }
+
+/* White difference equals RGB XOR 0xff on the composited image. One path
+   keeps crossings inverted once and leaves the sample canvas unchanged. */
+.pane .grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: white;
+  shape-rendering: crispEdges;
+  mix-blend-mode: difference;
+}

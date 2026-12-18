@@ -18,7 +18,8 @@ Use **Extensions → … → Install from VSIX…**, then open a DDS, KTX, KTX2,
 | Pan | Drag the picture |
 | Fit / actual size | Double-click or F / 1 |
 | Inspect / pin | Hover / click, then click again or Escape |
-| Move inspector | Panel below or Panel right |
+| Pixel grid | Inverted texel boundaries appear at 800% zoom. Toggle **Pixel grid** under Display. |
+| Move inspector | Panel below (default) or Panel right. Your preference is saved. |
 | Navigate surfaces | Select stored mip, face, layer and Z slice where present |
 
 The inspector uses top-left coordinates, zero-based indices and decoded RGBA. Byte samples are 0–255. Higher-precision normalized values and floating-point images are shown as floats, including negative and HDR values. Compression, browser color conversion and format expansion can affect decoded samples. Display settings do not change the measurements.

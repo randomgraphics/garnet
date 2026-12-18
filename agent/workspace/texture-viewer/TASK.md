@@ -1,9 +1,10 @@
 # Task: Ship Garnet Texture Viewer for VS Code
 
 ## Overview
-Branch wip/texture-viewer. Version 1.1.0 installed in regular Windows x64 VS Code and checked in a disposable profile. CIT viewer suite and lint passed. Coverage is partial (1014/1037 catalog entries). Remaining gaps in formats.md, broader engine failures below, Linux/macOS/ARM64 and browser-host runs outstanding. Waiting for publisher login and user sign-off.
+Branch wip/texture-viewer. Version 1.1.1 installed in regular Windows x64 VS Code. Version 1.1.0 also checked in a disposable profile. CIT viewer suite and lint passed. Coverage is partial (1014/1037 catalog entries). Remaining gaps in formats.md, broader engine failures below, Linux/macOS/ARM64 and browser-host runs outstanding. Waiting for publisher login and user sign-off.
 ---
 ## Goals
+17. Draw an XOR pixel grid when zoomed in, add a persistent disable control, and dock below by default without overriding saved positions.
 16. Log errors and slow operations to OS temp on desktop with two 512 KiB files. Avoid source names and contents.
 15. JPEG XL, current profile installation, separate default picture and diff options, feature overview, independent fixtures and library CIT integration.
 1. Ship a single self-contained cross-platform read-only editor. Target desktop Windows, Linux and macOS on x64 and ARM64, VS Code web and remote/virtual files through workspace.fs. No Python, external image viewer or runtime installation.
@@ -25,7 +26,7 @@ Branch wip/texture-viewer. Version 1.1.0 installed in regular Windows x64 VS Cod
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 2.3 packaging, current-profile installation and ASTC portability tests
+Last completed: 3.1 XOR grid and default panel position
 Phase 1.1: cargo fmt --check and release build passed. Wasm decoded cube1.dds (16x16, 5 mips, 6 faces) and RF001.dds (512x512 BC1, 10 mips).
 Phase 1.2: Edge test passed for Wasm loading, cube face and mip navigation, anchored zoom, pan, fit, pinning and dock persistence.
 Phase 1.2a: Git LFS 3.7.1 test passed on Windows with two commits, ordinary blob, local object, declined and approved missing-object fetch, wrong SHA-256 and unchanged working copy.
@@ -40,10 +41,11 @@ Phase 2.2c: Windows python.exe env/bin/cit.py --texture-viewer passed 15 tests, 
 Phase 2.3a: ARM ASTC 5.3.0 decoder compiled with Zig 0.14.1, tested 2D/3D HDR samples, FXT1 and ATC. Bounded size and truncation checks passed for 1014 mapped names.
 Phase 2.3: 1.1.0 VSIX integrity and installation passed. Isolated VS Code on second launch opened cube mip 3, LFS HEAD diff 0/256 and overview settings. Regular profile lists 1.1.0. Defaults left off. cit.py -l passed after formatting and cit.py --texture-viewer passed 18 tests, including Edge worker 2D/3D HDR and Wasm import/memory assertions.
 Remaining: See formats.md for unsupported PVRTC2, D24FS8, MULTI2, generic compressed GL, opaque resources and non-image tokens. Palette inspection is index-only. No full GPU conformance, Basis fixture, hosted CircleCI or other OS validation.
+Phase 3.1: All 18 viewer CIT tests passed. Edge screenshot confirmed RGB inversion at grid edges and intersections, unchanged interiors, disabled grid at 1:1, paired views and saved panel/visibility. VS Code lists 1.1.1 in current profile.
 In progress: 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
-Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.1.0.vsix (generated locally, ignored by Git)
-SHA-256: F989680C8395FE39D92553816984317DA0CC6EC1B513DC230085ABF593B94923
+Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.1.1.vsix (generated locally, ignored by Git)
+SHA-256: 96EED1D0ADFB63EAD85797A0962B26C9CE35F35689B5B377E6C8802BFADA7B2F
 Resume: Confirm the authorized publisher, change package.json if needed, rerun npm run package and isolated installation, then publish the tested VSIX and verify the listing. Keep task active pending sign-off.
 --- END PROGRESS ---
 --- REFERENCE ---
@@ -106,5 +108,9 @@ Phase 2: GPU pixel formats and reinterpretation
   Task 2.3: Publish coverage matrix and verify updated VSIX locally
     Verify: Regenerate inventory report, package, inspect and run installed test. Document format and environment gaps.
     Commit: "build(viewer): ship format coverage report and updated VSIX (Phase 2.3)"
+Phase 3: Zoom inspection
+  Task 3.1: Draw screen-space inversion lines at 8 CSS pixels per texel and default the panel below
+    Verify: Browser screenshots of inverted edges and untouched interiors, 1:1 visibility, persistence, paired panes, Cit and installation.
+    Commit: "feat(viewer): show optional XOR grid and dock below by default"
 --- SUMMARY OF FILES TO TOUCH ---
 src/tool/texture-viewer-vscode and agent/workspace/texture-viewer

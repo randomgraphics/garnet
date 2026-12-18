@@ -36,6 +36,39 @@ $('dock').onclick = () => {
 };
 $('reload').onclick = () => api.postMessage({ action: 'reload' });
 
+const gridPaths = panes.map((p) => p.querySelector('.grid path'));
+$('grid').checked = state.grid ?? document.body.dataset.grid !== 'off';
+$('grid').onchange = () => {
+  state.grid = $('grid').checked;
+  api.setState(state);
+  api.postMessage({ action: 'grid', enabled: state.grid });
+  drawGrid();
+};
+function drawGrid() {
+  for (const [i, path] of gridPaths.entries()) {
+    const frame = frames[i],
+      pane = panes[i];
+    if (!$('grid').checked || scale < 8 || !frame || pane.hidden) {
+      path.removeAttribute('d');
+      continue;
+    }
+    // Bound work by the viewport, even when the image is many screens wide.
+    const left = Math.max(0, x),
+      top = Math.max(0, y);
+    const right = Math.min(pane.clientWidth, x + frame.w * scale);
+    const bottom = Math.min(pane.clientHeight, y + frame.h * scale);
+    const lines = [];
+    if (right > left && bottom > top) {
+      for (let col = Math.max(1, Math.ceil(-x / scale)); col < frame.w && x + col * scale < right; col++) {
+        lines.push('M' + (Math.floor(x + col * scale) + 0.5) + ' ' + top + 'V' + bottom);
+      }
+      for (let row = Math.max(1, Math.ceil(-y / scale)); row < frame.h && y + row * scale < bottom; row++) {
+        lines.push('M' + left + ' ' + (Math.floor(y + row * scale) + 0.5) + 'H' + right);
+      }
+    }
+    path.setAttribute('d', lines.join(''));
+  }
+}
 function resize() {
   if (!frames.length) return;
   const w = (panes[0].hidden ? panes[1] : panes[0]).clientWidth,
@@ -52,9 +85,11 @@ function resize() {
     c.style.imageRendering = scale >= 1 ? 'pixelated' : 'auto';
     c.style.backgroundSize = 18 / scale + 'px ' + 18 / scale + 'px';
   }
+  drawGrid();
   $('zoom').textContent = Number((scale * 100).toFixed(2)) + '%';
 }
-new ResizeObserver(resize).observe(panes[0]);
+const observer = new ResizeObserver(resize);
+for (const pane of panes) observer.observe(pane);
 function zoom(
   next,
   cx = (panes[0].hidden ? panes[1] : panes[0]).clientWidth / 2,

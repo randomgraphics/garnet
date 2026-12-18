@@ -81,7 +81,8 @@ async function activate(context, git, diagnostics) {
     return text
       .replaceAll('@root', () => view.asWebviewUri(root).toString())
       .replaceAll('@source', () => view.cspSource)
-      .replace('@dock', context.globalState.get('bottom') ? 'bottom' : 'side');
+      .replace('@grid', context.globalState.get('grid') === false ? 'off' : 'on')
+      .replace('@dock', context.globalState.get('bottom') === false ? 'side' : 'bottom');
   }
 
   // Keep only the associations we own. Restore prior values on opt-out, and
@@ -347,6 +348,7 @@ async function activate(context, git, diagnostics) {
           watchOther();
           await reload();
         }
+        if (m?.action === 'grid') await context.globalState.update('grid', m.enabled === true);
         if (m?.action === 'dock') await context.globalState.update('bottom', m.bottom === true);
       }),
     );

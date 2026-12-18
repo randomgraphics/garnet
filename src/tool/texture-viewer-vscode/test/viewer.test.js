@@ -28,7 +28,12 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
     );
     res.end(
       file === 'index.html'
-        ? data.toString().replaceAll('@source', "'self'").replaceAll('@root', '').replace('@dock', 'side')
+        ? data
+            .toString()
+            .replaceAll('@source', "'self'")
+            .replaceAll('@root', '')
+            .replace('@dock', 'bottom')
+            .replace('@grid', 'on')
         : data,
     );
   });
@@ -148,7 +153,40 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.selectOption('#face', '5');
   await page.selectOption('#mip', '2');
   await page.waitForFunction(() => document.querySelector('#a').width === 4);
+
+  assert.equal(await page.locator('body').getAttribute('class'), 'bottom');
+  const grid = page.locator('.grid path').first();
+  assert.ok(await grid.getAttribute('d'));
+  const box = await page.locator('#a').boundingBox();
+  const clip = {
+    x: Math.floor(box.x + box.width / 2) - 2,
+    y: Math.floor(box.y + box.height / 2) - 2,
+    width: 5,
+    height: 5,
+  };
+  async function snapshot() {
+    const bytes = await page.screenshot({ clip });
+    return page.evaluate(
+      async (data) => {
+        const bitmap = await createImageBitmap(new Blob([Uint8Array.from(data)], { type: 'image/png' }));
+        const ctx = new OffscreenCanvas(5, 5).getContext('2d');
+        ctx.drawImage(bitmap, 0, 0);
+        return [...ctx.getImageData(0, 0, 5, 5).data];
+      },
+      [...bytes],
+    );
+  }
+  const inverted = await snapshot();
+  await page.uncheck('#grid');
+  const plain = await snapshot();
+  for (let i = 0; i < 25; i++)
+    for (let c = 0; c < 3; c++) {
+      const k = 4 * i + c;
+      assert.equal(inverted[k], i % 5 === 2 || Math.floor(i / 5) === 2 ? 255 - plain[k] : plain[k]);
+    }
+  await page.check('#grid');
   await page.click('#actual');
+  assert.equal(await grid.getAttribute('d'), null);
   assert.equal(await page.textContent('#zoom'), '100%');
   const center = await page.locator('#a').boundingBox();
   const cx = center.x + 2,
@@ -192,6 +230,8 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.fill('#threshold', '1');
   await page.waitForFunction(() => document.getElementById('stats').textContent.startsWith('0 / 2'));
   await page.selectOption('#mode', 'wipe');
+  await page.click('#fit');
+  assert.equal(await page.locator('.grid path[d]:not([d=""])').count(), 2);
   await page.locator('#wipe').evaluate((el) => {
     el.value = '25';
     el.dispatchEvent(new Event('input'));
@@ -201,11 +241,13 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.click('#flip');
   assert.equal(await page.isVisible('#a'), false);
   assert.equal(await page.isVisible('#b'), true);
+  await page.uncheck('#grid');
   await page.click('#dock');
-  assert.equal(await page.locator('body').getAttribute('class'), 'bottom');
+  assert.equal(await page.locator('body').getAttribute('class'), 'side');
   await page.setViewportSize({ width: 430, height: 640 });
   await page.reload();
-  await page.waitForSelector('body.bottom');
+  await page.waitForSelector('body.side');
+  assert.equal(await page.isChecked('#grid'), false);
   await page.waitForFunction(() => window.ready === 'ready');
   await page.evaluate(() =>
     window.postMessage({ files: [{ name: 'broken.dds', buffer: new ArrayBuffer(1) }] }, '*'),

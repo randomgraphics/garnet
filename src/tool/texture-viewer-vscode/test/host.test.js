@@ -99,6 +99,8 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
     { uri: file },
     { webview: view, onDidDispose: (cb) => (dispose = cb) },
   );
+  assert.match(view.html, /class="bottom"/);
+  assert.match(view.html, /data-grid="on"/);
   assert.match(view.html, /default-src 'none'/);
   assert.equal(view.options.localResourceRoots[0].path, 'media');
   let resolve;

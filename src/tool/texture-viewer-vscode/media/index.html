@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="@root/viewer.css" />
     <title>Garnet Texture Viewer</title>
   </head>
-  <body class="@dock" data-root="@root">
+  <body class="@dock" data-root="@root" data-grid="@grid">
     <header>
       <button id="fit" title="Fit image (F)">Fit</button
       ><button id="actual" title="Actual size (1)">1:1</button><output id="zoom">100%</output>
@@ -27,8 +27,12 @@
     </header>
     <main>
       <div id="stage" tabindex="0" aria-label="Texture. Wheel to zoom, drag to pan, click to pin a sample.">
-        <div class="pane"><canvas id="a"></canvas></div>
-        <div class="pane" hidden><canvas id="b"></canvas></div>
+        <div class="pane">
+          <canvas id="a"></canvas><svg class="grid" aria-hidden="true"><path /></svg>
+        </div>
+        <div class="pane" hidden>
+          <canvas id="b"></canvas><svg class="grid" aria-hidden="true"><path /></svg>
+        </div>
         <input type="range" id="wipe" aria-label="Wipe divider" hidden value="50" />
       </div>
       <aside>
@@ -78,6 +82,8 @@
           <label>Exposure <output id="stops">0 EV</output></label>
           <input aria-label="Exposure" id="ev" type="range" min="-16" max="16" step=".25" value="0" />
           <label><input id="checker" type="checkbox" checked /> Checkerboard</label
+          ><label title="Invert texel boundaries at 800% zoom and above"
+            ><input id="grid" type="checkbox" /> Pixel grid · 800%+</label
           ><button id="reset">Reset display</button>
         </section>
         <section>
