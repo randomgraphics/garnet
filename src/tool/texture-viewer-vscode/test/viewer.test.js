@@ -385,6 +385,27 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   assert.equal(await page.locator('.pin:visible').count(), 2);
   const readings = page.locator('#sample .reading');
   assert.equal(await readings.count(), 2);
+  async function checkSharedInspector() {
+    const shared = page.locator('aside > #texels');
+    const panel = await page.locator('aside').boundingBox();
+    const controls = page.locator('#imageControls');
+    const box = await controls.boundingBox();
+    const initial = await shared.boundingBox();
+    assert.ok(initial.y >= box.y + box.height - 0.01);
+    assert.ok(initial.width >= panel.width - 2);
+    assert.equal(await shared.evaluate((el) => el.scrollHeight <= el.clientHeight), true);
+    const values = await readings.allTextContents();
+    assert.ok(values.every((v) => v.includes('0x')));
+    const delta = await page.textContent('#delta');
+    await controls.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await page.click('#fileTab1');
+    assert.deepEqual(await shared.boundingBox(), initial);
+    assert.deepEqual(await readings.allTextContents(), values);
+    assert.equal(await page.textContent('#delta'), delta);
+    await page.click('#fileTab0');
+    await controls.evaluate((el) => (el.scrollTop = 0));
+  }
+  await checkSharedInspector();
   const pinned = await readings.allTextContents();
   const [first, secondReading] = await Promise.all([
     readings.first().boundingBox(),
@@ -475,6 +496,7 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.setViewportSize({ width: 430, height: 640 });
   assert.ok(await page.locator('aside').evaluate((el) => el.scrollWidth <= el.clientWidth));
   assert.equal((await page.locator('#stage').boundingBox()).height, 640);
+  await checkSharedInspector();
   const stacked = await readings.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
   assert.equal(stacked[0].x, stacked[1].x);
   assert.ok(stacked[1].y > stacked[0].y);

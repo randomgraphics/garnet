@@ -68,11 +68,16 @@ main,
 aside {
   /* Keep the fitted image stationary when inspection rows appear or wrap. */
   flex: none;
-  scrollbar-gutter: stable;
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr);
+  grid-template-rows: 36px minmax(96px, 1fr) 180px;
   width: min(260px, 70vw);
   overflow: auto;
   background: var(--surface);
   border-left: 1px solid var(--line);
+}
+.side aside:has(#files.dual) {
+  grid-template-rows: 36px minmax(96px, 1fr) 280px;
 }
 .bottom main {
   flex-direction: column;
@@ -80,6 +85,8 @@ aside {
 .bottom aside {
   width: 100%;
   height: 44vh;
+  grid-template-columns: minmax(384px, 1fr);
+  grid-template-rows: 36px minmax(96px, 1fr) 132px;
   border-top: 1px solid var(--line);
 }
 #files {
@@ -92,7 +99,7 @@ aside {
   border-bottom: 1px solid var(--line);
 }
 #files:empty {
-  display: none;
+  visibility: hidden;
 }
 #files .filename {
   font-size: 13px;
@@ -117,23 +124,44 @@ aside {
   background: var(--vscode-tab-activeBackground, #7772);
   border-bottom-color: var(--accent);
 }
-.side #files,
-.side #imageControls {
-  min-width: 240px;
+/* The file controls scroll independently of the shared inspector. */
+#imageControls,
+#texels {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
 }
 .bottom #imageControls {
   display: grid;
-  grid-auto-flow: column;
-  grid-template-columns:
-    minmax(180px, 1fr) minmax(210px, 1.15fr) minmax(190px, 1fr) minmax(175px, 1fr)
-    minmax(155px, 1fr);
+  grid-template-columns: minmax(180px, 1fr) minmax(190px, 1fr) minmax(175px, 1fr) minmax(155px, 1fr);
   align-items: start;
 }
-
 .bottom #files.dual + #imageControls {
-  grid-template-columns:
-    minmax(174px, 1fr) minmax(384px, 2fr) minmax(153px, 0.9fr) minmax(190px, 1fr) minmax(165px, 1fr)
-    minmax(148px, 0.9fr);
+  grid-template-columns: minmax(174px, 1fr) minmax(153px, 0.9fr) minmax(190px, 1fr) minmax(165px, 1fr) minmax(
+      148px,
+      0.9fr
+    );
+}
+#texels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  border-top: 1px solid var(--line);
+  padding: 4px 9px;
+}
+.bottom #texels {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+}
+.bottom #sample {
+  grid-column: 1/-1;
+  grid-row: 2;
+}
+.bottom #delta {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  justify-self: end;
 }
 section {
   padding: 9px;
@@ -161,11 +189,11 @@ h2 {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   font-size: 11px;
-  line-height: 1.35;
+  line-height: 1.25;
   gap: 8px;
   font-variant-numeric: tabular-nums;
 }
-.bottom #files.dual + #imageControls #sample {
+.bottom #files.dual ~ #texels #sample {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .reading {
@@ -205,11 +233,17 @@ h2 {
   padding: 2px 5px;
   margin-left: auto;
 }
-.delta {
-  grid-column: 1/-1;
+#delta {
+  font: 11px/1.35 var(--vscode-editor-font-family, monospace);
+  white-space: pre-wrap;
+}
+#delta:empty {
+  display: none;
+}
+.side #delta {
+  margin-top: 6px;
   border-top: 1px solid var(--line);
   padding-top: 4px;
-  white-space: pre-wrap;
 }
 #zoom {
   padding: 0 5px;

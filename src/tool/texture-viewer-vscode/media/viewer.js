@@ -256,6 +256,9 @@ function locate(e) {
   const [cx, cy] = local(e);
   return [Math.floor((cx - x) / scale), Math.floor((cy - y) / scale)];
 }
+function insideImage([col, row]) {
+  return col >= 0 && row >= 0 && frames.some((frame) => col < frame.w && row < frame.h);
+}
 function nearDivider(e) {
   if ($('wipe').hidden) return false;
   const rect = stage.getBoundingClientRect();
@@ -286,15 +289,18 @@ stage.onpointermove = (e) => {
       resize();
     }
   } else if (!pin) {
-    hover = locate(e);
-    inspect(hover);
+    const point = locate(e);
+    if (insideImage(point)) {
+      hover = point;
+      inspect(hover);
+    }
   }
 };
 stage.onpointerup = (e) => {
   if (drag && !drag.divider && !drag.moved) {
     const point = locate(e);
     const [col, row] = point;
-    if (col >= 0 && row >= 0 && frames.some((frame) => col < frame.w && row < frame.h)) {
+    if (insideImage(point)) {
       hover = point;
       pin = pin && pin[0] === col && pin[1] === row ? null : point;
       $('unpin').hidden = !pin;
@@ -619,12 +625,10 @@ function response({ data }) {
       if (values && values.length !== rows.length)
         sample.append('\n' + frames[i].meta.labels + ' source\n' + values.join('  '));
     });
+    const delta = $('delta');
+    delta.replaceChildren();
     if (data.samples.length === 2 && data.samples.every(Boolean)) {
       const [a, b] = data.samples;
-      const delta = document.createElement('div');
-      delta.className = 'delta';
-      delta.title = 'Normalized RGBA difference · second image minus first';
-      samples.append(delta);
       delta.append(
         'Δ RGBA  ',
         a
@@ -739,6 +743,7 @@ async function start() {
       pin = hover = drag = null;
       $('unpin').hidden = true;
       $('sample').replaceChildren();
+      $('delta').replaceChildren();
       $('coords').textContent = 'Click to pin';
       $('history').hidden = !git;
       $('single').hidden = files.length < 2;

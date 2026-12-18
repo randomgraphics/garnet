@@ -69,19 +69,7 @@
               Loading…
             </div>
           </section>
-          <section id="texels">
-            <div class="texelHeading">
-              <h2>Texel</h2>
-              <div id="coords" title="Texel coordinates from the top left, starting at zero.">
-                Click to pin
-              </div>
-              <button hidden id="unpin" title="Resume sampling under the pointer (Escape).">Unpin</button>
-            </div>
-            <div
-              id="sample"
-              title="Source or decoded values before display adjustments. Int is decimal, Hex shows the bits and Norm is the normalized value."
-            ></div>
-          </section>
+
           <section id="comparison" hidden>
             <h2>Compare</h2>
             <select
@@ -236,6 +224,18 @@
             </div>
           </section>
         </div>
+        <section id="texels" aria-label="Shared texel inspector">
+          <div class="texelHeading">
+            <h2>Texel</h2>
+            <div id="coords" title="Texel coordinates from the top left, starting at zero.">Click to pin</div>
+            <button hidden id="unpin" title="Resume sampling under the pointer (Escape).">Unpin</button>
+          </div>
+          <div
+            id="sample"
+            title="Source or decoded values before display adjustments. Int is decimal, Hex shows the bits and Norm is the normalized value."
+          ></div>
+          <div id="delta" title="Normalized RGBA difference · second image minus first"></div>
+        </section>
         <div id="commands" role="menu" aria-label="Texture commands" hidden>
           <button
             role="menuitem"

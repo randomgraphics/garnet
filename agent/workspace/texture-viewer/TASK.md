@@ -30,7 +30,8 @@ Branch wip/texture-viewer. Version 1.3.1 installed and verified in Windows x64 V
 Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 4.14 context menu. All 20 viewer tests passed. Packaged Windows VS Code check passed on retry (first run did not open the image). Verified right-click Git LFS comparison and overview. Control-click simulated in Edge, macOS untested. Both local profiles list 1.3.1. Awaiting sign-off.
+Last completed: 4.15 shared inspector verified below independently scrollable controls in both docks. All 20 viewer tests passed.
+Phase 4.14 context menu. All 20 viewer tests passed. Packaged Windows VS Code check passed on retry (first run did not open the image). Verified right-click Git LFS comparison and overview. Control-click simulated in Edge, macOS untested. Both local profiles list 1.3.1. Awaiting sign-off.
 Phase 4.13 kept prior frames interactive until replacements decode. All 20 viewer tests passed, including delayed, stale and broken transitions. Verified version 1.3.0 in both local profiles.
 Phase 4.12 compact readings. Edge verified paired positions, pinned values across tabs and minimum widths at 235 px.
 Phase 4.11 per-image filename tabs. Edge verified paths, duplicate basenames, keyboard and pointer selection, independent mip, view, input and histograms.
@@ -59,7 +60,7 @@ Phase 2.3a: ARM ASTC 5.3.0 decoder compiled with Zig 0.14.1, tested 2D/3D HDR sa
 Phase 2.3: 1.1.0 VSIX integrity and installation passed. Isolated VS Code on second launch opened cube mip 3, LFS HEAD diff 0/256 and overview settings. Regular profile lists 1.1.0. Defaults left off. cit.py -l passed after formatting and cit.py --texture-viewer passed 18 tests, including Edge worker 2D/3D HDR and Wasm import/memory assertions.
 Remaining: See formats.md for unsupported PVRTC2, D24FS8, MULTI2, generic compressed GL, opaque resources and non-image tokens. Palette inspection is index-only. No full GPU conformance, Basis fixture, hosted CircleCI or other OS validation.
 Phase 3.1: All 18 viewer CIT tests passed. Edge screenshot confirmed RGB inversion at grid edges and intersections, unchanged interiors, disabled grid at 1:1, paired views and saved panel/visibility. VS Code lists 1.1.1 in current profile.
-In progress: 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
+In progress: 4.16 Explorer preview transitions and 4.17 layout refinement. 1.4 blocked on publisher login. vsce ls-publishers returned no entries, VSCE_PAT absent and no public listing found for the provisional ID. No upload attempted.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
 Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.3.1.vsix (generated locally, ignored by Git)
 SHA-256: 78B9D6852598556D6A1E1D1A629B0238382032A3EF214B4FAC20F526783D6DE8
@@ -172,5 +173,14 @@ Phase 4: Channel inspection and help
   Task 4.14: Move Compare, Git, Reload, Overview and panel docking into the context menu
     Verify: Check right-click, single-button Mac interaction, keyboard access, Git availability, docking and file actions. Rebuild, test and install.
     Commit: "feat(viewer): move secondary actions to the context menu"
+  Task 4.15: Place a shared texel area below the scrollable file controls in both docks
+    Verify: Assert structural separation from the tab panel, full-width placement below controls, two horizontal samples below and two vertical samples on the right. Verify geometry, pinned values and order through tab switches and control scrolling. Inspect both layouts, run viewer CIT, package and install.
+    Commit: "fix(viewer): dock shared texel readings below file controls"
+  Task 4.16: Reduce blank time when VS Code creates a new Explorer preview
+    Verify: Switch between cube BMPs in isolated VS Code, measure rendered output and distinguish host-controlled gaps from viewer startup. Test first frame and fallback paths.
+    Commit: "perf(viewer): accelerate the first paint of Explorer previews"
+  Task 4.17: Group controls by function, align paired readings and remove the Unpin button
+    Verify: Review both docks visually, test same-texel and Escape release, run viewer CIT, package and install.
+    Commit: "feat(viewer): align inspection controls and simplify pin interaction"
 --- SUMMARY OF FILES TO TOUCH ---
 src/tool/texture-viewer-vscode and agent/workspace/texture-viewer
