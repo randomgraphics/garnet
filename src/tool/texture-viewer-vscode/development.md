@@ -10,7 +10,7 @@ npm ci
 npm run package
 ```
 
-The package script builds the locked release decoder, collects Rust licenses, runs regression tests and creates the VSIX. Use `npm run build` followed by `npm test` for development. Only runtime files and notices are included. See LICENSE and the packaged third-party.txt.
+The package script builds both locked release decoders, collects Rust licenses, runs regression tests and creates the VSIX. Use `npm run build` followed by `npm test` for development. Only runtime files and notices are included. See LICENSE and the packaged third-party.txt.
 
 Garnet CIT also invokes this suite when node_modules is present. Use python.exe env/bin/cit.py --texture-viewer from the repository root to require it explicitly. CI runs it as a separate job. The extension and its generated tests need no Garnet libraries or media.
 
@@ -24,7 +24,7 @@ Run `node test/benchmark-scopes.js path/to/image.exr` with a local HDR image. Th
 
 ## CPU acceleration
 
-The VSIX ships scalar and SIMD128 WebAssembly decoders. A runtime probe selects one module without checking OS or CPU names. Large local desktop PNGs arrive in 4 MiB chunks. Static, non-interlaced RGBA16 images can decode while the host reads the next chunk. Remote and web providers keep the workspace filesystem path. PNG16 samples stay in 16-bit storage, including the low bits and hidden RGB.
+The VSIX ships scalar and SIMD128 WebAssembly decoders. A runtime probe selects one module without checking OS or CPU names. The desktop host reads single local PNGs of at least 32 MiB in 4 MiB chunks. Static, non-interlaced RGBA16 images can decode while the host reads the next chunk. Virtual files, web hosts and comparisons use the workspace filesystem. PNG16 samples stay in 16-bit storage, including the low bits and hidden RGB. Browser-decoded images such as JPEG and WebP use the same raster inspection path without instantiating the Rust decoder.
 
 Single raster images of at least 4,194,304 pixels use up to six row workers, bounded by logical CPU count and image height. Each owns a contiguous strip and returns display buffers by transfer. The viewer draws the strips directly and returns the buffers on the next update. Comparisons and GPU containers use the document worker. A failed nested worker startup falls back to the original surface. No shared memory, native add-on or GPU is required.
 

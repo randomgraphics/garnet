@@ -24,7 +24,7 @@ Open a **DDS, KTX, or KTX2** file from Explorer. The panel shows the surfaces st
 
 Zoom with the wheel and drag to pan. At **800%** and above, the optional pixel grid marks texel boundaries. Hover to read a value, click to pin it, then click another texel to move the pin. Click the pin again or press **Escape** to release it.
 
-**Read the same bytes in a different GPU format.** The viewer offers **397 pixel format choices** across Direct3D, Vulkan, OpenGL, and Metal. The **Format** menu narrows that list to compatible interpretations of the current image.
+**Read the same bytes in a different GPU format.** The viewer offers **397 pixel format choices** across Direct3D, Vulkan, OpenGL, and Metal. The **pixel format selector** narrows that list to compatible interpretations of the current image.
 
 ![Expanded Format selector beside the pixel grid, showing 32-bit float, integer, normalized, and sRGB interpretations](screenshots/formats.png)
 
@@ -33,6 +33,8 @@ For example, a four-byte texel can represent four normalized channels (`R8 G8 B8
 - **Source** rows show stored components. **Decoded** rows show the result of decompression or expansion. Normalized integer channels include decimal, hexadecimal, and floating-point readings.
 - **Typeless** color data starts as unsigned integers. Channel names run from low bits to high bits. Compatible views must also match the block layout and plane structure.
 - **Raw texture dumps** open with **Garnet: Open Raw Texture…**. Supply the format, dimensions, and optional byte offset for tightly packed little-endian data.
+
+**Check a 16-bit PNG.** Pin a pixel to see its full 16-bit channel values, even when two shades look identical on screen. For example, a value of `32768` appears as `0x8000` and `0.500008`. Exposure and tone mapping change the preview without changing those readings.
 
 ## Compare two images or a Git revision
 
@@ -93,7 +95,7 @@ Choose **Linear** for values from 0 to 1 or **HDR (EV)** for −16 to +16 stops,
 | --- | --- |
 | Zoom around the pointer or pan | Scroll or drag |
 | Fit the image or switch to actual size | **F** or **1** |
-| Pin, move, or release a texel | Click a texel, click another, or press **Escape** |
+| Pin, move, or release a texel | Click to pin, click another texel to move the pin, or click the pinned texel again to release it |
 | Move the panel below the image or to the right | Right-click the viewer, Control-click on macOS, or press **Shift+F10** and choose the panel position |
 
 ## Format support and limits

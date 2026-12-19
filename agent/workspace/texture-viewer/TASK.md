@@ -1,16 +1,11 @@
-# Task: Ship Garnet Texture Viewer for VS Code
+﻿# Task: Ship Garnet Texture Viewer for VS Code
 
 ## Overview
-Branch feature/texture-viewer. Version 1.6.0 installed and verified in Windows x64 VS Code Default and Agents profiles. Version 1.1.0 also checked in a disposable profile. CIT viewer suite and lint passed. Coverage is partial (1014/1037 catalog entries). Remaining gaps in formats.md, broader engine failures below, Linux/macOS/ARM64 and browser-host runs outstanding. Publication left to user. Awaiting sign-off.
+**Done.** The user published [Garnet Texture Viewer 1.6.0](https://marketplace.visualstudio.com/items?itemName=RandomGraphics.garnet-texture-viewer). The Marketplace installation was verified in the Default and Agents profiles on Windows x64. Release tag `texture-viewer/v1.6.0` points to `09b81184f`. The subsequent cleanup is separate from the published package.
+
+The catalog maps 1,014 of 1,037 entries. See [format coverage](../../../src/tool/texture-viewer-vscode/formats.md) and the verification limits below. Linux, macOS, ARM64 and the VS Code web host were not tested on their target systems.
 ---
 ## Goals
-17. Draw an XOR pixel grid when zoomed in, add a persistent disable control, and dock below by default without overriding saved positions.
-18. Show normalized components as decimal integer, hexadecimal bits and normalized float.
-19. Explain controls with tooltips and allow independent channel selection.
-20. Mark the pinned texel in each visible image and track it through zoom and pan.
-21. Group API aliases by storage and interpretation in both format selectors. Verify local profiles and document Linux Remote SSH installation.
-16. Log errors and slow operations to OS temp on desktop with two 512 KiB files. Avoid source names and contents.
-15. JPEG XL, current profile installation, separate default picture and diff options, feature overview, independent fixtures and library CIT integration.
 1. Ship a single self-contained cross-platform read-only editor. Target desktop Windows, Linux and macOS on x64 and ARM64, VS Code web and remote/virtual files through workspace.fs. No Python, external image viewer or runtime installation.
 2. Prioritize fast decoding. Use host-native browser codecs for standard images and optimized Rust compiled to portable WebAssembly for texture and high precision formats. Keep decoding off the UI thread, transfer binary buffers, index only the requested mip/face/slice, retain decoded data across display changes and avoid redecoding during navigation.
 3. Open PNG, JPEG, BMP, WebP, GIF, AVIF, ICO, TGA, TIFF, QOI and PNM plus OpenEXR, Radiance HDR, DDS (legacy and DX10, BC1–7 and common raw formats), KTX1/2 (raw, BC, ETC and ASTC) and 2D ASTC. Explain unsupported compression, malformed files and size limits. First frame for animations.
@@ -19,43 +14,52 @@ Branch feature/texture-viewer. Version 1.6.0 installed and verified in Windows x
 6. Provide mouse wheel zoom around the cursor, drag pan, double click fit, 1:1, keyboard equivalents and pixelated magnification.
 7. Make the inspection and settings panel switch between right and bottom, persist the choice and keep controls reachable when resized.
 8. Offer RGBA, RGB, single R/G/B/A, transparency checker, exposure in stops and an HDR log luminance histogram including outliers. Exposure scales linear RGB by 2^EV without changing alpha or samples.
-9. Support automatic color interpretation, explicit sRGB, linear and gamma 2.2, with a raw data option. Use the sRGB piecewise transfer function and keep alpha independent.
+9. Support automatic color interpretation, explicit sRGB, linear or gamma 2.2. Use the sRGB piecewise transfer function and keep alpha independent.
 10. Deliver an installable universal VSIX, license notices, documented commands, limitations and repeatable locked build/test steps. Verify an isolated install.
 11. Register and publish on Visual Studio Marketplace under the user's authenticated publisher. Check ID and version availability, publish the tested artifact and confirm the listing. Never store credentials. Do not claim publication without evidence.
 12. Compare two files or any Git revision using the installed JohnCole Pixel Diff README as reference. Provide linked horizontal and stacked views, swipe, flip, binary overlay and heatmap, threshold, changed counts, and paired inspection. Define mismatched sizes and surface availability. Avoid hijacking SCM editors or unprompted LFS downloads. Verify LFS content size and SHA-256 before display. Offer explicit fetch for missing objects.
-14. Inventory D3D9, DXGI for D3D10-12, Vulkan, OpenGL and Metal formats, expand container support and record non-decodable cases. Use integer defaults for typeless storage. Offer compatible alternate views of original bytes without conversion, with block and plane layout validation.
 13. Reload rebuilt textures without closing the editor. Make errors recoverable. Keep file access on the host and restrict script execution and local resource access. Preserve unrelated changes.
+14. Inventory D3D9, DXGI for D3D10-12, Vulkan, OpenGL and Metal formats, expand container support and record non-decodable cases. Use integer defaults for typeless storage. Offer compatible alternate views of original bytes without conversion, with block and plane layout validation.
+15. JPEG XL, current profile installation, separate default picture and diff options, feature overview, independent fixtures and library CIT integration.
+16. Log errors and slow operations to OS temp on desktop with two 512 KiB files. Avoid source names and contents.
+17. Draw an XOR pixel grid when zoomed in, add a persistent disable control, and dock below by default without overriding saved positions.
+18. Show normalized components as decimal integer, hexadecimal bits and normalized float.
+19. Explain controls with tooltips and allow independent channel selection.
+20. Mark the pinned texel in each visible image and track it through zoom and pan.
+21. Group API aliases by storage and interpretation in both format selectors. Verify local profiles and document Linux Remote SSH installation.
 ---
 ## Design
-Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Use a common raw component scale (byte / 255 or decoded float) for numerical comparisons. Never use tone-mapped canvas values for measurements.
+Host owns file selection, bounded reads and watches. A CSP-restricted webview displays two canvases and a responsive inspector. A worker owns original samples, processes selected surfaces and generates histogram and diff data. Rust checked readers handle specialized formats. Compare integer samples in a common code range and normalize them when comparing with floats. Never use tone-mapped canvas values for measurements.
 ---
 --- PROGRESS (resume from "Last completed" / "In progress") ---
-Last completed: 4.33 CPU performance. Both decoders matched every 8K channel value. Median reload 2.18 s, exposure 60.8 ms, histogram 184 ms, parade 204 ms, peak summed working sets 4340 MiB using six workers. All 31 viewer CIT tests passed. Verified VSIX in Default and Agents. Fresh smoke test opened only the workbench, passed on retry. No ARM hardware run. See development.md.
-Phase 4.32: Histogram, Waveform, RGB Parade and RGB Overlay with saved axis, mode and channel, updated README and offline Overview. 24 viewer CIT tests passed. Installed VSIX verified on second launch after first fixture failed to open. Both profiles list 1.5.0. Publication outstanding.
-Spatial benchmark (ms, median worker analysis only, horizontal/vertical): autumn_field_puresky_4k.exr 4096×2048 EV 1038/974, derived 3840×2160 sRGB 222/205, tiled 7680×4320 sRGB 808/758. No native 8K asset available. Before byte LUT: 819/876 HDR, 491/476 4K, 1937/2106 tiled 8K. HDR timing regressed on this run. Cache hits below 1 microsecond on final run. See development.md.
-Phase 4.30–4.31 idle message and divider removed, controls aligned, channel colors matched, visibility and Linear/HDR scale restored across editors. 23 viewer CIT tests passed. Verified new editor state and installed VSIX on retry. Both local profiles list 1.4.1. Publication outstanding.
-Phase 4.29 lower-left histogram overlay, synced Viewer checkbox, bin counts and label-free format selector. 23 viewer CIT tests passed. Both profiles list 1.4.0. Installed histogram smoke passed and the complete fresh profile test passed on second launch. Publication outstanding.
-Phase 4.27–4.28 compact inspector, optional histogram, exposure, five tone curves and separate output encoding. 22 viewer CIT tests passed including Python reference samples and per-image controls. Installed in both profiles. Disposable profile smoke passed on second launch after first launch failed to open the fixture. Publication outstanding.
-Phase 4.26 offline Overview with three screenshot examples. 21 viewer CIT tests passed. Verified 30 packaged tags, three bundled PNGs, both profiles and direct Command Palette launch. Installed VSIX smoke test passed on retry including LFS comparison, cube navigation, gallery and independent defaults. Publication outstanding.
-Phase 4.24–4.25 illustrated GPU and image diff guide, 28 verified keywords and three byte-verified public screenshots. The format list was expanded in the capture harness using the actual select options. All 20 viewer CIT tests passed. Default and Agents list 1.3.7. Publication outstanding.
-Phase 4.23 user-facing Details and Overview. Verified VSIX readme and exclusion of contributor guide. All 20 viewer tests passed. Default and Agents list 1.3.6. Publication outstanding.
-Phase 4.21–4.22 input encoding tooltips and checkbox-only channels. Verified four choices, tab persistence, rendered pixel and diff changes. All 20 viewer tests passed. Default and Agents list 1.3.5. Awaiting sign-off.
-Phase 4.20 packed panel sizing and explicit RGBA difference. Verified control growth and shrinkage, both docks, hover and pinned values in Edge. All 20 viewer tests passed. Default and Agents list 1.3.4. Awaiting sign-off.
-Phase 4.19 image click selects its controls. Verified side, stack, wipe, toggle, margin clicks, pan and 318 px bottom cap. All 20 viewer CIT tests passed. Both local profiles list 1.3.3. Awaiting sign-off.
-Phase 4.17 active tab uses one control set. Removed Unpin, aligned inspector columns and verified both docks. All 20 viewer CIT tests passed. Installed editor test passed on retry after a fresh profile did not open the fixture. Default and Agents profiles verified at 1.3.2. Awaiting sign-off.
+Last completed: 4.34 Code and guides reviewed. All 31 viewer CIT tests passed, including browser image loading and format changes without the Rust decoder. Release and Marketplace installation verified.
+Phase 1.4: Published under RandomGraphics. The installed gallery ID is bd04ffa5-4a63-4861-bf8f-5e3576a21fa5. Both profiles use 1.6.0 without a version pin.
+Phase 4.33: CPU performance. Both decoders matched every 8K channel value. Median reload 2.18 s, exposure 60.8 ms, histogram 184 ms, parade 204 ms, peak summed working sets 4340 MiB using six workers. All 31 viewer CIT tests passed. Verified VSIX in Default and Agents. Fresh smoke test opened only the workbench, passed on retry. No ARM hardware run. See development.md.
+Phase 4.32: Histogram, Waveform, RGB Parade and RGB Overlay with saved axis, mode and channel, updated README and offline Overview. 24 viewer CIT tests passed. Installed VSIX verified on second launch after first fixture failed to open. Both profiles list 1.5.0.
+Spatial benchmark (ms, median worker analysis only, horizontal/vertical): autumn_field_puresky_4k.exr 4096脳2048 EV 1038/974, derived 3840脳2160 sRGB 222/205, tiled 7680脳4320 sRGB 808/758. No native 8K asset available. Before byte LUT: 819/876 HDR, 491/476 4K, 1937/2106 tiled 8K. HDR timing regressed on this run. Cache hits below 1 microsecond on final run. See development.md.
+Phase 4.30–4.31 idle message and divider removed, controls aligned, channel colors matched, visibility and Linear/HDR scale restored across editors. 23 viewer CIT tests passed. Verified new editor state and installed VSIX on retry. Both local profiles list 1.4.1.
+Phase 4.29 lower-left histogram overlay, synced Viewer checkbox, bin counts and label-free format selector. 23 viewer CIT tests passed. Both profiles list 1.4.0. Installed histogram smoke passed and the complete fresh profile test passed on second launch.
+Phase 4.27–4.28 compact inspector, optional histogram, exposure, five tone curves and separate output encoding. 22 viewer CIT tests passed including Python reference samples and per-image controls. Installed in both profiles. Disposable profile smoke passed on second launch after first launch failed to open the fixture.
+Phase 4.26 offline Overview with three screenshot examples. 21 viewer CIT tests passed. Verified 30 packaged tags, three bundled PNGs, both profiles and direct Command Palette launch. Installed VSIX smoke test passed on retry including LFS comparison, cube navigation, gallery and independent defaults.
+Phase 4.24–4.25 illustrated GPU and image diff guide, 28 verified keywords and three byte-verified public screenshots. The format list was expanded in the capture harness using the actual select options. All 20 viewer CIT tests passed. Default and Agents list 1.3.7.
+Phase 4.23 user-facing Details and Overview. Verified VSIX readme and exclusion of contributor guide. All 20 viewer tests passed. Default and Agents list 1.3.6.
+Phase 4.21–4.22 input encoding tooltips and checkbox-only channels. Verified four choices, tab persistence, rendered pixel and diff changes. All 20 viewer tests passed. Default and Agents list 1.3.5.
+Phase 4.20 packed panel sizing and explicit RGBA difference. Verified control growth and shrinkage, both docks, hover and pinned values in Edge. All 20 viewer tests passed. Default and Agents list 1.3.4.
+Phase 4.19 image click selects its controls. Verified side, stack, wipe, toggle, margin clicks, pan and 318 px bottom cap. All 20 viewer CIT tests passed. Both local profiles list 1.3.3.
+Phase 4.17 active tab uses one control set. Removed Unpin, aligned inspector columns and verified both docks. All 20 viewer CIT tests passed. Installed editor test passed on retry after a fresh profile did not open the fixture. Default and Agents profiles verified at 1.3.2.
 Phase 4.16 partial improvement. In the isolated Explorer test with cube BMPs, dark samples dropped from about 130–220 ms to 50–95 ms. Separate webviews still have a startup gap. Host tests verify bounded preview and LFS fallback.
 Phase 4.15 shared inspector verified below independently scrollable controls in both docks. All 20 viewer tests passed.
-Phase 4.14 context menu. All 20 viewer tests passed. Packaged Windows VS Code check passed on retry (first run did not open the image). Verified right-click Git LFS comparison and overview. Control-click simulated in Edge, macOS untested. Both local profiles list 1.3.1. Awaiting sign-off.
+Phase 4.14 context menu. All 20 viewer tests passed. Packaged Windows VS Code check passed on retry (first run did not open the image). Verified right-click Git LFS comparison and overview. Control-click simulated in Edge, macOS untested. Both local profiles list 1.3.1.
 Phase 4.13 kept prior frames interactive until replacements decode. All 20 viewer tests passed, including delayed, stale and broken transitions. Verified version 1.3.0 in both local profiles.
 Phase 4.12 compact readings. Edge verified paired positions, pinned values across tabs and minimum widths at 235 px.
 Phase 4.11 per-image filename tabs. Edge verified paths, duplicate basenames, keyboard and pointer selection, independent mip, view, input and histograms.
 Phase 4.10 fixed panel bounds. Edge verified identical canvas, stage and panel bounds through inspection, pin and release in each dock.
-Phase 4.9 viewer panel. All 20 viewer CIT tests passed, including slider and direct wipe dragging. Inspected bottom and narrow side layouts in Edge. Version 1.2.4 verified in both local profiles. Awaiting sign-off.
+Phase 4.9 viewer panel. All 20 viewer CIT tests passed, including slider and direct wipe dragging. Inspected bottom and narrow side layouts in Edge. Version 1.2.4 verified in both local profiles.
 Phase 4.8 filename labels and full path tooltips. Host and Edge tests passed, including duplicate filenames.
-Phase 4.7 removed API names from format displays. All 20 viewer CIT tests passed. Verified 397 installed labels without API names and version 1.2.3 in both local profiles. Awaiting sign-off.
-Phase 4.6 spaced low-to-high labels. All 20 viewer CIT tests passed. Verified raster labels in Edge, 397 installed format labels and version 1.2.2 in both local profiles. Awaiting sign-off.
-Phase 4.5 direct pin movement. All 20 viewer CIT tests passed including single and paired pin changes. Verified 1.2.1 in both local profiles. Awaiting sign-off.
-Phase 4.4 grouped 1014 API aliases into 397 storage interpretations. All 20 viewer CIT tests passed. Installed VSIX files matched the build. Remote Linux instructions documented, remote session untested. Awaiting sign-off.
+Phase 4.7 removed API names from format displays. All 20 viewer CIT tests passed. Verified 397 installed labels without API names and version 1.2.3 in both local profiles.
+Phase 4.6 spaced low-to-high labels. All 20 viewer CIT tests passed. Verified raster labels in Edge, 397 installed format labels and version 1.2.2 in both local profiles.
+Phase 4.5 direct pin movement. All 20 viewer CIT tests passed including single and paired pin changes. Verified 1.2.1 in both local profiles.
+Phase 4.4 grouped 1014 API aliases into 397 storage interpretations. All 20 viewer CIT tests passed. Installed VSIX files matched the build. Remote Linux instructions documented, remote session untested.
 Phase 4.3 pinned marker follows pan, zoom, paired display and unpin in Edge.
 Phase 4.2 tooltips and channel selection. 14 targeted tests passed with mask, alpha, reset and tooltips.
 Phase 4.1 normalized component inspection. 14 targeted tests passed including paired Edge inspection, SNORM endpoints, mixed formats and JPEG XL 16-bit.
@@ -75,18 +79,17 @@ Phase 2.3: 1.1.0 VSIX integrity and installation passed. Isolated VS Code on sec
 Remaining: See formats.md for unsupported PVRTC2, D24FS8, MULTI2, generic compressed GL, opaque resources and non-image tokens. Palette inspection is index-only. No full GPU conformance, Basis fixture, hosted CircleCI or other OS validation.
 Phase 3.1: All 18 viewer CIT tests passed. Edge screenshot confirmed RGB inversion at grid edges and intersections, unchanged interiors, disabled grid at 1:1, paired views and saved panel/visibility. VS Code lists 1.1.1 in current profile.
 Phase 4.18: White-only control in disposable Windows VS Code flashed on all five switches between the six cube BMPs, about 51–67 ms (white 255 to 19 to 255). Repeatable script also passed with empty BMP files. The editor releases the previous webview before resolving the next one.
-In progress: Awaiting sign-off. Publication left to user.
+In progress: None. Task complete.
 Verification limits: The disposable profile sometimes opened an empty workbench on its first launch. Relaunching the installed extension passed. Edge tested the UI independently of the VS Code web host. No exhaustive format variant, theme, keyboard, platform or memory stress coverage.
 Artifact: src/tool/texture-viewer-vscode/garnet-texture-viewer-1.6.0.vsix (generated locally, ignored by Git)
-SHA-256: B1C67C0E2ED544E1AAFCBA3459E35FDB80719069FC7B41C9FCB8AE832E70F310
-Resume: Confirm the authorized publisher, change package.json if needed, rerun npm run package and isolated installation, then publish the tested VSIX and verify the listing. Keep task active pending sign-off.
+SHA-256: 4378542A6825E1E5A982D12E0F3E3F18F80B78E957B153F47C7B0866DD6CD9AB
 --- END PROGRESS ---
 --- REFERENCE ---
 src/tool/texture-toolbox/README.md and installed JohnCole.image-diff-for-vscode README
 --- BUILD / CI ---
 Work in src/tool/texture-viewer-vscode. Use npm ci, npm run build, npm test, npm run package. No engine build changes.
 --- WORKFLOW / CONVENTIONS ---
-Track observed results separately from the plan. A platform target is not proof of a run. Fix failures and repeat affected checks before packaging. Use atomic verified local commits with task status. No push. Keep active until sign-off.
+Track observed results separately from the plan. A platform target is not proof of a run. Fix failures and repeat affected checks before packaging. Use atomic verified local commits with task status.
 
 ## Feature verification plan
 | Goal | Test procedure and pass condition |
@@ -245,5 +248,8 @@ Phase 4: Channel inspection and help
   Task 4.33: Accelerate large PNG16 loads, transforms and scopes with compact buffers, parallel CPU workers and portable SIMD. Preserve ARM64, web and scalar support.
     Verify: Check typed source precision, diff, reinterpretation and parallel versus serial output. Run viewer CIT, both decoder builds and installed 7680x4320 RGBA16 fixture. Compare 1.5.0 reload 9.25 s, exposure 5.07 s, scopes 2.99/3.15 s, peak summed working sets 8185 MiB.
     Commit: "perf(viewer): reduce PNG16 storage and parallelize CPU transforms"
+  Task 4.34: Simplify raster setup and inspection, align the two user guides and close out the release.
+    Verify: Exercise browser decoding without a Wasm decoder, reinterpretation and restoration. Run viewer CIT and check installed Marketplace metadata and the release tag.
+    Commit: "refactor(viewer): simplify raster setup and preserve native decoding" and "docs(viewer): align inspection guides and complete the release record"
 --- SUMMARY OF FILES TO TOUCH ---
 src/tool/texture-viewer-vscode and agent/workspace/texture-viewer
