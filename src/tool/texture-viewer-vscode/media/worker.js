@@ -134,14 +134,15 @@ function displayTransform({ tone, white = 4, output, gamma = 2.2, ev = 0 }) {
 // channel mask and tone changes, which do not affect the underlying linear samples.
 function distribution(img, ev, axis = 'hist') {
   // At most two 640 KiB spatial grids per surface, reused by all waveform modes.
-  if (img.hist?.ev !== ev) img.hist = { ev };
+  if (!img.hist || img.hist.ev !== ev || img.hist.space !== img.space) img.hist = { ev, space: img.space };
   if (img.hist[axis]) return img.hist[axis];
   const { raw, meta, space } = img;
-  const positions = axis === 'hist' ? 1 : Math.min(256, axis === 'x' ? img.w : img.h);
+  // Parallel strips must use global coordinates so their bins can be added directly.
+  const height = img.fullHeight ?? img.h;
+  const rowOffset = img.rowOffset ?? 0;
+  const positions = axis === 'hist' ? 1 : Math.min(256, axis === 'x' ? img.w : height);
   const rows = Array.from({ length: 5 }, () => new Uint32Array(positions * 128));
   const [intensity, red, green, blue, alpha] = rows;
-  const scale = meta.float ? 1 : 1 / 255;
-  const lut = meta.float ? null : Float32Array.from({ length: 256 }, (_, i) => linear(i / 255, space));
   // Fold out-of-range samples into the end bins, including black in EV mode.
   function bin(x) {
     if (!(x > 0)) return 0;
@@ -149,33 +150,58 @@ function distribution(img, ev, axis = 'hist') {
       ? Math.min(127, Math.max(0, Math.floor(64 + 4 * Math.log2(x))))
       : Math.min(127, Math.floor(x * 128));
   }
-  // Byte channels have just 256 possible values. Only luminance mixes channels.
-  const rgbBins = lut && Uint8Array.from(lut, bin);
-  const alphaBins = lut && Uint8Array.from({ length: 256 }, (_, i) => bin(i * scale));
   const columns =
     axis === 'x'
       ? Uint16Array.from({ length: img.w }, (_, x) => Math.floor((x * positions) / img.w) * 128)
       : null;
+  // Integer RGB and alpha have a bounded domain. Reuse tables across position axes.
+  // Match the old PNG16 float decoder's rounding before applying the transfer curve.
+  if (!meta.float && !img.hist.tables) {
+    const size = meta.u16 ? 65536 : 256;
+    const lut = meta.u16 ? new Float64Array(size) : new Float32Array(size);
+    const rgbBins = new Uint8Array(size);
+    const alphaBins = new Uint8Array(size);
+    for (let i = 0; i < size; i++) {
+      const value = meta.u16 ? Math.fround(i / 65535) : i / 255;
+      lut[i] = linear(value, space);
+      rgbBins[i] = bin(lut[i]);
+      alphaBins[i] = bin(value);
+    }
+    img.hist.tables = { lut, rgbBins, alphaBins };
+  }
   // Position-major storage keeps intensity bins contiguous for each source column or row.
+  if (img.hist.tables) {
+    const { lut, rgbBins, alphaBins } = img.hist.tables;
+    for (let y = 0, i = 0; y < img.h; y++) {
+      const offset = axis === 'y' ? Math.floor(((rowOffset + y) * positions) / height) * 128 : 0;
+      for (let x = 0; x < img.w; x++, i += 4) {
+        const base = columns ? columns[x] : offset;
+        const r = raw[i],
+          g = raw[i + 1],
+          b = raw[i + 2];
+        const luma = 0.2126 * lut[r] + 0.7152 * lut[g] + 0.0722 * lut[b];
+        intensity[base + (ev ? bin(luma) : Math.min(127, (128 * luma) | 0))]++;
+        red[base + rgbBins[r]]++;
+        green[base + rgbBins[g]]++;
+        blue[base + rgbBins[b]]++;
+        alpha[base + alphaBins[raw[i + 3]]]++;
+      }
+    }
+    img.hist[axis] = rows;
+    return rows;
+  }
   for (let y = 0, i = 0; y < img.h; y++) {
-    const offset = axis === 'y' ? Math.floor((y * positions) / img.h) * 128 : 0;
+    const offset = axis === 'y' ? Math.floor(((rowOffset + y) * positions) / height) * 128 : 0;
     for (let x = 0; x < img.w; x++, i += 4) {
       const base = columns ? columns[x] : offset;
-      const r = lut ? lut[raw[i]] : linear(raw[i], space);
-      const g = lut ? lut[raw[i + 1]] : linear(raw[i + 1], space);
-      const b = lut ? lut[raw[i + 2]] : linear(raw[i + 2], space);
+      const r = linear(raw[i], space);
+      const g = linear(raw[i + 1], space);
+      const b = linear(raw[i + 2], space);
       intensity[base + bin(0.2126 * r + 0.7152 * g + 0.0722 * b)]++;
-      if (lut) {
-        red[base + rgbBins[raw[i]]]++;
-        green[base + rgbBins[raw[i + 1]]]++;
-        blue[base + rgbBins[raw[i + 2]]]++;
-        alpha[base + alphaBins[raw[i + 3]]]++;
-        continue;
-      }
       red[base + bin(r)]++;
       green[base + bin(g)]++;
       blue[base + bin(b)]++;
-      alpha[base + bin(raw[i + 3] * scale)]++;
+      alpha[base + bin(raw[i + 3])]++;
     }
   }
   img.hist[axis] = rows;
