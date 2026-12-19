@@ -220,6 +220,73 @@ test('OpenEXR uncompressed scanline preserves negative and bright values', () =>
   assert.deepEqual([...load(6, file).raw], [1, -2, 3, 0.5]);
 });
 
+test('PNG16 decoder keeps packed samples and expands grayscale, alpha and RGB in place', () => {
+  const fixtures = [
+    [
+      'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABEAAAAACB2fwVAAAADUlEQVR4nGNgYGRhAAAAEAAGA0K0NgAAAABJRU5ErkJggg==',
+      [1, 1, 1, 65535, 1024, 1024, 1024, 65535],
+    ],
+    [
+      'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABEAQAAAAOu2tCAAAAEUlEQVR4nGNgYGxgYGFg0gYAA08As9kD1bgAAAAASUVORK5CYII=',
+      [1, 1, 1, 32768, 1024, 1024, 1024, 555],
+    ],
+    [
+      'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABEAIAAAAr0DSeAAAAFUlEQVR4nGNgYGxg+P+PhYFJm9EXABTyAv6Is/7zAAAAAElFTkSuQmCC',
+      [1, 32768, 65534, 65535, 1024, 555, 333, 65535],
+    ],
+    [
+      'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABEAYAAACksqPJAAAAGUlEQVR4nGNgYGxg+P+PgYGFgUmb0ZdxDwAgqgO7fUrOQAAAAABJRU5ErkJggg==',
+      [1, 32768, 65534, 0, 1024, 555, 333, 444],
+    ],
+  ];
+  for (const [png, expected] of fixtures) {
+    const img = load(8, Buffer.from(png, 'base64'));
+    assert.ok(img.meta.u16 && !img.meta.float);
+    assert.equal(img.raw.BYTES_PER_ELEMENT, 2);
+    assert.deepEqual([...img.raw], expected);
+  }
+});
+
+test('PNG16 handles all filters across split IDAT and rejects truncated or damaged chunks', () => {
+  // Independent fixture with filter sequence Average, None, Sub, Up, Average, Paeth.
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAMAAAAGEAYAAABWdfhPAAAAEUlEQVR4nGNm8Jx0WyV323+P3InbomN3FuoAAAB2SURBVOoXn8iZuDWqbvHxHIbE06bzOYvvum+Ubn0feVh3OmP2VfuVwrXPGQ/53kh+V8nSH4EGmBKbFh95yqbukdm1+sxbPv2Awkmbr3wVM49gLn718Ia/m+2WzEquWautfWJya/vk9PcHJLDAdRQUQHVIg3UAADFQQx1oY7HIAAAAAElFTkSuQmCC',
+    'base64',
+  );
+  const img = load(8, png);
+  const wasm = new WebAssembly.Instance(moduleWasm).exports;
+  function stream(bytes, chunkSize) {
+    const address = wasm.reserve(chunkSize);
+    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+      const chunk = bytes.subarray(offset, offset + chunkSize);
+      new Uint8Array(wasm.memory.buffer, address, chunk.length).set(chunk);
+      const last = offset + chunk.length === bytes.length;
+      const status = wasm.png_push(chunk.length, +last);
+      if (status < 0 || last) return status;
+      assert.equal(status, 0);
+    }
+  }
+  for (const size of [1, 7, 31, 128]) {
+    assert.equal(stream(png, size), 1);
+    const meta = JSON.parse(
+      new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, wasm.info(), wasm.png_info_len())),
+    );
+    assert.deepEqual(meta.shape, [3, 6, 1, 1, 1, 1]);
+    assert.deepEqual([...new Uint16Array(wasm.memory.buffer, wasm.pixels(), 72)], [...img.raw]);
+  }
+  assert.equal(stream(png.subarray(0, -1), 5), -2);
+  for (let y = 0; y < 6; y++) {
+    const byte = (x) => (73 * x + 97 * y + 33 * x * y) & 255;
+    for (let x = 0; x < 12; x++) {
+      assert.equal(img.raw[y * 12 + x], byte(2 * x) * 256 + byte(2 * x + 1));
+    }
+  }
+  assert.throws(() => load(8, png.subarray(0, -13)), /truncated/i);
+  png[58] ^= 1;
+  assert.throws(() => load(8, png), /crc/i);
+  assert.equal(stream(png, 16), -2);
+});
+
 test('libjxl distance zero preserves hidden RGB, alpha and 16-bit samples', () => {
   const a = load(9, Buffer.from('/woAcLASCAAQAFgASxiLFcIJ7JiWcAERACJwsWEa7XV/AQ==', 'base64'));
   assert.deepEqual([...a.raw], [9, 7, 88, 0, 10, 20, 30, 255]);

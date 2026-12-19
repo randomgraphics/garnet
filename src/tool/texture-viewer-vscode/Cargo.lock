@@ -602,6 +602,7 @@ dependencies = [
  "dds",
  "image",
  "jxl-oxide",
+ "png",
  "serde_json",
  "texture2ddecoder",
 ]

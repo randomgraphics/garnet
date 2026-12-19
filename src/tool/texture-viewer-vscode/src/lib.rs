@@ -8,16 +8,48 @@ struct State {
     input: Vec<u8>,
     pixels: Vec<u8>,
     info: Vec<u8>,
+    stream: Option<png::Stream>,
 }
 thread_local! {static STATE: RefCell<State> = RefCell::default();}
 
 #[no_mangle]
 pub extern "C" fn reserve(n: usize) -> *mut u8 {
     STATE.with_borrow_mut(|s| {
+        s.stream = None;
         s.input.resize(n, 0);
         s.input.as_mut_ptr()
     })
 }
+/// Feed the next compressed chunk from the reusable reserve() buffer.
+/// Returns 0 for more data, 1 on completion, -1 to retry via image::PngDecoder,
+/// or -2 for a malformed stream. Calls can grow memory and invalidate JS views.
+#[no_mangle]
+pub extern "C" fn png_push(len: usize, last: u32) -> i32 {
+    STATE.with_borrow_mut(|s| {
+        let Some(data) = s.input.get(..len) else {
+            return -2;
+        };
+        let mut stream = s.stream.take().unwrap_or_else(png::Stream::new);
+        match stream.feed(data, &mut s.pixels) {
+            Ok(png::Step::Pending) if last == 0 => {
+                s.stream = Some(stream);
+                0
+            }
+            Ok(png::Step::Done(meta)) if last != 0 => {
+                s.info = meta.to_string().into_bytes();
+                1
+            }
+            Ok(png::Step::Unsupported) => -1,
+            _ => -2,
+        }
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn png_info_len() -> usize {
+    STATE.with_borrow(|s| s.info.len())
+}
+
 #[no_mangle]
 pub extern "C" fn pixels() -> *const u8 {
     STATE.with_borrow(|s| s.pixels.as_ptr())
@@ -44,6 +76,7 @@ pub extern "C" fn read(kind: u32, mip: u8, layer: usize, face: usize, slice: u32
 }
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 mod ktx;
+mod png;
 
 fn check(size: Size) -> Result<()> {
     if size.is_empty()
@@ -125,9 +158,8 @@ fn dds_surface(
 }
 
 fn image_surface(data: &[u8], out: &mut Vec<u8>, kind: u32) -> Result<Value> {
-    use image::{ImageFormat, ImageReader};
+    use image::{ImageDecoder, ImageFormat, ImageReader};
     if kind == 9 {
-        use image::ImageDecoder;
         let decoder = jxl_oxide::integration::JxlDecoder::new(Cursor::new(data))?;
         let (w, h) = decoder.dimensions();
         check(Size::new(w, h))?;
@@ -145,6 +177,46 @@ fn image_surface(data: &[u8], out: &mut Vec<u8>, kind: u32) -> Result<Value> {
         _ => image::guess_format(data)?,
     };
     let reader = || ImageReader::with_format(Cursor::new(data), format);
+    if format == ImageFormat::Png {
+        if let Some(meta) = png::decode(data, out)? {
+            return Ok(meta);
+        }
+        let decoder = reader().into_decoder()?;
+        let (w, h) = decoder.dimensions();
+        check(Size::new(w, h))?;
+        let color = decoder.color_type();
+        if color.bits_per_pixel() == 16 * u16::from(color.channel_count()) {
+            // ImageDecoder converts PNG's big-endian samples to native Wasm u16.
+            // Decode straight into the final surface to avoid two full float buffers.
+            let stride = usize::from(color.bytes_per_pixel());
+            let count = w as usize * h as usize;
+            out.resize(count * 8, 0);
+            decoder.read_image(&mut out[..count * stride])?;
+            if stride != 8 {
+                // Expand in reverse so writes never overwrite unread input.
+                for i in (0..count).rev() {
+                    let src = &out[i * stride..][..stride];
+                    let rgba = match src {
+                        &[l, m] => [l, m, l, m, l, m, 255, 255],
+                        &[l, m, a, b] => [l, m, l, m, l, m, a, b],
+                        &[r, s, g, t, b, u] => [r, s, g, t, b, u, 255, 255],
+                        _ => return Err("Invalid PNG channel layout".into()),
+                    };
+                    out[i * 8..][..8].copy_from_slice(&rgba);
+                }
+            }
+            return Ok(json!({
+                "shape":[w,h,1,1,1,1], "format":format!("Png · {color:?}"),
+                "u16":true, "float":false, "srgb":true
+            }));
+        }
+        return unpack(
+            image::DynamicImage::from_decoder(decoder)?,
+            out,
+            "Png",
+            true,
+        );
+    }
     let (w, h) = reader().into_dimensions()?;
     check(Size::new(w, h))?;
     unpack(

@@ -8,6 +8,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
+png = "0.18.1"
 jxl-oxide = { version = "0.12.6", default-features = false, features = ["image"] }
 dds = { version = "0.2", default-features = false }
 image = { version = "0.25", default-features = false, features = ["exr","hdr","tga","tiff","png","qoi","pnm","ico","bmp"] }
