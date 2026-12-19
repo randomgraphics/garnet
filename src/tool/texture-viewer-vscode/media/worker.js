@@ -70,7 +70,7 @@ function openStream(file, decoder) {
             if (incremental && wasm.png_push(length, +last) !== +last) throw Error('Invalid PNG data');
             if (last) {
               incoming = null;
-              resolve({ wasm, kind: kinds.png, name: file.name, ready: incremental });
+              resolve({ wasm, kind: kinds.png, name: file.name, streamDecoded: incremental });
             }
           } catch (error) {
             incoming = null;
@@ -100,9 +100,7 @@ async function open(file, decoder) {
     const ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
     ctx.drawImage(bitmap, 0, 0);
     bitmap.close();
-    modulePromise ??= WebAssembly.compile(decoder);
     return {
-      wasmRaster: (await WebAssembly.instantiate(await modulePromise)).exports,
       meta: { name: file.name, shape: [w, h, 1, 1, 1, 1], format: ext.toUpperCase(), srgb: true },
       raw: ctx.getImageData(0, 0, w, h).data,
       w,
@@ -119,6 +117,20 @@ async function open(file, decoder) {
   new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
   return { wasm, kind, name: file.name };
 }
+// Browser images, decoded rasters and row workers all expose uncompressed
+// RGBA storage. Compatible views borrow the same bytes, including hidden RGB.
+function attachRaster(img) {
+  const { raw, meta, w, h } = img;
+  const format = gpu.rgba(meta);
+  const bytes = new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);
+  img.texture = { shape: meta.shape, format, srgb: meta.srgb, surface: () => bytes };
+  img.name = meta.name;
+  img.meta = { ...meta, source: format.storage, layout: format.layout };
+  img.original = { meta: img.meta, raw, w, h };
+  img.view = '';
+  img.key = '0/0/0/0';
+}
+
 function select(img, selection, view = '') {
   if (!img.wasm && !img.texture) return;
   if (img.original && !view) {
@@ -142,7 +154,7 @@ function select(img, selection, view = '') {
     Object.assign(img, result, { key, view, hist: null });
     return;
   }
-  const len = img.ready ? wasm.png_info_len() : wasm.read(kind, m, l, f, z);
+  const len = img.streamDecoded ? wasm.png_info_len() : wasm.read(kind, m, l, f, z);
   const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, wasm.info(), len)));
   if (meta.error) throw Error(name + ' · ' + meta.error);
   const w = Math.max(1, meta.shape[0] >>> m),
@@ -373,19 +385,14 @@ function normalizedComponents(img, point, samples) {
   if (!samples) return [];
   if (img.normalized) return img.normalized(...point);
   if (img.inspect) return [];
-  // Raster and block decoders expose expanded RGBA. Recover 16-bit raster codes
-  // only when the decoder reports that precision explicitly.
-  const bits = img.meta.u16
-    ? 16
-    : img.meta.float
-      ? /\b(?:Rgb|Rgba|L|La)16$/.test(img.meta.format)
-        ? 16
-        : 0
-      : 8;
-  if (!bits) return [];
+  // Some codecs expand 16-bit integer samples to Float32. Genuine HDR
+  // samples have no matching integer representation.
+  const { float, u16, format } = img.meta;
+  if (float && !/\b(?:Rgb|Rgba|L|La)16$/.test(format)) return [];
+  const bits = u16 || float ? 16 : 8;
   const max = 2 ** bits - 1;
   return samples.map((n, i) => {
-    const integer = bits === 16 && !img.meta.u16 ? Math.round(n * max) : n;
+    const integer = float ? Math.round(n * max) : n;
     return { key: 'RGBA'[i], bits, integer, value: integer / max, decoded: true };
   });
 }
@@ -581,26 +588,7 @@ onmessage = async ({ data }) => {
     for (const [index, img] of images.entries()) {
       const view = data.views?.[index] || '';
       select(img, data.images[index].selection, view);
-      // Raster files have decoded RGBA samples, not a GPU storage header.
-      if (!img.texture) {
-        img.wasm ??= img.wasmRaster;
-        const storage = gpu.rgba(img.raw, img.meta.float, img.meta.u16);
-        // Raster reinterpretation only reads uncompressed storage. Keep the existing
-        // surface alive and never call the allocating Wasm decoder on it again.
-        const source = img.raw;
-        const raw = new Uint8Array(source.buffer, source.byteOffset, source.byteLength);
-        img.texture = { shape: img.meta.shape, format: storage, srgb: img.meta.srgb, surface: () => raw };
-        img.name = img.meta.name;
-        img.original = {
-          meta: { ...img.meta, source: storage.storage, layout: storage.layout },
-          raw: source,
-          w: img.w,
-          h: img.h,
-        };
-        img.meta = img.original.meta;
-        img.view = '';
-        img.key = '0/0/0/0';
-      }
+      if (!img.texture) attachRaster(img);
       img.meta.choices ??= Object.keys(gpu.views)
         .filter((k) => gpu.views[k].layout === img.meta.layout)
         .sort();

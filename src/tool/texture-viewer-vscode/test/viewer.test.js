@@ -116,6 +116,9 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   await page.evaluate(() => {
     const post = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (data, ...args) {
+      // The browser supplies uncompressed pixels for these files. Neither
+      // loading nor reinterpreting them should require the Rust decoder.
+      if (['demo.jpeg', 'demo.webp'].includes(data.files?.[0]?.name)) delete data.decoder;
       if (data.files?.[0].name.startsWith('held')) {
         window.releaseLoad = () => post.call(this, data, ...args);
         return;
@@ -178,6 +181,14 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
       ext,
     );
     await send(['demo.' + ext, bytes]);
+    if (ext === 'png') continue;
+    await page.selectOption('#view', 'R8 G8 B8 A8 UINT');
+    await page.waitForFunction(() => document.querySelector('#details').textContent.includes('UINT'));
+    await page.selectOption('#view', '');
+    await page.waitForFunction(
+      (name) => document.querySelector('#details').textContent.includes(name),
+      ext.toUpperCase(),
+    );
   }
   const { dds, cube: makeCube } = require('./fixtures');
   await send(['demo.jxl', [...Buffer.from('/woAcLASCAAQAFgASxiLFcIJ7JiWcAERACJwsWEa7XV/AQ==', 'base64')]]);
