@@ -55,6 +55,7 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
       createOutputChannel: () => ({ appendLine() {} }),
       tabGroups: { onDidChangeTabs() {} },
       showInputBox: async () => 'HEAD',
+      showOpenDialog: async () => [uri('dir/other.dds')],
       registerCustomEditorProvider: (id, p, options) => {
         assert.equal(options.webviewOptions.retainContextWhenHidden, true);
         registered[id] = p;
@@ -70,6 +71,7 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
       return vscode;
     },
     TextDecoder,
+    ArrayBuffer,
     crypto: require('node:crypto').webcrypto,
     btoa,
     clearTimeout,
@@ -147,6 +149,21 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
   assert.match(posted.at(-1).error, /trusted desktop/);
   await onmessage({ action: 'single' });
   assert.equal(posted.at(-1).files.length, 1);
+  source = Uint8Array.of(99, 42, 98).subarray(1, 2);
+  await onmessage({ action: 'reload' });
+  assert.deepEqual([...new Uint8Array(posted.at(-1).files[0].buffer)], [42]);
+  source = new Uint8Array(new SharedArrayBuffer(1));
+  source[0] = 18;
+  await onmessage({ action: 'reload' });
+  const copied = posted.at(-1).files[0].buffer;
+  source[0] = 0;
+  assert.equal(new Uint8Array(copied)[0], 18);
+  source = Buffer.alloc(1024 * 1024, 44);
+  await onmessage({ action: 'compare' });
+  const [first, second] = posted.at(-1).files;
+  assert.equal(first.buffer, source.buffer);
+  assert.notEqual(first.buffer, second.buffer);
+  assert.deepEqual(new Uint8Array(second.buffer), new Uint8Array(source.buffer));
   dispose();
   assert.deepEqual(handlers, {});
   const provider = registered['garnet.image'];

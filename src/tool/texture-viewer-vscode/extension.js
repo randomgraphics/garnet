@@ -235,7 +235,14 @@ async function activate(context, git, diagnostics, random = globalThis.crypto) {
     return {
       name: (ref ? ref + ' · ' : '') + uri.path.split('/').pop(),
       path: uri.scheme === 'file' ? uri.fsPath : uri.path,
-      buffer: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+      // VS Code serializes ArrayBuffers directly. Only reuse exact file allocations,
+      // never unrelated bytes in pooled buffers or shared mutable storage.
+      buffer:
+        bytes.buffer instanceof ArrayBuffer &&
+        !bytes.buffer.resizable &&
+        bytes.byteLength === bytes.buffer.byteLength
+          ? bytes.buffer
+          : new Uint8Array(bytes).buffer,
     };
   }
   for (const name of ['compare', 'history']) {
@@ -360,6 +367,9 @@ async function activate(context, git, diagnostics, random = globalThis.crypto) {
               ? [read(uri), read(other)]
               : [read(uri)];
         const files = await Promise.all(pair);
+        // A provider can cache the same buffer for both sides. Worker transfer
+        // lists require distinct ArrayBuffers even for identical inputs.
+        if (files[0].buffer === files[1]?.buffer) files[1].buffer = files[0].buffer.slice(0);
         const ms = Date.now() - start;
         if (ms >= 150) record('read', ms, { bytes: files.reduce((n, f) => n + f.buffer.byteLength, 0) });
         if (raw) files.at(typeof other === 'string' ? 1 : 0).raw = raw;
