@@ -1,0 +1,235 @@
+{
+  "name": "garnet-texture-viewer",
+  "displayName": "Garnet Texture Viewer",
+  "description": "GPU texture viewer, image viewer and image diff for VS Code. Inspect DDS, KTX2, cubemaps, mipmaps, 3D textures and HDR images with tone mapping, waveform and RGB parade. Compare pixels across Git revisions.",
+  "publisher": "randomgraphics",
+  "version": "1.6.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/randomgraphics/garnet.git",
+    "directory": "src/tool/texture-viewer-vscode"
+  },
+  "homepage": "https://github.com/randomgraphics/garnet/tree/feature/texture-viewer/src/tool/texture-viewer-vscode#readme",
+  "bugs": {
+    "url": "https://github.com/randomgraphics/garnet/issues"
+  },
+  "galleryBanner": {
+    "color": "#191B36",
+    "theme": "dark"
+  },
+  "vsce": {
+    "baseImagesUrl": "https://raw.githubusercontent.com/randomgraphics/garnet/3acc5cc900726457c5dbfae734d782cd330eaf03/src/tool/texture-viewer-vscode/"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "texture viewer",
+    "image viewer",
+    "image preview",
+    "image diff",
+    "image comparison",
+    "pixel diff",
+    "git diff",
+    "git lfs",
+    "dds",
+    "ktx",
+    "ktx2",
+    "astc",
+    "bc7",
+    "cubemap",
+    "mipmap",
+    "3d texture",
+    "texture array",
+    "pixel inspector",
+    "pixel format",
+    "raw texture",
+    "hdr",
+    "openexr",
+    "exr",
+    "jpeg xl",
+    "jxl",
+    "tga",
+    "png",
+    "webp"
+  ],
+  "main": "./desktop.js",
+  "browser": "./extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "garnet.texture",
+        "displayName": "Garnet Texture Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.dds"
+          },
+          {
+            "filenamePattern": "*.ktx"
+          },
+          {
+            "filenamePattern": "*.ktx2"
+          },
+          {
+            "filenamePattern": "*.astc"
+          },
+          {
+            "filenamePattern": "*.exr"
+          },
+          {
+            "filenamePattern": "*.hdr"
+          },
+          {
+            "filenamePattern": "*.rgbe"
+          },
+          {
+            "filenamePattern": "*.tga"
+          },
+          {
+            "filenamePattern": "*.tif"
+          },
+          {
+            "filenamePattern": "*.tiff"
+          },
+          {
+            "filenamePattern": "*.qoi"
+          },
+          {
+            "filenamePattern": "*.ppm"
+          },
+          {
+            "filenamePattern": "*.pgm"
+          },
+          {
+            "filenamePattern": "*.pbm"
+          },
+          {
+            "filenamePattern": "*.jxl"
+          },
+          {
+            "filenamePattern": "*.pkm"
+          },
+          {
+            "filenamePattern": "*.pvr"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "garnet.image",
+        "displayName": "Garnet Texture Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.png"
+          },
+          {
+            "filenamePattern": "*.jpg"
+          },
+          {
+            "filenamePattern": "*.jpeg"
+          },
+          {
+            "filenamePattern": "*.jfif"
+          },
+          {
+            "filenamePattern": "*.webp"
+          },
+          {
+            "filenamePattern": "*.avif"
+          },
+          {
+            "filenamePattern": "*.gif"
+          },
+          {
+            "filenamePattern": "*.bmp"
+          },
+          {
+            "filenamePattern": "*.ico"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "garnet.compare",
+        "title": "Garnet: Compare Images…"
+      },
+      {
+        "command": "garnet.history",
+        "title": "Garnet: Compare with Git Revision…"
+      },
+      {
+        "command": "garnet.raw",
+        "title": "Garnet: Open Raw Texture…"
+      },
+      {
+        "command": "garnet.overview",
+        "title": "Garnet Texture Viewer: Overview"
+      },
+      {
+        "command": "garnet.log",
+        "title": "Garnet: Show Diagnostics"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "garnet.compare",
+          "when": "resourceExtname =~ /[.](jxl|pvr|pkm|dds|ktx|ktx2|astc|exr|hdr|rgbe|tga|tif|tiff|qoi|ppm|pgm|pbm|png|jpg|jpeg|jfif|webp|avif|gif|bmp|ico)$/i",
+          "group": "garnet@0"
+        },
+        {
+          "command": "garnet.history",
+          "when": "resourceExtname =~ /[.](jxl|pvr|pkm|dds|ktx|ktx2|astc|exr|hdr|rgbe|tga|tif|tiff|qoi|ppm|pgm|pbm|png|jpg|jpeg|jfif|webp|avif|gif|bmp|ico)$/i && isWorkspaceTrusted && resourceScheme == file",
+          "group": "garnet@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Garnet Texture Viewer",
+      "properties": {
+        "garnetTexture.defaultViewer": {
+          "type": "boolean",
+          "scope": "application",
+          "default": false,
+          "description": "Use Garnet for pictures and textures. Disable to restore prior user associations."
+        },
+        "garnetTexture.defaultDiff": {
+          "type": "boolean",
+          "scope": "application",
+          "default": false,
+          "description": "Open supported image diff tabs in Garnet."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test test/*.test.js",
+    "package": "npm run build && npm test && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@h00w/basis-universal-transcoder": "^2.1.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "fzstd": "^0.1.1",
+    "playwright-core": "^1.55.0",
+    "prettier": "^3.6.0"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ]
+}

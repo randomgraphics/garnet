@@ -26,6 +26,26 @@ commands:
             git lfs pull
 
 jobs:
+  texture-viewer:
+    docker:
+      - image: node:24-bookworm
+    environment:
+      CHROMIUM_PATH: /usr/bin/chromium
+      GIT_LFS_SKIP_SMUDGE: "1"
+    steps:
+      - checkout
+      - run:
+          name: Test the standalone texture viewer
+          command: |
+            set -e
+            apt-get update
+            apt-get install -y --no-install-recommends chromium git-lfs python3
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --target wasm32-unknown-unknown
+            source "$HOME/.cargo/env"
+            npm ci --prefix src/tool/texture-viewer-vscode
+            unset GIT_LFS_SKIP_SMUDGE
+            python3 env/bin/cit.py --texture-viewer
+
   build-windows-native:
     parameters: &build-parameters
       variant:
@@ -220,6 +240,9 @@ workflows:
   build-and-test:
     jobs:
       - lint
+      - texture-viewer:
+          requires:
+            - lint
       - build-windows-native:
           name: build-windows-native-<< matrix.variant >>
           matrix: &build-matrix

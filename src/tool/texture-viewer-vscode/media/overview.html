@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src @source; style-src @source; script-src @source"
+    />
+    <link rel="stylesheet" href="@root/overview.css" />
+    <title>Garnet Texture Viewer</title>
+  </head>
+  <body>
+    <main>
+      <div class="eyebrow">GARNET &nbsp; / &nbsp; TEXTURE VIEWER &nbsp; 1.6.0</div>
+      <h1>Inspect every texel.</h1>
+      <p>Inspect GPU textures, open everyday images and compare Git revisions pixel by pixel in VS Code.</p>
+      <nav>
+        <button id="open" title="Choose an image or texture to inspect.">Open image</button
+        ><button id="compare" title="Select two images to compare.">Compare images</button
+        ><button id="raw" title="Supply dimensions and format for a headerless texture.">
+          Open raw texture
+        </button>
+      </nav>
+      <nav aria-label="Viewer examples" class="examples">
+        <button
+          type="button"
+          aria-controls="textures"
+          aria-pressed="true"
+          title="Explore mipmaps, cubemaps, arrays and volumes"
+        >
+          GPU textures
+        </button>
+        <button
+          type="button"
+          aria-controls="texels"
+          aria-pressed="false"
+          title="Read a texel and reinterpret pixel formats"
+        >
+          Inspect a texel
+        </button>
+        <button
+          type="button"
+          aria-controls="diff"
+          aria-pressed="false"
+          title="Compare images and Git revisions"
+        >
+          Image diff</button
+        ><button
+          type="button"
+          aria-controls="scopes"
+          aria-pressed="false"
+          title="Read histograms, waveform, RGB Parade and RGB Overlay"
+        >
+          Histogram &amp; scopes
+        </button>
+      </nav>
+      <section id="textures">
+        <figure>
+          <img
+            src="@shots/cubemap.png"
+            alt="DDS cubemap with the positive X face at mip zero, a histogram overlay and a pinned texel in the right panel."
+          />
+          <figcaption>
+            The green channel on the sun reads 228 in decimal, 0xE4 in hex and 0.894118 as a normalized value.
+          </figcaption>
+        </figure>
+        <h2>Explore a GPU texture</h2>
+        <p>
+          Step through the <strong>mipmap chain</strong> to find where a material loses detail. Check a
+          reflection seam by switching <strong>cubemap faces</strong> at the same mip level. Select an array
+          layer, or move through the Z slices of a <strong>3D texture</strong> to inspect a volume one
+          cross-section at a time.
+        </p>
+        <p>
+          Isolate R, G, B or A in grayscale to inspect a packed mask. Combine channels to see how they
+          interact.
+        </p>
+      </section>
+      <section id="texels" hidden>
+        <figure>
+          <img
+            src="@shots/formats.png"
+            alt="Pixel grid beside the expanded Format list with integer, float, normalized and sRGB views."
+          />
+          <figcaption>The Format menu shows compatible interpretations of this texture’s bytes.</figcaption>
+        </figure>
+        <h2>Read the same bytes in a different format</h2>
+        <p>
+          Choose from <strong>397 pixel formats</strong> across Direct3D, Vulkan, OpenGL and Metal. Try
+          viewing four bytes as <code>R8 G8 B8 A8 UNORM</code>, <code>R16 G16 FLOAT</code> or
+          <code>R32 FLOAT</code>. Select <strong>Original</strong> to restore the file’s interpretation. The
+          file stays unchanged.
+        </p>
+        <p>
+          Typeless color starts as unsigned integers. Channels run from low bits to high bits. Views must
+          match the storage size, blocks and planes. For a headerless dump, use
+          <strong>Open raw texture</strong> and supply the format, dimensions and optional byte offset for
+          tightly packed little-endian data.
+        </p>
+        <p>
+          <strong>Source</strong> rows show stored components. <strong>Decoded</strong> rows show expanded
+          samples. Pin a texel in a 16-bit PNG to inspect the full channel precision. For example,
+          <strong>32768</strong> appears as <code>0x8000</code> and <code>0.500008</code>.
+          Adjusting exposure or tone mapping leaves those readings unchanged.
+        </p>
+      </section>
+      <section id="diff" hidden>
+        <figure>
+          <img
+            src="@shots/compare.png"
+            alt="Two sunset images with changes marked in pink and both texel readings below."
+          />
+          <figcaption>
+            The sun moved 36 pixels to the right. Highlight changes marks its edges and the shift in its
+            reflection.
+          </figcaption>
+        </figure>
+        <h2>Compare two files or a Git revision</h2>
+        <p>
+          Choose <strong>Compare images</strong> above, or right-click an open image and choose
+          <strong>Git…</strong> to compare it with HEAD, a tag or an earlier commit. Git comparisons use the
+          same path in a trusted desktop or remote workspace. Git and, for LFS assets, Git LFS and the
+          original objects must be available there.
+        </p>
+        <p>
+          Pan and zoom side by side or stacked. Click either image to adjust its settings. Pin a texel to see
+          both readings and the RGBA difference, calculated as the second image minus the first.
+        </p>
+        <p>
+          Drag the wipe divider or press <kbd>T</kbd> to flip between images. Use a heatmap to gauge the size
+          of changes or a binary overlay to locate them. Adjust tolerance and check the changed-pixel count
+          and peak difference. Only channels active in both images count.
+        </p>
+      </section>
+      <section id="scopes" hidden>
+        <figure>
+          <img
+            src="@shots/parade.png"
+            alt="Red, green and blue waveforms of the sunset cubemap in RGB Parade mode."
+          />
+          <figcaption>
+            In this sunset, red reaches higher values than blue. The three traces share the same brightness
+            scale.
+          </figcaption>
+        </figure>
+        <h2>Read the histogram and waveforms</h2>
+        <p>
+          Click the lower-left chart icon or check <strong>Histogram</strong> in Viewer. The overlay measures
+          the active surface after input decoding and before exposure, tone mapping and output encoding. The
+          plot stays the same as you zoom or pan.
+        </p>
+        <dl>
+          <dt>Histogram</dt>
+          <dd>
+            Count pixels by intensity (I, Rec. 709 luminance) and RGBA values. Hover or use the arrow keys to
+            inspect a bin.
+          </dd>
+          <dt>Waveform</dt>
+          <dd>
+            Plot I, R, G, B or A by position. Use alpha to locate a transparent strip or intensity to find
+            clipped highlights.
+          </dd>
+          <dt>RGB Parade</dt>
+          <dd>
+            Compare the three color channels separately, ordered red, green and blue from left to right or top
+            to bottom.
+          </dd>
+          <dt>RGB Overlay</dt>
+          <dd>
+            Combine the three traces. Neutral tones align, while separate colors reveal channel differences.
+          </dd>
+        </dl>
+        <p>
+          <strong>Horizontal (X)</strong> reads columns from left to right. Higher values appear at the top.
+          <strong>Vertical (Y)</strong> reads rows from top to bottom. Higher values appear on the right.
+          Brighter traces mean more samples. Hover for position, value range and counts.
+        </p>
+        <p>
+          <strong>Linear</strong> spans 0 to 1. <strong>HDR (EV)</strong> spans −16 to +16 stops with 0 EV at
+          1. End bins include out-of-range values. Press <kbd>Escape</kbd> or click × to collapse. The viewer
+          remembers visibility, scale, mode, orientation and channel.
+        </p>
+      </section>
+      <div class="grid">
+        <section>
+          <h2>Navigate and pin</h2>
+          Scroll to zoom, drag to pan, press <kbd>F</kbd> to fit or <kbd>1</kbd> for actual size. At 800% the
+          optional pixel grid appears. Hover to inspect, click to pin or move the pin, then click it again or
+          press <kbd>Esc</kbd> to release. Right-click, Control-click on Mac or press <kbd>Shift+F10</kbd> to
+          move the panel.
+        </section>
+        <section>
+          <h2>Check HDR detail</h2>
+          Input decodes the source. Adjust exposure, then choose Linear, Reinhard, Extended Reinhard with a
+          white point, ACES or Filmic. Output encodes the result as sRGB, Linear or Custom gamma (0.1–4.0).
+          Use Histogram &amp; scopes to inspect the original linear values. Texel readings stay unchanged.
+        </section>
+      </div>
+      <h2>Open everyday images and GPU textures</h2>
+      <p>
+        Use <strong>Reopen Editor With… → Garnet Texture Viewer</strong> if a file opens in another editor.
+      </p>
+      <dl>
+        <dt>Images</dt>
+        <dd>PNG, JPEG, JFIF, JPEG XL, WebP, AVIF, GIF, BMP, TIFF, ICO, TGA, QOI, PPM, PGM and PBM</dd>
+        <dt>HDR</dt>
+        <dd>OpenEXR, Radiance HDR and RGBE</dd>
+        <dt>GPU textures</dt>
+        <dd>DDS, KTX, KTX2, ASTC, PVR v3, PKM and raw surfaces</dd>
+        <dt>Compression</dt>
+        <dd>BC1–BC7, ETC, EAC and ASTC, including HDR and 3D blocks</dd>
+      </dl>
+      <details>
+        <summary title="Check file, image and memory limits">Format support and limits</summary>
+        <p>
+          Support varies by layout and host. Animated and multipage files show one image. OpenEXR opens the
+          first supported color image. Files can be up to 256 MiB, with up to 64 megapixels per surface and
+          32,768 pixels per axis. Available memory can lower these limits. Close unused tabs to release their
+          images.
+        </p>
+        <p>
+          Diagnostics report errors and slow operations locally without image contents, source paths or
+          credentials.
+        </p>
+      </details>
+      <h2>Make it your default</h2>
+      <label
+        ><input type="checkbox" id="defaultViewer" title="Use Garnet to open common image files in VS Code" />
+        Open common pictures in Garnet</label
+      >
+      <label
+        ><input type="checkbox" id="defaultDiff" title="Use Garnet to compare image revisions in VS Code" />
+        Use Garnet for image diffs in VS Code</label
+      >
+      <p class="note">
+        These settings apply independently. Turn off another extension’s diff interception if it also handles
+        image comparisons.
+      </p>
+      <nav>
+        <button id="coverage" title="See supported storage formats and known limitations.">
+          Format coverage</button
+        ><button id="log" title="Open the local diagnostics log.">Diagnostics</button>
+      </nav>
+    </main>
+    <script src="@root/overview.js"></script>
+  </body>
+</html>

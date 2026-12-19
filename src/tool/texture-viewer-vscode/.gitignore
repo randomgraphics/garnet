@@ -1,0 +1,8 @@
+/target/
+/node_modules/
+/media/texture.wasm
+/media/texture-simd.wasm
+/*.vsix
+/third-party.txt
+/media/decoder.js
+/media/views.json

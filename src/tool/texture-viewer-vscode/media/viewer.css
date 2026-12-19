@@ -1,0 +1,795 @@
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+:root {
+  --line: var(--vscode-panel-border, #7775);
+  --accent: var(--vscode-focusBorder, #489be8);
+  --red: var(--vscode-charts-red, #ff8080);
+  --green: var(--vscode-charts-green, #75d799);
+  --blue: var(--vscode-charts-blue, #7cbcff);
+  --surface: var(--vscode-sideBar-background, #222);
+}
+body {
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--vscode-editor-background, #181818);
+  color: var(--vscode-foreground, #eee);
+  font: 13px var(--vscode-font-family, system-ui);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+#status {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--vscode-descriptionForeground, #b9b9b9);
+}
+#status:empty {
+  display: none;
+}
+#status.error {
+  color: var(--vscode-errorForeground, #fa8072);
+}
+main,
+#viewport,
+#stage {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+}
+#stage {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+#stage:active {
+  cursor: grabbing;
+}
+.pane {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+#preview {
+  position: absolute;
+  inset: 16px;
+  width: calc(100% - 32px);
+  height: calc(100% - 32px);
+  object-fit: contain;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.pane canvas {
+  position: absolute;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.pane.check canvas {
+  background: repeating-conic-gradient(#777 0 25%, #999 0 50%) 0 0/20px 20px;
+}
+aside {
+  /* Keep the fitted image stationary when inspection rows appear or wrap. */
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr);
+  grid-template-rows: max-content minmax(5lh, max-content) max-content;
+  align-content: start;
+  width: min(260px, 70vw);
+  overflow: auto;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+}
+.bottom main {
+  flex-direction: column;
+}
+.bottom aside {
+  width: 100%;
+  max-height: 50vh;
+  grid-template-columns: minmax(384px, 1fr);
+  border-top: 1px solid var(--line);
+}
+#files {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+#files:empty {
+  visibility: hidden;
+}
+#files .filename {
+  font-size: 13px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+#files button {
+  background: var(--vscode-tab-inactiveBackground, transparent);
+  color: var(--vscode-tab-inactiveForeground, inherit);
+  border: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  outline-offset: -2px;
+}
+#files button:hover {
+  background: var(--vscode-tab-hoverBackground, #7772);
+}
+#files button[aria-selected='true'] {
+  color: var(--vscode-tab-activeForeground, inherit);
+  background: var(--vscode-tab-activeBackground, #7772);
+  border-bottom-color: var(--accent);
+}
+/* The file controls scroll independently of the shared inspector. */
+#imageControls,
+#texels {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.bottom #imageControls {
+  display: grid;
+  grid-template-columns: minmax(190px, 0.9fr) minmax(192px, 1fr) minmax(232px, 1.12fr);
+}
+
+.bottom #files.dual + #imageControls {
+  grid-template-columns: minmax(190px, 0.9fr) minmax(192px, 1fr) minmax(232px, 1.12fr) minmax(186px, 1fr);
+}
+.bottom #comparison {
+  grid-column: -2;
+}
+#imageControls section {
+  padding: 6px 9px;
+}
+#imageControls label {
+  margin: 3px 0;
+}
+#imageControls h2 {
+  margin-bottom: 4px;
+}
+#imageControls select,
+#imageControls input[type='number'] {
+  padding-block: 1px;
+}
+#display h2 {
+  gap: 4px;
+}
+#viewport {
+  position: relative;
+  overflow: hidden;
+}
+#toggleHist,
+#luminance {
+  position: absolute;
+  z-index: 2;
+  bottom: 8px;
+  left: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 10px #0005;
+}
+#toggleHist {
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  color: var(--vscode-foreground, #eee);
+}
+#luminance {
+  container-type: inline-size;
+  width: min(314px, 100% - 16px);
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+@container (width < 195px) {
+  #luminance header {
+    flex-wrap: wrap;
+  }
+  #luminance #scopeMode {
+    order: 2;
+    width: 100%;
+  }
+  #scopeOptions {
+    flex-wrap: wrap;
+  }
+  #luminance .axis span:not(#binRange) {
+    display: none;
+  }
+  #luminance #histScale {
+    margin-left: 0;
+    flex: 1;
+  }
+  #luminance #plots {
+    grid-template-columns: 10px minmax(0, 1fr) auto;
+    gap: 3px;
+  }
+  #luminance #plots span {
+    min-width: 4ch;
+  }
+  #luminance .axis {
+    justify-content: center;
+  }
+}
+#luminance header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#scopeMode,
+#scopeOptions select {
+  min-width: 0;
+}
+#scopeOptions {
+  display: flex;
+  gap: 6px;
+  margin: 5px 0;
+}
+#scopeOptions select {
+  flex: 1 1 auto;
+}
+#scopePlot {
+  display: block;
+  width: 100%;
+  height: clamp(85px, 19vh, 148px);
+  background: #000;
+  cursor: crosshair;
+}
+#scopePlot.vertical {
+  height: clamp(120px, 28vh, 232px);
+}
+#scopeAxes,
+#scopeLegend,
+#scopeReadout {
+  font-size: 11px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+#scopeReadout {
+  color: var(--vscode-descriptionForeground, #bbb);
+  min-height: 2lh;
+}
+#histScale {
+  margin-left: auto;
+  min-width: 0;
+}
+#closeHist {
+  font-size: 18px;
+  line-height: 18px;
+  padding: 1px 5px;
+}
+#histName {
+  margin: 4px 0 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--vscode-descriptionForeground, #bbb);
+}
+#plots {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) 10ch;
+  gap: 3px 6px;
+  align-items: center;
+  font: 11px var(--vscode-editor-font-family, monospace);
+}
+#plots canvas {
+  width: 100%;
+  height: clamp(16px, 4vh, 32px);
+  background: #12161c;
+  cursor: crosshair;
+}
+#plots span {
+  text-align: right;
+}
+#plots:focus-visible {
+  outline: 1px solid var(--accent);
+}
+#luminance .axis {
+  margin-top: 6px;
+}
+#luminance header {
+  position: sticky;
+  top: -8px;
+  background: var(--surface);
+}
+.bottom #imageControls section {
+  border-bottom: 0;
+}
+#imageControls :is(select, input[type='number']) {
+  min-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+#tools :is(#fit, #actual) {
+  min-width: 42px;
+}
+#tools .actions {
+  gap: 4px;
+}
+#tools .actions:first-of-type {
+  margin-bottom: 6px;
+}
+#display .exposure {
+  display: grid;
+  grid-template-columns: var(--caption) minmax(0, 1fr) auto;
+}
+#display {
+  --caption: 82px;
+}
+#display label:not(.exposure) {
+  display: grid;
+  grid-template-columns: var(--caption) minmax(0, 1fr);
+}
+#display input[type='number'] {
+  width: 100%;
+}
+#texture label:has(#view) {
+  margin-top: 6px;
+}
+#texture label:not(:has(#view)) > :is(input, select) {
+  width: 62%;
+}
+#texture #details {
+  line-height: 1.45;
+}
+#imageControls h2 {
+  letter-spacing: 0.07em;
+}
+#imageControls h2,
+.texelHeading h2 {
+  font-weight: 650;
+}
+#details,
+#stats,
+#coords,
+#delta {
+  font-variant-numeric: tabular-nums;
+}
+#channels label:has([value='r']),
+.components [data-channel='R'] {
+  --channel: var(--red);
+}
+#channels label:has([value='g']),
+.components [data-channel='G'] {
+  --channel: var(--green);
+}
+#channels label:has([value='b']),
+.components [data-channel='B'] {
+  --channel: var(--blue);
+}
+.components th[data-channel] {
+  color: var(--channel, inherit);
+  font-weight: 600;
+}
+#channels label input {
+  accent-color: var(--channel, var(--accent));
+}
+#channels label:has(:checked) {
+  background: color-mix(in srgb, var(--channel, var(--accent)) 10%, transparent);
+}
+#channels label:hover {
+  outline: 1px solid var(--accent);
+}
+#imageControls {
+  font-size: 12px;
+}
+#imageControls section > label:last-child {
+  margin-bottom: 0;
+}
+#imageControls h2 {
+  color: var(--vscode-sideBarSectionHeader-foreground, inherit);
+}
+#display input[type='range'] {
+  display: block;
+}
+#tools .overlays {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0 10px;
+}
+#tools input[type='checkbox'],
+#mark input {
+  margin: 0;
+}
+#tools .overlays label {
+  cursor: pointer;
+  gap: 4px;
+}
+
+.axis {
+  font-variant-numeric: tabular-nums;
+}
+#mode {
+  min-width: 48%;
+}
+#display label {
+  flex-wrap: nowrap;
+}
+#display label select {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+}
+#display label:has(#tone) {
+  white-space: nowrap;
+}
+.exposure input {
+  min-width: 0;
+  flex: 1;
+}
+#stops {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#tools .overlays label {
+  margin: 1px 0 3px;
+}
+#mode {
+  width: 100%;
+}
+#details,
+#stats {
+  line-height: 1.35;
+}
+#texels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  border-top: 1px solid var(--line);
+  padding: 4px 9px;
+}
+.bottom #texels {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+}
+.bottom #sample {
+  grid-column: 1/-1;
+  grid-row: 2;
+}
+.bottom #delta {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  justify-self: end;
+}
+section {
+  padding: 8px 12px;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  margin: 0 0 6px;
+  min-height: 20px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#details,
+#sample,
+#coords,
+#zoom {
+  font: 12px/1.6 var(--vscode-editor-font-family, monospace);
+  white-space: pre-line;
+}
+#sample {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 11px;
+  line-height: 1.25;
+  /* Reserve a sample heading and five table rows even before the first hover. */
+  --component-line: 14px;
+  --reading: calc(1lh + 3px + 5 * var(--component-line));
+  grid-template-rows: var(--reading);
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.bottom #files.dual ~ #texels #sample {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+}
+.bottom .reading + .reading {
+  border-left: 1px solid var(--line);
+  padding-left: 9px;
+}
+.side #files.dual ~ #texels #sample {
+  grid-template-rows: var(--reading) calc(var(--reading) + 7px);
+}
+.side .reading + .reading {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.reading {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.components {
+  width: 100%;
+  max-width: 384px;
+  border-collapse: collapse;
+  font: inherit;
+  line-height: var(--component-line);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.components :is(th, td) {
+  padding: 0 3px;
+  text-align: right;
+}
+.components :is(th, td):first-child {
+  width: 12%;
+  padding-left: 0;
+  text-align: left;
+}
+.components :is(th, td):nth-child(2) {
+  width: 24%;
+}
+.components :is(th, td):nth-child(3) {
+  width: 26%;
+}
+.components th {
+  color: var(--vscode-descriptionForeground, #bbb);
+  font-weight: 500;
+}
+.components tbody tr:nth-child(odd) {
+  background: var(--vscode-list-hoverBackground, #ffffff08);
+}
+.sampleHead,
+.texelHeading {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+.sampleHead {
+  margin-bottom: 3px;
+  color: var(--vscode-descriptionForeground, #bbb);
+}
+.sampleHead .filename {
+  color: var(--vscode-foreground, #eee);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.texelHeading {
+  min-height: 24px;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+.texelHeading h2 {
+  margin: 0 4px 0 0;
+}
+#coords {
+  font-size: 11px;
+  text-transform: none;
+}
+
+#delta {
+  font: 11px/1.35 var(--vscode-editor-font-family, monospace);
+  white-space: nowrap;
+  overflow: auto;
+  max-width: 100%;
+}
+.side #files.dual ~ #texels #delta {
+  min-height: 1lh;
+  box-sizing: content-box;
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+#zoom {
+  font-weight: 600;
+  padding: 0 5px;
+  margin-inline-start: auto;
+  text-align: right;
+  min-width: 56px;
+}
+
+label,
+.axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 5px 0;
+}
+label:has(input[type='checkbox']) {
+  justify-content: flex-start;
+}
+.axis {
+  font-size: 11px;
+  margin: 0;
+  opacity: 0.8;
+}
+button,
+input,
+select {
+  font: inherit;
+  accent-color: var(--accent);
+  color: var(--vscode-input-foreground, #eee);
+  background: var(--vscode-input-background, #383838);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px 6px;
+  max-width: 100%;
+}
+input[type='number'] {
+  width: 74px;
+}
+input[type='range'] {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+}
+button,
+select,
+input[type='range'] {
+  cursor: pointer;
+}
+button:hover,
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 1px solid var(--accent);
+}
+.chip {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--line);
+}
+.error {
+  color: var(--vscode-errorForeground, #fa8072);
+}
+#stage.stack {
+  flex-direction: column;
+}
+#stage.side .pane + .pane {
+  border-left: 1px solid var(--line);
+}
+#stage.stack .pane + .pane {
+  border-top: 1px solid var(--line);
+}
+#stage.wipe .pane:nth-child(2) {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 var(--split, 50%));
+}
+#wipe {
+  margin: 10px 0;
+}
+#stage.wipe::after {
+  content: '';
+  position: absolute;
+  left: var(--split, 50%);
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  transform: translateX(-50%);
+  background: #fffd;
+  box-shadow: 0 0 5px #111;
+  pointer-events: none;
+}
+#stage.divider {
+  cursor: ew-resize;
+}
+#view {
+  width: 100%;
+  padding-inline: 3px;
+  font-size: 12px;
+}
+#stats {
+  font: 12px/1.5 var(--vscode-editor-font-family, monospace);
+}
+
+.filename {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+#flip {
+  overflow-wrap: anywhere;
+}
+
+/* White difference equals RGB XOR 0xff on the composited image. One path
+   keeps crossings inverted once and leaves the sample canvas unchanged. */
+.pane .grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: white;
+  shape-rendering: crispEdges;
+  mix-blend-mode: difference;
+}
+.pane .pin {
+  position: absolute;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1px #111,
+    0 0 0 3px #ffcf33,
+    0 0 0 4px #111;
+}
+
+#channels {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  width: 100%;
+  gap: 4px;
+}
+#channels label {
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  min-height: 22px;
+  border-radius: 3px;
+  font-weight: 600;
+  margin: 0;
+  background: var(--vscode-input-background, #383838);
+}
+#commands {
+  position: fixed;
+  z-index: 10;
+  min-width: min(174px, 100vw);
+  max-width: 100vw;
+  max-height: 100vh;
+  overflow: auto;
+  background: var(--vscode-menu-background, var(--surface));
+  border: 1px solid var(--vscode-menu-border, var(--line));
+  border-radius: 5px;
+  padding: 4px;
+  box-shadow: 0 3px 12px var(--vscode-widget-shadow, #0007);
+}
+#commands button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  padding: 5px 16px;
+  background: transparent;
+  color: var(--vscode-menu-foreground, inherit);
+}
+#commands button:focus,
+#commands button:hover {
+  background: var(--vscode-menu-selectionBackground, #075a95);
+  color: var(--vscode-menu-selectionForeground, #fff);
+  outline: none;
+}
+#commands #dock {
+  border-top: 1px solid var(--line);
+}
+#imageControls h2 button {
+  font-size: 11px;
+  padding: 2px 6px;
+  font-weight: 400;
+  letter-spacing: normal;
+}
