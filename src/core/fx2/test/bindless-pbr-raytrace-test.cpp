@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cmath>
+#include <cstring>
 
 using namespace GN;
 using namespace GN::fx2;
@@ -92,7 +93,7 @@ TEST_CASE("FX2 ray tracing split-sum IBL applies the integrated BRDF scale and b
     }
 }
 
-TEST_CASE("FX2 ray tracing applies the IBL specular response once", "[fx2][bindless][pbr][raytrace][gpu]") {
+TEST_CASE("FX2 ray tracing outputs linear sky and direct specular radiance", "[fx2][bindless][pbr][raytrace][gpu]") {
     auto gpu = GpuContext::create("bindless-pbr-raytrace-test", {.howToPrintDeviceCaps = GpuContext::Verbosity::SILENCE});
     if (!gpu || !gpu->caps().rayQueries) SKIP("Ray-query capable Vulkan GPU is unavailable");
 
@@ -138,10 +139,18 @@ TEST_CASE("FX2 ray tracing applies the IBL specular response once", "[fx2][bindl
 
     auto constants = SharedShaderConstants::create({.gpu = gpu, .uniformCapacity = 4096, .streamingCapacity = 256});
     REQUIRE(constants);
+    // An odd extent puts the center sample on the optical axis for the normal-incidence GGX reference.
+    constexpr uint32_t extent      = 17;
+    auto               centerPixel = [](const gfx::img::Image & image) {
+        std::array<float, 4> rgba;
+        const auto *         bytes = reinterpret_cast<const uint8_t *>(image.data());
+        std::memcpy(rgba.data(), bytes + (extent / 2) * image.plane().pitch + (extent / 2) * sizeof(rgba), sizeof(rgba));
+        return rgba;
+    };
     SharedUniforms uniforms {};
     uniforms.cameraPosition   = {0.0f, 0.0f, 2.0f, 1.0f};
     uniforms.exposure         = 1.0f;
-    uniforms.renderTargetSize = {16.0f, 16.0f};
+    uniforms.renderTargetSize = {float(extent), float(extent)};
     uniforms.numLights        = 0;
     uniforms.viewMatrix       = glm::lookAtRH(glm::vec3(0.0f, 0.0f, 2.0f), glm::vec3(0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
     uniforms.projMatrix       = glm::perspectiveRH_ZO(glm::radians(60.0f), 1.0f, uniforms.nearPlane, uniforms.farPlane);
@@ -152,7 +161,8 @@ TEST_CASE("FX2 ray tracing applies the IBL specular response once", "[fx2][bindl
     auto state = constants->recordUniformUpdate(*uniformProducer, {reinterpret_cast<const uint8_t *>(&uniforms), sizeof(uniforms)});
     REQUIRE(state);
 
-    const auto targetDescriptor = Texture::Descriptor {}.setFormat(gfx::img::PixelFormat::RGBA_8_8_8_8_UNORM()).setDimensions(16, 16).setLevels(1);
+    // The kernel writes linear radiance for accumulation. UNORM would clip the direct highlight above 1.
+    const auto targetDescriptor = Texture::Descriptor {}.setFormat(gfx::img::PixelFormat::RGBA_32_32_32_32_FLOAT()).setDimensions(extent, extent).setLevels(1);
     auto       targetTexture    = Texture::create("bindless-pbr-raytrace-test.target", {.context = gpu, .descriptor = targetDescriptor});
     REQUIRE(targetTexture);
     RasterTarget target;
@@ -185,16 +195,14 @@ TEST_CASE("FX2 ray tracing applies the IBL specular response once", "[fx2][bindl
 
     auto image = targetTexture->readback();
     REQUIRE_FALSE(image.empty());
-    const auto * pixel = reinterpret_cast<const uint8_t *>(image.data()) + (8 * 16 + 8) * 4;
-    // The fallback sky is (135,206,235)/255 and the fallback BRDF LUT has
-    // scale=bias=1. With metallic white F0, split-sum radiance is twice the
-    // environment. The output tone mapper should therefore yield R ~= 131;
-    // a second raw sky contribution would push it above 150.
-    CHECK(pixel[0] > 120);
-    CHECK(pixel[0] < 145);
-    CHECK(pixel[1] > 145);
-    CHECK(pixel[2] > pixel[1]);
-
+    // A white metal reflects the constant fallback sky with a single scalar
+    // GGX weight. The fixed frame-zero sample should preserve its chromaticity.
+    const auto  pixel  = centerPixel(image);
+    const float weight = pixel[0] / (135.0f / 255.0f);
+    CHECK(weight > 0.9f);
+    CHECK(weight <= 1.001f);
+    CHECK(pixel[1] == Catch::Approx(weight * (206.0f / 255.0f)).margin(1e-4));
+    CHECK(pixel[2] == Catch::Approx(weight * (235.0f / 255.0f)).margin(1e-4));
     SharedUniforms directUniforms          = uniforms;
     directUniforms.numLights               = 1;
     directUniforms.lights[0].positionOrDir = {0.0f, 0.0f, -1.0f, float(DirectLightUniform::DIRECTIONAL)};
@@ -206,8 +214,7 @@ TEST_CASE("FX2 ray tracing applies the IBL specular response once", "[fx2][bindl
     auto directUniformWork = directUniformProducer->seal();
     REQUIRE(directUniformWork);
 
-    const auto directTargetDescriptor = Texture::Descriptor {}.setFormat(gfx::img::PixelFormat::RGBA_8_8_8_8_UNORM()).setDimensions(16, 16).setLevels(1);
-    auto       directTargetTexture    = Texture::create("bindless-pbr-raytrace-test.direct-target", {.context = gpu, .descriptor = directTargetDescriptor});
+    auto directTargetTexture = Texture::create("bindless-pbr-raytrace-test.direct-target", {.context = gpu, .descriptor = targetDescriptor});
     REQUIRE(directTargetTexture);
     RasterTarget directTarget;
     directTarget.setColorTarget(0, GpuResourceView {directTargetTexture}).setClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -238,11 +245,7 @@ TEST_CASE("FX2 ray tracing applies the IBL specular response once", "[fx2][bindl
     gpu->waitForIdle();
     auto directImage = directTargetTexture->readback();
     REQUIRE_FALSE(directImage.empty());
-    const auto * directPixel = reinterpret_cast<const uint8_t *>(directImage.data()) + (8 * 16 + 8) * 4;
-    // At normal incidence, roughness 0.5 and F0=1 give D/4 = 1.27324.
-    // With unit directional irradiance the shader maps this to about 143/255.
-    CHECK(directPixel[0] > 138);
-    CHECK(directPixel[0] < 149);
-    CHECK(directPixel[1] == directPixel[0]);
-    CHECK(directPixel[2] == directPixel[0]);
+    // With unit irradiance, F0 = 1 and roughness 0.5, GGX at normal incidence gives D/4 = 4/pi.
+    const auto directPixel = centerPixel(directImage);
+    for (size_t i = 0; i < 3; ++i) CHECK(directPixel[i] == Catch::Approx(4.0f / PI).epsilon(1e-4));
 }
