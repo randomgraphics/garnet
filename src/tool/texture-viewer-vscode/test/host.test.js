@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const { setTimeout: wait } = require('node:timers/promises');
-test('virtual filesystem, delayed reads, reload after recreation, disposal', async () => {
+test('virtual filesystem, delayed reads, reload after recreation, disposal', async (t) => {
   const posted = [],
     handlers = {},
     registered = {};
@@ -77,12 +77,19 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
     clearTimeout,
     setTimeout,
   });
-  await mod.exports.activate({
-    extensionUri: uri(''),
-    extension: { packageJSON: require('../package.json') },
-    subscriptions: [],
-    globalState: { get: (k) => preferences.get(k), update: (k, v) => preferences.set(k, v) },
-  });
+  const disk = {};
+  await mod.exports.activate(
+    {
+      extensionUri: uri(''),
+      extension: { packageJSON: require('../package.json') },
+      subscriptions: [],
+      globalState: { get: (k) => preferences.get(k), update: (k, v) => preferences.set(k, v) },
+    },
+    null,
+    null,
+    undefined,
+    disk,
+  );
   defaults = true;
   await listener({ affectsConfiguration: () => true });
   assert.equal(associations['*.png'], 'garnet.image');
@@ -187,6 +194,65 @@ test('virtual filesystem, delayed reads, reload after recreation, disposal', asy
   assert.ok(!(await openPreview()).includes('id="preview"'));
   source = Buffer.from('version https://git-lfs.github.com/spec/v1');
   assert.ok(!(await openPreview()).includes('id="preview"'));
+
+  await t.test('desktop PNG streaming honors chunk boundaries, reloads and file replacements', async () => {
+    const png = { ...uri('dir/image.PNG'), scheme: 'file', fsPath: 'dir/image.PNG' };
+    const mib = 1024 * 1024;
+    source = { length: 32 * mib + 7 };
+    const stat = { size: source.length, ino: 1, isFile: () => true };
+    let closed = 0;
+    const handle = {
+      stat: async () => stat,
+      close: async () => closed++,
+      read: async (bytes, start, length, offset) => {
+        const bytesRead = Math.min(length, mib);
+        bytes[start] = Math.floor(offset / mib);
+        return { bytesRead };
+      },
+    };
+    disk.open = async () => handle;
+    disk.stat = async () => stat;
+    await provider.resolveCustomEditor(provider.openCustomDocument(png), {
+      webview: view,
+      onDidDispose: (cb) => (dispose = cb),
+    });
+    posted.length = 0;
+    await onmessage({ action: 'ready' });
+    assert.equal(posted[0].files[0].streamSize, source.length);
+    assert.equal(posted.length, 10);
+    for (const [i, message] of posted.slice(1).entries()) {
+      assert.equal(message.streamId, posted[0].streamId);
+      assert.equal(message.offset, i * 4 * mib);
+      assert.equal(message.chunk.byteLength, i === 8 ? 7 : 4 * mib);
+      const bytes = new Uint8Array(message.chunk);
+      for (let j = 0; j < bytes.length; j += mib) assert.equal(bytes[j], 4 * i + j / mib);
+    }
+    assert.equal(closed, 1);
+    disk.stat = async () => ({ ...stat, ino: 2 });
+    await onmessage({ action: 'reload' });
+    assert.match(posted.at(-1).error, /changed/);
+    assert.equal(posted.at(-2).offset, 28 * mib);
+    assert.equal(closed, 2);
+
+    posted.length = 0;
+    let resume;
+    view.postMessage = (m) => {
+      posted.push(m);
+      if (posted.length === 2) return new Promise((resolve) => (resume = resolve));
+    };
+    const pending = onmessage({ action: 'reload' });
+    await wait(0);
+    handle.read = async () => ({ bytesRead: 0 });
+    await onmessage({ action: 'reload' });
+    resume(true);
+    await pending;
+    assert.equal(posted.length, 4);
+    assert.match(posted.at(-1).error, /Truncated/);
+    assert.equal(posted.at(-1).streamId, posted[2].streamId);
+    assert.notEqual(posted[0].streamId, posted[2].streamId);
+    assert.equal(closed, 4);
+    dispose();
+  });
 });
 
 test('diagnostic logs retain only two bounded files and coalesce repeated failures', async () => {

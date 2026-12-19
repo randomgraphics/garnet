@@ -2,7 +2,7 @@ const vscode = require('vscode');
 const { workspace, window, Uri } = vscode;
 const limit = 256 * 1024 * 1024;
 
-async function activate(context, git, diagnostics, random = globalThis.crypto) {
+async function activate(context, git, diagnostics, random = globalThis.crypto, disk) {
   const root = Uri.joinPath(context.extensionUri, 'media');
   const pick = async (title) =>
     (await window.showOpenDialog({ title, canSelectMany: false, canSelectFolders: false }))?.[0];
@@ -219,14 +219,14 @@ async function activate(context, git, diagnostics, random = globalThis.crypto) {
   function available(uri) {
     return git && workspace.isTrusted && uri.scheme === 'file';
   }
-  async function read(uri, ref) {
+  async function read(uri, ref, size) {
     let bytes;
     if (ref) {
       if (!available(uri))
         throw Error('Git history requires a trusted desktop or remote filesystem workspace.');
       bytes = await git.history(uri.fsPath, ref, ask);
     } else {
-      if ((await workspace.fs.stat(uri)).size > limit) throw Error('File exceeds 256 MiB.');
+      if ((size ?? (await workspace.fs.stat(uri)).size) > limit) throw Error('File exceeds 256 MiB.');
       bytes = await workspace.fs.readFile(uri);
       if (bytes.length <= 1024 && git && workspace.isTrusted && ['file', 'git'].includes(uri.scheme))
         bytes = await git.resolvePointer(uri.fsPath, bytes, ask);
@@ -356,16 +356,64 @@ async function activate(context, git, diagnostics, random = globalThis.crypto) {
       clearTimeout(timer);
       for (const d of disposables) d.dispose();
     });
+    // Keep IPC allocations bounded and let the worker decode while the file
+    // arrives. Other providers and small files (including LFS pointers) keep
+    // their normal workspace.fs path and never need webview filesystem access.
+    async function streamPng(ticket, size) {
+      if (size > limit) throw Error('File exceeds 256 MiB.');
+      const handle = await disk.open(uri.fsPath, 'r');
+      const current = () => !disposed && ticket === revision;
+      try {
+        const initial = await handle.stat();
+        if (!initial.isFile() || initial.size !== size) throw Error('File changed before reading.');
+        const file = { name: uri.path.split('/').pop(), path: uri.fsPath, streamSize: size };
+        const header = { files: [file], git: !!available(uri), streamId: ticket };
+        if (!current() || (await view.postMessage(header)) === false) return;
+        for (let offset = 0; current() && offset < size;) {
+          const length = Math.min(size - offset, 4 * 1024 * 1024);
+          const chunk = new ArrayBuffer(length);
+          const bytes = new Uint8Array(chunk);
+          for (let used = 0; used < bytes.length;) {
+            const { bytesRead } = await handle.read(bytes, used, bytes.length - used, offset + used);
+            if (!current()) return;
+            if (!bytesRead) throw Error('Truncated PNG file.');
+            used += bytesRead;
+          }
+          if (offset + bytes.length === size) {
+            // A save can replace the path while our handle still reads the old inode.
+            const final = await disk.stat(uri.fsPath);
+            if (['dev', 'ino', 'size', 'mtimeMs'].some((key) => final[key] !== initial[key]))
+              throw Error('File changed while reading.');
+          }
+          if (!current() || (await view.postMessage({ streamId: ticket, offset, chunk })) === false) return;
+          offset += length;
+        }
+      } finally {
+        await handle.close();
+      }
+    }
     async function reload() {
       const ticket = ++revision;
       const start = Date.now();
+      let streamId, size;
       try {
+        if (disk && !other && !raw && uri.scheme === 'file' && extensionOf(uri) === 'png') {
+          size = (await workspace.fs.stat(uri)).size;
+          if (disposed || ticket !== revision) return;
+          if (size >= 32 * 1024 * 1024) {
+            streamId = ticket;
+            await streamPng(ticket, size);
+            const ms = Date.now() - start;
+            if (ms >= 150 && !disposed && ticket === revision) record('stream', ms, { bytes: size });
+            return;
+          }
+        }
         const pair =
           typeof other === 'string'
             ? [read(uri, other), read(uri)]
             : other
               ? [read(uri), read(other)]
-              : [read(uri)];
+              : [read(uri, undefined, size)];
         const files = await Promise.all(pair);
         // A provider can cache the same buffer for both sides. Worker transfer
         // lists require distinct ArrayBuffers even for identical inputs.
@@ -376,7 +424,7 @@ async function activate(context, git, diagnostics, random = globalThis.crypto) {
         if (!disposed && ticket === revision) await view.postMessage({ files, git: !!available(uri) });
       } catch (e) {
         record('read', Date.now() - start, { issue: issue(e.message) });
-        if (!disposed && ticket === revision) await view.postMessage({ error: e.message });
+        if (!disposed && ticket === revision) await view.postMessage({ error: e.message, streamId });
       }
     }
     function watch(file) {
