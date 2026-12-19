@@ -1,4 +1,4 @@
----
+﻿---
 name: garnet-code-quality-assessment
 description: Assess Garnet code changes during review using tests, function-level coverage, and cyclomatic complexity. Use for review quality distributions, test adequacy, complexity hotspots, and platform verification gaps.
 ---
