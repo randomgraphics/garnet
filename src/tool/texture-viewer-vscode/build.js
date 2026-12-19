@@ -2,8 +2,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const target = 'wasm32-unknown-unknown';
-execFileSync('cargo', ['build', '--locked', '--release', '--target', target], { stdio: 'inherit' });
-fs.copyFileSync('target/' + target + '/release/texture.wasm', 'media/texture.wasm');
+// SIMD128 maps to the host CPU (including ARM NEON). Keep a separate portable
+// binary because engines without SIMD reject the entire module at validation.
+for (const simd of [false, true]) {
+  const env = { ...process.env };
+  if (simd) env.RUSTFLAGS = ((env.RUSTFLAGS || '') + ' -C target-feature=+simd128').trim();
+  execFileSync('cargo', ['build', '--locked', '--release', '--target', target], { stdio: 'inherit', env });
+  fs.copyFileSync(
+    'target/' + target + '/release/texture.wasm',
+    simd ? 'media/texture-simd.wasm' : 'media/texture.wasm',
+  );
+}
 const metadata = JSON.parse(
   execFileSync('cargo', ['metadata', '--locked', '--filter-platform', target, '--format-version=1'], {
     maxBuffer: 16 * 1024 * 1024,

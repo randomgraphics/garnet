@@ -14,7 +14,11 @@ test('webview worker, zoom, pan, samples and panel', async (t) => {
   t.after(() => browser.close());
   const server = http.createServer((req, res) => {
     const file = path.basename(req.url) || 'index.html';
-    if (!['index.html', 'viewer.js', 'viewer.css', 'decoder.js', 'texture.wasm'].includes(file)) {
+    if (
+      !['index.html', 'viewer.js', 'viewer.css', 'decoder.js', 'texture.wasm', 'texture-simd.wasm'].includes(
+        file,
+      )
+    ) {
       res.writeHead(404);
       res.end();
       return;

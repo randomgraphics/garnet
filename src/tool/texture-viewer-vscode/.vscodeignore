@@ -8,6 +8,7 @@
 !media/viewer.js
 !media/viewer.css
 !media/texture.wasm
+!media/texture-simd.wasm
 !LICENSE
 !README.md
 !third-party.txt
