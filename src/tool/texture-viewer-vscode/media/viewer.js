@@ -476,7 +476,7 @@ function controls() {
     formatLabel(meta.format) +
     '\n' +
     (meta.srgb ? 'sRGB' : 'Linear') +
-    (meta.float ? ' · float' : ' · 8-bit') +
+    (meta.u16 ? ' · 16-bit' : meta.float ? ' · float' : ' · 8-bit') +
     (meta.shape.slice(2).some((n) => n > 1) && key ? '\nMip/layer/face/Z ' + key : '');
   requestHistogram();
   const [w, h, d, m, l, f] = meta.shape;
@@ -545,7 +545,14 @@ function update() {
     return;
   }
   busy = true;
-  worker.postMessage(renderRequest(perImage));
+  // putImageData has synchronously consumed these bytes. Transfer ownership
+  // back instead of allocating another full display surface on every adjustment.
+  const recycle = frames.map((frame) => frame.recycle ?? []);
+  for (const frame of frames) delete frame.recycle;
+  worker.postMessage(
+    { ...renderRequest(perImage), recycle },
+    recycle.flat().map((p) => p.buffer),
+  );
 }
 for (const k of settings) {
   const el = $(k);
@@ -809,6 +816,9 @@ $('plots').onkeydown = (e) => {
   binIndex = Math.max(0, Math.min(127, next));
   drawHistogram();
 };
+function sampleMax(meta) {
+  return meta.u16 ? 65535 : meta.float ? 1 : 255;
+}
 function response({ data }) {
   if (data.histogram) {
     if (data.id === histogramId) {
@@ -853,7 +863,7 @@ function response({ data }) {
           'rgb(' +
           v
             .slice(0, 3)
-            .map((n) => n * (frames[i].meta.float ? 255 : 1))
+            .map((n) => n * (255 / sampleMax(frames[i].meta)))
             .join(',') +
           ')';
       head.append(chip);
@@ -905,9 +915,7 @@ function response({ data }) {
         'Difference (RGBA)  ',
         a
           .map((v, i) =>
-            Number(
-              (b[i] / (frames[1].meta.float ? 1 : 255) - v / (frames[0].meta.float ? 1 : 255)).toPrecision(6),
-            ),
+            Number((b[i] / sampleMax(frames[1].meta) - v / sampleMax(frames[0].meta)).toPrecision(6)),
           )
           .join('  '),
       );
@@ -932,13 +940,22 @@ function response({ data }) {
     selectTab(0);
   } else controls();
   $('stats').textContent = data.stats || '';
-  frames.forEach(({ w, h, pixels }, i) => {
+  frames.forEach((frame, i) => {
+    const { w, h, pixels, bands } = frame;
     const c = canvases[i];
     if (c.width !== w) c.width = w;
     if (c.height !== h) c.height = h;
-    c.getContext('2d').putImageData(new ImageData(pixels, w, h), 0, 0);
+    const ctx = c.getContext('2d');
+    let y = 0;
+    frame.recycle = bands || [pixels];
+    for (const part of frame.recycle) {
+      const rows = part.length / (4 * w);
+      ctx.putImageData(new ImageData(part, w, rows), 0, y);
+      y += rows;
+    }
+    delete frame.bands;
+    delete frame.pixels;
   });
-  for (const frame of frames) delete frame.pixels;
   if (frames.length === 1) {
     canvases[1].width = 0;
     canvases[1].height = 0;
@@ -955,16 +972,30 @@ function response({ data }) {
 async function start() {
   // VS Code's local-resource service worker intercepts document fetches.
   // A blob worker cannot reliably request webview resources itself.
-  const [res, wasm] = await Promise.all([fetch(root + '/decoder.js'), fetch(root + '/texture.wasm')]);
+  // Validate a tiny i8x16.splat before downloading the larger decoder.
+  const simd = WebAssembly.validate(
+    new Uint8Array([
+      0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 9, 1, 7, 0, 65, 0, 253, 15, 26, 11,
+    ]),
+  );
+  const [res, wasm] = await Promise.all([
+    fetch(root + '/decoder.js'),
+    fetch(root + (simd ? '/texture-simd.wasm' : '/texture.wasm')),
+  ]);
   if (!wasm.ok) throw Error('Cannot load texture decoder');
   decoder = await wasm.arrayBuffer();
   if (!res.ok) throw Error('Cannot load texture worker');
   const blob = URL.createObjectURL(new Blob([await res.text()], { type: 'text/javascript' }));
   // Keep the displayed worker interactive until a replacement has produced
   // its first complete frame. A newer request supersedes only the pending one.
-  let loading;
+  let loading, streamId;
   window.addEventListener('message', ({ data }) => {
+    if (data.chunk) {
+      if (loading && data.streamId === streamId) loading.postMessage(data, [data.chunk]);
+      return;
+    }
     if (!data.error && !data.files) return;
+    streamId = data.streamId;
     loading?.terminate();
     loading = null;
     if (data.error) {
@@ -1021,10 +1052,7 @@ async function start() {
       response(event);
     };
     if (!frames.length) status('Decoding…');
-    next.postMessage(
-      renderRequest(nextImages, files),
-      files.map((f) => f.buffer),
-    );
+    next.postMessage(renderRequest(nextImages, files), files.map((f) => f.buffer).filter(Boolean));
   });
   api.postMessage({ action: 'ready' });
 }

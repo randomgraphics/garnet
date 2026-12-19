@@ -1,4 +1,4 @@
-// One worker per document. Source samples stay here, independent of display settings.
+// Source samples stay in the document worker or its row workers, independent of display settings.
 const kinds = {
   dds: 1,
   jxl: 9,
@@ -21,7 +21,68 @@ const kinds = {
 };
 let images = [],
   modulePromise;
+// Chunk delivery can begin while the decoder is compiling. All chunks
+// await the same destination promise, preserving arrival order.
+let incoming;
+// Only start incremental decode after a complete static RGBA16 header.
+// Animated, interlaced or unusually large headers use the general reader.
+function staticPng(chunk) {
+  const view = new DataView(chunk);
+  if (
+    chunk.byteLength < 41 ||
+    view.getUint32(0) !== 0x89504e47 ||
+    view.getUint32(24) !== 0x10060000 ||
+    view.getUint8(28)
+  )
+    return false;
+  for (let i = 33; i + 8 <= chunk.byteLength; i += 12 + view.getUint32(i)) {
+    const type = view.getUint32(i + 4);
+    if (type === 0x6163544c) return false;
+    if (type === 0x49444154) return true;
+  }
+  return false;
+}
+function openStream(file, decoder) {
+  const size = file.streamSize;
+  if (!Number.isSafeInteger(size) || size <= 0 || size > 256 * 1024 * 1024) throw Error('Invalid PNG size');
+  return new Promise((resolve, reject) => {
+    incoming = WebAssembly.instantiate(decoder)
+      .then(({ instance }) => {
+        const wasm = instance.exports;
+        let ptr,
+          incremental,
+          offset = 0;
+        return ({ offset: position, chunk }) => {
+          try {
+            const length = chunk.byteLength;
+            if (position !== offset || length > size - offset || !length || length > 4194304)
+              throw Error('Invalid PNG stream');
+            if (!offset) {
+              incremental = !!wasm.png_push && staticPng(chunk);
+              ptr = wasm.reserve(incremental ? Math.min(size, 4194304) : size);
+            }
+            // png_push may grow memory, invalidating all prior typed array views.
+            new Uint8Array(wasm.memory.buffer, ptr + (incremental ? 0 : offset), length).set(
+              new Uint8Array(chunk),
+            );
+            offset += length;
+            const last = offset === size;
+            if (incremental && wasm.png_push(length, +last) !== +last) throw Error('Invalid PNG data');
+            if (last) {
+              incoming = null;
+              resolve({ wasm, kind: kinds.png, name: file.name, ready: incremental });
+            }
+          } catch (error) {
+            incoming = null;
+            reject(error);
+          }
+        };
+      })
+      .catch(reject);
+  });
+}
 async function open(file, decoder) {
+  if (file.streamSize !== undefined) return openStream(file, decoder);
   const ext = file.name.split('.').pop().toLowerCase();
   const texture = gpu.parse(file, ext);
   const kind = Object.hasOwn(kinds, ext) ? kinds[ext] : 0;
@@ -81,12 +142,16 @@ function select(img, selection, view = '') {
     Object.assign(img, result, { key, view, hist: null });
     return;
   }
-  const len = wasm.read(kind, m, l, f, z);
+  const len = img.ready ? wasm.png_info_len() : wasm.read(kind, m, l, f, z);
   const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, wasm.info(), len)));
   if (meta.error) throw Error(name + ' · ' + meta.error);
   const w = Math.max(1, meta.shape[0] >>> m),
     h = Math.max(1, meta.shape[1] >>> m);
-  const raw = new (meta.float ? Float32Array : Uint8Array)(wasm.memory.buffer, wasm.pixels(), w * h * 4);
+  const raw = new (meta.u16 ? Uint16Array : meta.float ? Float32Array : Uint8Array)(
+    wasm.memory.buffer,
+    wasm.pixels(),
+    w * h * 4,
+  );
   Object.assign(img, { raw, meta: { ...meta, name }, w, h, key, hist: null });
 }
 
@@ -207,38 +272,96 @@ function distribution(img, ev, axis = 'hist') {
   img.hist[axis] = rows;
   return rows;
 }
-function paint(img, options) {
+// Convert integer codes once per display setting. Keep the original Float32
+// rounding at the input for PNG16 and around both transforms for byte images.
+function paintInteger(img, pixels, space, options) {
+  const { raw, meta } = img;
+  const mask = options.channel;
+  const solo = ['r', 'g', 'b', 'a'].indexOf(mask);
+  const size = meta.u16 ? 65536 : 256;
+  let cache = img.displayTable;
+  if (!cache || cache.size !== size || cache.space !== space) {
+    const opacity = new Uint8ClampedArray(size);
+    for (let i = 0; i < size; i++) opacity[i] = (i * 255) / (size - 1);
+    cache = img.displayTable = { size, space, opacity };
+  }
+  const { opacity } = cache;
+  const identity =
+    !options.ev &&
+    (!options.tone || options.tone === 'linear') &&
+    ((space === 'srgb' && (!options.output || options.output === 'srgb')) ||
+      (space === 'linear' && options.output === 'linear'));
+  let encoded = opacity;
+  if (!identity && solo !== 3) {
+    const key = [options.ev, options.tone, options.white, options.output, options.gamma].join('/');
+    if (cache.key !== key) {
+      const convert = displayTransform(options);
+      if (!cache.linear) {
+        cache.linear = new Float64Array(size);
+        for (let i = 0; i < size; i++)
+          cache.linear[i] = meta.u16
+            ? linear(Math.fround(i / 65535), space)
+            : Math.fround(linear(i / 255, space));
+      }
+      cache.encoded ??= new Uint8ClampedArray(size);
+      for (let i = 0; i < size; i++) {
+        const value = convert(cache.linear[i]);
+        cache.encoded[i] = meta.u16 ? value : Math.fround(value);
+      }
+      cache.key = key;
+    }
+    encoded = cache.encoded;
+  }
+  if (mask === 'rgba') {
+    for (let i = 0; i < raw.length; i += 4) {
+      pixels[i] = encoded[raw[i]];
+      pixels[i + 1] = encoded[raw[i + 1]];
+      pixels[i + 2] = encoded[raw[i + 2]];
+      pixels[i + 3] = opacity[raw[i + 3]];
+    }
+  } else if (solo >= 0) {
+    for (let i = 0; i < raw.length; i += 4) {
+      pixels[i] = pixels[i + 1] = pixels[i + 2] = encoded[raw[i + solo]];
+      pixels[i + 3] = 255;
+    }
+  } else {
+    const r = mask.includes('r'),
+      g = mask.includes('g'),
+      b = mask.includes('b'),
+      a = mask.includes('a');
+    for (let i = 0; i < raw.length; i += 4) {
+      pixels[i] = r ? encoded[raw[i]] : 0;
+      pixels[i + 1] = g ? encoded[raw[i + 1]] : 0;
+      pixels[i + 2] = b ? encoded[raw[i + 2]] : 0;
+      pixels[i + 3] = a ? opacity[raw[i + 3]] : 255;
+    }
+  }
+}
+function paint(img, options, recycled) {
   const { meta, w, h, raw } = img;
   const space = options.space === 'auto' ? (meta.srgb ? 'srgb' : 'linear') : options.space;
-  const scale = meta.float ? 1 : 1 / 255;
-  const pixels = new Uint8ClampedArray(w * h * 4);
-  const channel = ['r', 'g', 'b', 'a'].indexOf(options.channel);
-  const [red, green, blue, alpha] = Array.from('rgba', (c) => options.channel.includes(c));
-  const convert = displayTransform(options);
-  const lut = meta.float ? null : Float32Array.from({ length: 256 }, (_, i) => linear(i / 255, space));
-  const encoded = lut?.map(convert);
-  for (let i = 0; i < raw.length; i += 4) {
-    const r = lut ? lut[raw[i]] : linear(raw[i], space),
-      g = lut ? lut[raw[i + 1]] : linear(raw[i + 1], space),
-      b = lut ? lut[raw[i + 2]] : linear(raw[i + 2], space);
-    if (channel >= 0) {
-      pixels[i] =
-        pixels[i + 1] =
-        pixels[i + 2] =
-          channel === 3
-            ? raw[i + 3] * scale * 255
-            : encoded
-              ? encoded[raw[i + channel]]
-              : convert(channel === 0 ? r : channel === 1 ? g : b);
-    } else {
-      pixels[i] = red ? (encoded ? encoded[raw[i]] : convert(r)) : 0;
-      pixels[i + 1] = green ? (encoded ? encoded[raw[i + 1]] : convert(g)) : 0;
-      pixels[i + 2] = blue ? (encoded ? encoded[raw[i + 2]] : convert(b)) : 0;
-    }
-    pixels[i + 3] = alpha && channel < 0 ? raw[i + 3] * scale * 255 : 255;
-  }
+  const pixels = recycled?.length === raw.length ? recycled : new Uint8ClampedArray(raw.length);
   if (img.space !== space) img.hist = null;
   img.space = space;
+  if (!meta.float) paintInteger(img, pixels, space, options);
+  else {
+    const channel = ['r', 'g', 'b', 'a'].indexOf(options.channel);
+    const [red, green, blue, alpha] = Array.from('rgba', (c) => options.channel.includes(c));
+    const convert = displayTransform(options);
+    for (let i = 0; i < raw.length; i += 4) {
+      if (channel >= 0) {
+        pixels[i] =
+          pixels[i + 1] =
+          pixels[i + 2] =
+            channel === 3 ? raw[i + 3] * 255 : convert(linear(raw[i + channel], space));
+      } else {
+        pixels[i] = red ? convert(linear(raw[i], space)) : 0;
+        pixels[i + 1] = green ? convert(linear(raw[i + 1], space)) : 0;
+        pixels[i + 2] = blue ? convert(linear(raw[i + 2], space)) : 0;
+      }
+      pixels[i + 3] = alpha && channel < 0 ? raw[i + 3] * 255 : 255;
+    }
+  }
   return { meta, w, h, pixels, key: img.key, view: img.view, space };
 }
 function sample(img, x, y) {
@@ -252,11 +375,17 @@ function normalizedComponents(img, point, samples) {
   if (img.inspect) return [];
   // Raster and block decoders expose expanded RGBA. Recover 16-bit raster codes
   // only when the decoder reports that precision explicitly.
-  const bits = img.meta.float ? (/\b(?:Rgb|Rgba|L|La)16$/.test(img.meta.format) ? 16 : 0) : 8;
+  const bits = img.meta.u16
+    ? 16
+    : img.meta.float
+      ? /\b(?:Rgb|Rgba|L|La)16$/.test(img.meta.format)
+        ? 16
+        : 0
+      : 8;
   if (!bits) return [];
   const max = 2 ** bits - 1;
   return samples.map((n, i) => {
-    const integer = bits === 16 ? Math.round(n * max) : n;
+    const integer = bits === 16 && !img.meta.u16 ? Math.round(n * max) : n;
     return { key: 'RGBA'[i], bits, integer, value: integer / max, decoded: true };
   });
 }
@@ -265,8 +394,12 @@ function compare([a, b], frames, options) {
   if (!b) return;
   if (a.w !== b.w || a.h !== b.h) return 'Different dimensions · pixel diff unavailable';
   const threshold = Math.max(0, Number(options.threshold) || 0);
-  const ca = a.meta.float ? 1 : 1 / 255,
-    cb = b.meta.float ? 1 : 1 / 255;
+  // Compare UNORM codes in a common integer domain. Multiplying each
+  // by its own reciprocal can mark equivalent 8/16-bit values as changed.
+  const integer = !a.meta.float && !b.meta.float;
+  const max = integer ? (a.meta.u16 || b.meta.u16 ? 65535 : 255) : 1;
+  const ca = max / (a.meta.u16 ? 65535 : a.meta.float ? 1 : 255),
+    cb = max / (b.meta.u16 ? 65535 : b.meta.float ? 1 : 255);
   if (!options.channel) return 'No shared channels selected';
   const selected = Array.from(options.channel, (c) => 'rgba'.indexOf(c));
   let changed = 0,
@@ -279,6 +412,7 @@ function compare([a, b], frames, options) {
         y = b.raw[i + c] * cb;
       if (x !== y && !Object.is(x, y)) delta = Math.max(delta, Math.abs(x - y) || Infinity);
     }
+    delta /= max;
     peak = Math.max(peak, delta);
     if (delta <= threshold) continue;
     changed++;
@@ -315,8 +449,124 @@ function inspectPoint(point) {
     native: images.map((img, i) => samples[i] && img.inspect?.(...point)),
   };
 }
+// Large single rasters can be processed independently by row. Webviews need
+// not expose SharedArrayBuffer. Copy out of non-transferable Wasm once, then
+// keep each strip with its worker until the document is replaced.
+let strips;
+function startStrip(y, end) {
+  const worker = new Worker(self.location.href);
+  const pending = [];
+  let failure;
+  worker.onmessage = ({ data }) => {
+    const { resolve, reject } = pending.shift();
+    if (data.error) reject(Error(data.error));
+    else resolve(data);
+  };
+  worker.onerror = (event) => {
+    event.preventDefault();
+    failure = Error(event.message || 'CPU worker unavailable');
+    for (const item of pending.splice(0)) item.reject(failure);
+  };
+  return {
+    y,
+    end,
+    worker,
+    request(message, transfer = []) {
+      return new Promise((resolve, reject) => {
+        if (failure) return reject(failure);
+        worker.postMessage(message, transfer);
+        pending.push({ resolve, reject });
+      });
+    },
+  };
+}
+async function parallel(data, start, decoded, source) {
+  if (data.point) {
+    const [x, y] = data.point;
+    const strip = strips.find((s) => y >= s.y && y < s.end) || strips[0];
+    const result = await strip.request({ point: [x, y - strip.y] });
+    postMessage({ ...result, point: data.point });
+    return;
+  }
+  if (data.histogram) {
+    const partials = await Promise.all(strips.map((s) => s.request(data)));
+    const { histogram, id } = partials[0];
+    for (let i = 1; i < partials.length; i++)
+      for (let c = 0; c < histogram.length; c++) {
+        const row = histogram[c],
+          other = partials[i].histogram[c];
+        for (let j = 0; j < row.length; j++) row[j] += other[j];
+      }
+    postMessage(
+      { histogram, id },
+      histogram.map((row) => row.buffer),
+    );
+    return;
+  }
+  const parts = await Promise.all(
+    strips.map(({ y, end, request }, index) => {
+      const message = { images: data.images, views: data.views, options: data.options };
+      const transfer = [];
+      if (source) {
+        const { raw, meta, w, h } = source;
+        const samples = raw.slice(y * w * 4, end * w * 4);
+        message.strip = {
+          raw: samples,
+          meta: { ...meta, shape: [w, end - y, 1, 1, 1, 1] },
+          w,
+          h: end - y,
+          rowOffset: y,
+          fullHeight: h,
+        };
+        transfer.push(samples.buffer);
+      }
+      const buffer = data.recycle?.[0]?.[index];
+      if (buffer) {
+        message.recycle = [[buffer]];
+        transfer.push(buffer.buffer);
+      }
+      return request(message, transfer);
+    }),
+  );
+  const frame = parts[0].frames[0];
+  frame.h = strips[strips.length - 1].end;
+  frame.meta.shape[1] = frame.h;
+  frame.bands = parts.map((p) => p.frames[0].pixels);
+  delete frame.pixels;
+  postMessage(
+    { frames: [frame], ms: decoded - start, total: performance.now() - start },
+    frame.bands.map((p) => p.buffer),
+  );
+}
+async function splitRaster(data, start, decoded, img) {
+  if (!img.original || img.w * img.h < 4194304 || typeof Worker === 'undefined') return false;
+  const count = Math.min(6, navigator.hardwareConcurrency || 1, Math.floor((img.w * img.h) / 2097152), img.h);
+  if (count < 2) return false;
+  strips = [];
+  try {
+    for (let i = 0; i < count; i++)
+      strips.push(startStrip(Math.floor((i * img.h) / count), Math.floor(((i + 1) * img.h) / count)));
+    await parallel(data, start, decoded, img);
+    images = [];
+    return true;
+  } catch {
+    // Some webviews disallow nested workers. Keep the original until all
+    // workers have returned their first output so fallback needs no re-decode.
+    for (const strip of strips) strip.worker.terminate();
+    strips = null;
+    return false;
+  }
+}
 onmessage = async ({ data }) => {
   try {
+    const start = performance.now();
+    if (data.chunk) {
+      const accept = await incoming;
+      if (accept) accept(data);
+      return;
+    }
+    if (strips) return await parallel(data, start, start);
+    if (data.strip) images = [data.strip];
     if (data.histogram) {
       const { index, ev, id, axis } = data.histogram;
       postMessage({ histogram: distribution(images[index], ev, axis), id });
@@ -326,7 +576,6 @@ onmessage = async ({ data }) => {
       postMessage(inspectPoint(data.point));
       return;
     }
-    const start = performance.now();
     if (data.files) images = await Promise.all(data.files.map((f) => open(f, data.decoder)));
     if (!images.length) return;
     for (const [index, img] of images.entries()) {
@@ -335,14 +584,16 @@ onmessage = async ({ data }) => {
       // Raster files have decoded RGBA samples, not a GPU storage header.
       if (!img.texture) {
         img.wasm ??= img.wasmRaster;
-        const storage = gpu.rgba(img.raw, img.meta.float);
-        const copy = img.raw.slice();
-        const raw = new Uint8Array(copy.buffer, copy.byteOffset, copy.byteLength);
+        const storage = gpu.rgba(img.raw, img.meta.float, img.meta.u16);
+        // Raster reinterpretation only reads uncompressed storage. Keep the existing
+        // surface alive and never call the allocating Wasm decoder on it again.
+        const source = img.raw;
+        const raw = new Uint8Array(source.buffer, source.byteOffset, source.byteLength);
         img.texture = { shape: img.meta.shape, format: storage, srgb: img.meta.srgb, surface: () => raw };
         img.name = img.meta.name;
         img.original = {
           meta: { ...img.meta, source: storage.storage, layout: storage.layout },
-          raw: copy,
+          raw: source,
           w: img.w,
           h: img.h,
         };
@@ -355,7 +606,8 @@ onmessage = async ({ data }) => {
         .sort();
     }
     const decoded = performance.now();
-    const frames = images.map((img, i) => paint(img, data.images[i].display));
+    if (data.files && images.length === 1 && (await splitRaster(data, start, decoded, images[0]))) return;
+    const frames = images.map((img, i) => paint(img, data.images[i].display, data.recycle?.[i]?.[0]));
     const stats = compare(images, frames, data.options);
     postMessage(
       {

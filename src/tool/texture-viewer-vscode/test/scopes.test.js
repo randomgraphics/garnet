@@ -3,7 +3,9 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const source = fs.readFileSync('media/worker.js', 'utf8');
-const distribution = vm.runInThisContext('(function(){let onmessage;' + source + '\nreturn distribution;})()');
+const distribution = vm.runInThisContext(
+  '(function(){let onmessage;' + source + '\nreturn distribution;})()',
+);
 
 test('PNG16 scopes agree with normalized Float32 samples for all channel codes', () => {
   const raw = new Uint16Array(65536 * 4);

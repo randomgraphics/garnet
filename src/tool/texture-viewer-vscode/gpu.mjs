@@ -38,6 +38,6 @@ export async function basis(texture, bytes) {
     return result.data;
   };
 }
-export function rgba(bytes, float) {
-  return pixels.ids.Vulkan[float ? 109 : 43];
+export function rgba(bytes, float, u16) {
+  return pixels.ids.Vulkan[u16 ? 91 : float ? 109 : 43];
 }
