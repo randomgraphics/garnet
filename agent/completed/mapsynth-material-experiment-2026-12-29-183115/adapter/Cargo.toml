@@ -1,0 +1,12 @@
+[package]
+name = "garnet-mapsynth-experiment"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+mapsynth = { path = "../../../../build/mapsynth-review", features = ["gpu"] }
+wgpu = "30.0.2"
+pollster = "1.0.1"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
+log = "0.4.35"
