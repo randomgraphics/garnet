@@ -60,4 +60,3 @@ Completed offline experiment and report; awaiting user sign-off. Tasks 2.1, 2.2 
 
 
 User signed off testing and requested cleanup. Archived task records; temporary downloads, isolated Rust toolchain and generated build/mapsynth* artifacts removed. Test branch deleted; no commits/pushes made. Historical output links refer to cleaned temporary files.
-
